@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.0
+Name=My Product
+Comment=A my-base-template application
+# The Exec line includes %u to pass the URL to the application
+Exec=/usr/local/bin/my-base-template %u
+Terminal=false
+Type=Application
+Icon=my-base-template
+Categories=Utility;
+StartupWMClass=my-base-template
+
+ 

@@ -1,0 +1,81 @@
+package main
+
+import (
+	"embed"
+	"log"
+	"os"
+	"path/filepath"
+
+	"github.com/wailsapp/wails/v3/pkg/application"
+
+	"warehouse-app/internal/backup"
+	"warehouse-app/internal/db"
+	"warehouse-app/internal/services"
+)
+
+//go:embed all:frontend/dist
+var assets embed.FS
+
+func dataDir() (string, error) {
+	base, err := os.UserConfigDir() // ويندوز: %AppData% ، لينكس: ~/.config
+	if err != nil {
+		return "", err
+	}
+	dir := filepath.Join(base, "RestaurantWarehouse")
+	return dir, os.MkdirAll(dir, 0o755)
+}
+
+func main() {
+	dir, err := dataDir()
+	if err != nil {
+		log.Fatal("تعذّر تحديد مجلد بيانات التطبيق: ", err)
+	}
+	m, err := db.NewManager(filepath.Join(dir, "warehouse.db"))
+	if err != nil {
+		log.Fatal("تعذّر فتح قاعدة البيانات: ", err)
+	}
+	defer m.Close()
+
+	// نسخة احتياطية يومية تلقائية (مرة واحدة لكل يوم عند فتح البرنامج)
+	if err := backup.EnsureDaily(m); err != nil {
+		log.Println("تعذّر إنشاء النسخة الاحتياطية اليومية:", err)
+	}
+
+	app := application.New(application.Options{
+		Name:        "إدارة مخازن المطعم",
+		Description: "برنامج بسيط لإدارة المستودعات والأصناف وحركات المخزون",
+		KeyBindings: map[string]func(application.Window){
+			"F11": func(window application.Window) {
+				window.ToggleFullscreen()
+			},
+		},
+		Services: []application.Service{
+			application.NewService(services.NewWarehouseService(m)),
+			application.NewService(services.NewDepartmentService(m)),
+			application.NewService(services.NewItemService(m)),
+			application.NewService(services.NewMovementService(m)),
+			application.NewService(services.NewInventoryService(m)),
+			application.NewService(services.NewDashboardService(m)),
+			application.NewService(services.NewSettingsService(m)),
+			application.NewService(services.NewBackupService(m)),
+			application.NewService(services.NewReportService(m)),
+			application.NewService(services.NewExportService(m)),
+		},
+		Assets: application.AssetOptions{
+			Handler: application.AssetFileServerFS(assets),
+		},
+	})
+
+	app.Window.NewWithOptions(application.WebviewWindowOptions{
+		Title:     "إدارة مخازن المطعم",
+		Width:     1320,
+		Height:    820,
+		MinWidth:  1024,
+		MinHeight: 680,
+		URL:       "/",
+	})
+
+	if err := app.Run(); err != nil {
+		log.Fatal(err)
+	}
+}

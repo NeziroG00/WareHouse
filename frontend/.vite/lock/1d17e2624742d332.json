@@ -1,0 +1,14 @@
+{
+  "command": "dev",
+  "root": "/home/fstort/projects/my-base-template/frontend",
+  "configFile": null,
+  "mode": "development",
+  "pid": 5531,
+  "startTime": "linux:1796010862:32421",
+  "urls": {
+    "local": [
+      "http://localhost:9245/"
+    ],
+    "network": []
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "schema": 3,
+  "name": "react-shadcn",
+  "shortname": "react-shadcn",
+  "author": "fstort",
+  "description": "Offline Wails v3 template with React, Tailwind CSS v4, and shadcn/ui"
+}

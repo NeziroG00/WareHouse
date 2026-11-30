@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=my-base-template
+Exec=my-base-template
+Icon=my-base-template
+Categories=Development;
+Terminal=false
+Keywords=wails
+Version=1.0
+StartupNotify=false
