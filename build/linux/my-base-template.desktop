@@ -2,7 +2,7 @@
 Type=Application
 Name=my-base-template
 Exec=my-base-template
-Icon=my-base-template
+Icon=/usr/share/icons/hicolor/128x128/apps/my-base-template.ico
 Categories=Development;
 Terminal=false
 Keywords=wails

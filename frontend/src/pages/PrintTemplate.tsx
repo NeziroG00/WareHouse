@@ -256,12 +256,13 @@ export default function PrintTemplatePage() {
               <select className={SELECT_CLS} value={draft.size} onChange={(e) => set("size", e.target.value as PaperSize)}>
                 <option value="A4">A4</option>
                 <option value="A5">A5</option>
+                <option value="80x82">حراري 80 × 82 مم</option>
               </select>
             </Field>
             <Field label="الاتجاه">
-              <select className={SELECT_CLS} value={draft.orient} onChange={(e) => set("orient", e.target.value as Orient)}>
+              <select className={SELECT_CLS} value={draft.orient} onChange={(e) => set("orient", e.target.value as Orient)} disabled={draft.size === "80x82"}>
                 <option value="portrait">طولي</option>
-                <option value="landscape">عرضي</option>
+                <option value="landscape" disabled={draft.size === "80x82"}>عرضي</option>
               </select>
             </Field>
           </div>

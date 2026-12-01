@@ -2,7 +2,7 @@
 Type=Application
 Name=warehouse-app
 Exec=warehouse-app
-Icon=warehouse-app
+Icon=/usr/share/icons/hicolor/128x128/apps/warehouse-app.ico
 Categories=Development;
 Terminal=false
 Keywords=wails

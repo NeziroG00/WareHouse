@@ -19,7 +19,9 @@ import { PRINT_CSS, SHEET_CSS } from "./sheetCss";
 export function PrintPreview({ data, onClose }: { data: SheetData; onClose: () => void }) {
   const { template } = useTemplate();
   const { settings } = useSettings();
-  const [orient, setOrient] = useState<Orient>(data.orient ?? template.orient);
+  const [orient, setOrient] = useState<Orient>(
+    template.size === "80x82" ? "portrait" : (data.orient ?? template.orient),
+  );
   const [busy, setBusy] = useState(false);
   const sheetRef = useRef<HTMLDivElement>(null);
   const dateText = formatDate(new Date().toISOString(), settings.dateDisplay);
@@ -48,7 +50,9 @@ export function PrintPreview({ data, onClose }: { data: SheetData; onClose: () =
   };
 
   const page =
-    `@page{size:${template.size} ${orient};margin:0}` +
+    (template.size === "80x82"
+      ? `@page{size:${w}mm ${h}mm;margin:0}@media print{html,body{width:${w}mm!important;height:${h}mm!important;min-height:0!important;max-height:${h}mm!important;overflow:hidden!important}.rs-overlay,.rs-scroll,.rs-scalebox,.rs-scaler,.rs-sheet.rs-thermal{width:${w}mm!important;max-width:${w}mm!important;height:${h}mm!important;max-height:${h}mm!important;overflow:hidden!important;page-break-after:avoid!important;break-after:avoid!important}}`
+      : `@page{size:${template.size} ${orient};margin:0}`) +
     (template.bg
       ? `@media print{html{background-image:url("${template.bg}");background-size:${w}mm ${h}mm;background-repeat:repeat;background-position:top right}}`
       : "");

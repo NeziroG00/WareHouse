@@ -13,6 +13,9 @@ import (
 	"warehouse-app/internal/services"
 )
 
+//go:embed build/appicon.ico
+var appIcon []byte
+
 //go:embed all:frontend/dist
 var assets embed.FS
 
@@ -44,6 +47,12 @@ func main() {
 	app := application.New(application.Options{
 		Name:        "إدارة مخازن المطعم",
 		Description: "برنامج بسيط لإدارة المستودعات والأصناف وحركات المخزون",
+		Icon:        appIcon,
+		KeyBindings: map[string]func(application.Window){
+			"F11": func(window application.Window) {
+				window.ToggleFullscreen()
+			},
+		},
 		Services: []application.Service{
 			application.NewService(services.NewWarehouseService(m)),
 			application.NewService(services.NewDepartmentService(m)),
@@ -68,6 +77,9 @@ func main() {
 		MinWidth:  1024,
 		MinHeight: 680,
 		URL:       "/",
+		Linux: application.LinuxWindow{
+			Icon: appIcon,
+		},
 	})
 
 	if err := app.Run(); err != nil {

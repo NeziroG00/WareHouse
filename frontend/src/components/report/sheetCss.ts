@@ -39,6 +39,30 @@ export const SHEET_CSS = `
 .rs-sign .s{flex:1;text-align:center;font-weight:700}
 .rs-sign .line{margin:34px 14px 0;border-bottom:1px dotted #111827}
 .rs-foot{margin-top:16px;padding-top:6px;border-top:1px solid #9ca3af;font-size:11px;color:#374151;text-align:center}
+.rs-sheet.rs-thermal{overflow:hidden;padding:0 1mm;font-size:7.5px;line-height:1.16}
+.rs-thermal .rs-sp{display:none}
+.rs-thermal .rs-logo{height:24px;max-width:62px}
+.rs-thermal .rs-org{font-size:10px}
+.rs-thermal .rs-orgline{font-size:6.5px}
+.rs-thermal .rs-meta{font-size:6.5px;line-height:1.25}
+.rs-thermal .rs-rule{margin-top:2px;border-top-width:1px}
+.rs-thermal .rs-titlebox{margin:2px 0}
+.rs-thermal .rs-title{font-size:9px}
+.rs-thermal .rs-sub{font-size:6.5px;margin-top:0}
+.rs-thermal .rs-t-right .rs-head{gap:3px}
+.rs-thermal .rs-t-right .rs-title{padding:0 6px 1px}
+.rs-thermal .rs-t-center .rs-metarow{margin-top:1px;font-size:6.5px}
+.rs-thermal .rs-t-center .rs-titlebox{padding:1px 0}
+.rs-thermal .rs-t-letter .rs-head{gap:2px}
+.rs-thermal .rs-t-letter .rs-title{padding:1px 6px}
+.rs-thermal .rs-sec{font-size:7.5px;margin:2px 0 1px}
+.rs-thermal .rs-empty{font-size:6.5px;margin:1px 0}
+.rs-thermal .rs-table{font-size:6.5px;line-height:1.08}
+.rs-thermal .rs-table th,.rs-thermal .rs-table td{padding:1px 1.5px}
+.rs-thermal .rs-table td.n{width:14px}
+.rs-thermal .rs-sign{margin-top:4px;gap:2px}
+.rs-thermal .rs-sign .line{margin:5px 2px 0}
+.rs-thermal .rs-foot{margin-top:2px;padding-top:1px;font-size:6.5px}
 `;
 
 /* عند الطباعة: نخفي التطبيق كله ونترك الورقة وحدها بلا تصغير، وتتكرر الخلفية والهوامش في كل صفحة */

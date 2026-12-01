@@ -19,8 +19,8 @@ release: "1"
 contents:
   - src: "./bin/my-base-template"
     dst: "/usr/local/bin/my-base-template"
-  - src: "./build/appicon.png"
-    dst: "/usr/share/icons/hicolor/128x128/apps/my-base-template.png"
+  - src: "./build/appicon.ico"
+    dst: "/usr/share/icons/hicolor/128x128/apps/my-base-template.ico"
   - src: "./build/linux/my-base-template.desktop"
     dst: "/usr/share/applications/my-base-template.desktop"
 

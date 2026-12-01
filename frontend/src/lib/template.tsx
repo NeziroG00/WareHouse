@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { api } from "@/lib/api";
 
 export type TplKind = "right" | "center" | "letter";
-export type PaperSize = "A4" | "A5";
+export type PaperSize = "A4" | "A5" | "80x82";
 export type Orient = "portrait" | "landscape";
 
 export interface PrintTemplate {
@@ -44,10 +44,16 @@ export const TEMPLATE_LABELS: { key: TplKind; label: string; hint: string }[] = 
 export const SWATCHES = ["#1f2a44", "#111827", "#14532d", "#7f1d1d", "#44403c"];
 
 /** أبعاد الورق بالمليمتر [العرض، الارتفاع] في الوضع الطولي */
-export const PAPER: Record<PaperSize, [number, number]> = { A4: [210, 297], A5: [148, 210] };
+export const PAPER: Record<PaperSize, [number, number]> = {
+  A4: [210, 297],
+  A5: [148, 210],
+  "80x82": [80, 82],
+};
 
 export function paperMm(size: PaperSize, orient: Orient): { w: number; h: number } {
   const [a, b] = PAPER[size];
+  // ورق الفواتير مقاس ثابت ولا يدعم القلب العرضي.
+  if (size === "80x82") return { w: a, h: b };
   return orient === "landscape" ? { w: b, h: a } : { w: a, h: b };
 }
 
@@ -61,7 +67,7 @@ export function normalizeTemplate(raw: unknown): PrintTemplate {
   return {
     tpl: r.tpl === "right" || r.tpl === "center" || r.tpl === "letter" ? r.tpl : d.tpl,
     color: typeof r.color === "string" && /^#[0-9a-fA-F]{6}$/.test(r.color) ? r.color : d.color,
-    size: r.size === "A5" ? "A5" : "A4",
+    size: r.size === "A5" ? "A5" : r.size === "80x82" ? "80x82" : "A4",
     orient: r.orient === "landscape" ? "landscape" : "portrait",
     org: str(r.org, d.org, 80),
     orgLine: str(r.orgLine, d.orgLine, 100),

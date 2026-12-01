@@ -137,8 +137,13 @@ export const ReportSheet = forwardRef<
   return (
     <div
       ref={ref}
-      className={`rs-sheet rs-t-${t.tpl}`}
-      style={{ ["--accent" as string]: t.color, width: `${w}mm`, minHeight: `${h}mm` }}
+      className={`rs-sheet rs-t-${t.tpl}${t.size === "80x82" ? " rs-thermal" : ""}`}
+      style={{
+        ["--accent" as string]: t.color,
+        width: `${w}mm`,
+        minHeight: t.size === "80x82" ? undefined : `${h}mm`,
+        height: t.size === "80x82" ? `${h}mm` : undefined,
+      }}
     >
       {t.bg && <div className="rs-bg" style={{ backgroundImage: `url("${t.bg}")` }} />}
       {/* جدول تخطيط: صفّا الهامش العلوي والسفلي يتكرران في كل صفحة مطبوعة */}

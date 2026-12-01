@@ -71,7 +71,10 @@ export default function App() {
         <TemplateProvider>
         <div className="flex h-screen bg-muted/30 text-foreground">
           <aside className="flex w-60 shrink-0 flex-col gap-1 border-e bg-background p-3">
-            <div className="px-2 pb-3 pt-1 text-lg font-bold">إدارة مخازن المطعم</div>
+            <div className="flex items-center gap-2 px-2 pb-3 pt-1">
+              <img src="/appicon.ico" alt="" className="size-8 shrink-0 object-contain" />
+              <div className="text-lg font-bold">إدارة مخازن المطعم</div>
+            </div>
             <Button className="mb-3" onClick={() => openMove()} title="Ctrl+N">
               <Plus className="size-4" /> حركة 
               <span dir="ltr" className="ms-auto text-xs opacity-70">
