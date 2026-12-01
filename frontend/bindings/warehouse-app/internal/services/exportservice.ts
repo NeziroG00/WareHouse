@@ -24,6 +24,13 @@ export function Report(f: $models.ReportFilter): $CancellablePromise<string> {
 }
 
 /**
+ * SavePNG يحفظ صورة PNG (base64) عبر نافذة «حفظ باسم». يعيد المسار أو "" عند الإلغاء.
+ */
+export function SavePNG(name: string, dataBase64: string): $CancellablePromise<string> {
+    return $Call.ByID(4109488902, name, dataBase64);
+}
+
+/**
  * Stock يصدّر أرصدة الأصناف الحالية (نشطة فقط). warehouseId = 0 لكل المستودعات.
  */
 export function Stock(warehouseID: number): $CancellablePromise<string> {

@@ -54,10 +54,16 @@ export default function InventoryPage() {
   const filled = items.filter((i) => lines[i.id]?.qty.trim());
 
   const patch = (item: Item, p: Partial<Line>) =>
-    setLines((ls) => ({
-      ...ls,
-      [item.id]: { qty: "", unitId: defaultUnitId(item.units, "large"), ...ls[item.id], ...p },
-    }));
+    setLines((ls) => {
+      const current = ls[item.id];
+      return {
+        ...ls,
+        [item.id]: {
+          qty: p.qty ?? current?.qty ?? "",
+          unitId: p.unitId ?? current?.unitId ?? defaultUnitId(item.units, "large"),
+        },
+      };
+    });
 
   const save = async () => {
     setBusy(true);

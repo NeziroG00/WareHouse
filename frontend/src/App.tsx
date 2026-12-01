@@ -73,7 +73,7 @@ export default function App() {
           <aside className="flex w-60 shrink-0 flex-col gap-1 border-e bg-background p-3">
             <div className="px-2 pb-3 pt-1 text-lg font-bold">إدارة مخازن المطعم</div>
             <Button className="mb-3" onClick={() => openMove()} title="Ctrl+N">
-              <Plus className="size-4" /> حركة جديدة
+              <Plus className="size-4" /> حركة 
               <span dir="ltr" className="ms-auto text-xs opacity-70">
                 Ctrl+N
               </span>

@@ -13,6 +13,20 @@ export function Get(): $CancellablePromise<$models.SettingsDTO | null> {
     return $Call.ByID(1465387111);
 }
 
+/**
+ * GetTemplate يعيد القالب المحفوظ كنص JSON، أو "" إن لم يُحفظ قالب بعد.
+ */
+export function GetTemplate(): $CancellablePromise<string> {
+    return $Call.ByID(804790597);
+}
+
 export function Save($in: $models.SettingsDTO): $CancellablePromise<void> {
     return $Call.ByID(1289143512, $in);
+}
+
+/**
+ * SaveTemplate يحفظ القالب (نص JSON). النص الفارغ يعيد القالب إلى الافتراضي.
+ */
+export function SaveTemplate(js: string): $CancellablePromise<void> {
+    return $Call.ByID(2369731970, js);
 }
