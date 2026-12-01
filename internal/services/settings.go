@@ -1,11 +1,53 @@
 package services
 
 import (
+	"database/sql"
+	"encoding/json"
 	"errors"
 	"strconv"
 
 	"warehouse-app/internal/db"
 )
+
+const (
+	templateKey      = "report_template"
+	maxTemplateBytes = 12 << 20 // الشعار والخلفية مضمّنان داخل القالب كصور
+)
+
+// validateTemplate يتأكد أن القالب JSON سليم وبحجم معقول. محتواه تتحقق منه الواجهة.
+func validateTemplate(js string) error {
+	if len(js) > maxTemplateBytes {
+		return errors.New("القالب كبير جداً؛ استخدم صورة خلفية أصغر")
+	}
+	if !json.Valid([]byte(js)) {
+		return errors.New("القالب غير صالح")
+	}
+	return nil
+}
+
+// GetTemplate يعيد القالب المحفوظ كنص JSON، أو "" إن لم يُحفظ قالب بعد.
+func (s *SettingsService) GetTemplate() (string, error) {
+	var v string
+	err := s.m.DB().QueryRow(`SELECT value FROM settings WHERE key = ?`, templateKey).Scan(&v)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", nil
+	}
+	return v, err
+}
+
+// SaveTemplate يحفظ القالب (نص JSON). النص الفارغ يعيد القالب إلى الافتراضي.
+func (s *SettingsService) SaveTemplate(js string) error {
+	if js == "" {
+		_, err := s.m.DB().Exec(`DELETE FROM settings WHERE key = ?`, templateKey)
+		return err
+	}
+	if err := validateTemplate(js); err != nil {
+		return err
+	}
+	_, err := s.m.DB().Exec(`INSERT INTO settings(key, value) VALUES (?, ?)
+		ON CONFLICT(key) DO UPDATE SET value = excluded.value`, templateKey, js)
+	return err
+}
 
 type SettingsDTO struct {
 	DateDisplay        string `json:"dateDisplay"` // gregorian | hijri | both

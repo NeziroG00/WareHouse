@@ -207,6 +207,11 @@ export const api = {
     get: () => call<Settings>(SettingsService.Get()),
     save: (v: Settings) => call<void>(SettingsService.Save(v as never)),
   },
+  template: {
+    /** نص JSON للقالب المحفوظ، أو "" إن لم يُحفظ قالب */
+    get: () => call<string>(SettingsService.GetTemplate()),
+    save: (json: string) => call<void>(SettingsService.SaveTemplate(json)),
+  },
   reports: {
     get: (f: ReportFilter) =>
       call<Report>(ReportService.Get(f as never)).then((r) => ({
@@ -234,6 +239,8 @@ export const api = {
       ),
     stock: (warehouseId = 0) => call<string>(ExportService.Stock(warehouseId)),
     report: (f: ReportFilter) => call<string>(ExportService.Report(f as never)),
+    /** حفظ صورة PNG (base64 بدون الترويسة) عبر نافذة حفظ. يعيد المسار أو "" عند الإلغاء. */
+    savePng: (name: string, base64: string) => call<string>(ExportService.SavePNG(name, base64)),
   },
   backup: {
     status: () => call<BackupStatus>(BackupService.Status()).then((s) => ({ ...s, files: s.files ?? [] })),

@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode } from "react";
+import { toast } from "sonner";
 import { ArrowDown, ArrowUp, Minus, Printer } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -6,7 +7,9 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { TableHead } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
-import type { AlertLevel, Item, MoveType, Unit } from "@/lib/api";
+import { errMsg, type AlertLevel, type Item, type MoveType, type Unit } from "@/lib/api";
+import { PrintPreview } from "@/components/report/PrintPreview";
+import type { SheetData } from "@/components/report/ReportSheet";
 import { formatDateTime } from "@/lib/dates";
 import { useSettings } from "@/lib/settings";
 
@@ -14,30 +17,35 @@ import { useSettings } from "@/lib/settings";
 export function PageHeader({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <div className="mb-5 flex items-center justify-between gap-3">
-      <div>
-        <h1 className="text-2xl font-bold">{title}</h1>
-        <div className="hidden text-sm text-muted-foreground print:block">
-          طُبع في: <DateText iso={new Date().toISOString()} />
-        </div>
-      </div>
-      <div className="flex items-center gap-2 print:hidden">{children}</div>
+      <h1 className="text-2xl font-bold">{title}</h1>
+      <div className="flex items-center gap-2">{children}</div>
     </div>
   );
 }
 
-/* زر الطباعة: في نافذة الطباعة يمكن اختيار «حفظ بصيغة PDF» */
-export function PrintButton() {
+/* زر الطباعة: يبني بيانات التقرير ثم يفتح معاينة بقالب الطباعة (طباعة / PDF / صورة PNG) */
+export function PrintButton({ build }: { build: () => SheetData | Promise<SheetData> }) {
+  const [data, setData] = useState<SheetData | null>(null);
+  const [busy, setBusy] = useState(false);
+  const open = async () => {
+    setBusy(true);
+    try {
+      setData(await build());
+    } catch (e) {
+      toast.error(errMsg(e));
+    } finally {
+      setBusy(false);
+    }
+  };
   return (
-    <Button variant="outline" onClick={() => window.print()}>
-      <Printer className="size-4" />
-      طباعة / PDF
-    </Button>
+    <>
+      <Button variant="outline" onClick={open} disabled={busy}>
+        <Printer className="size-4" />
+        {busy ? "جارٍ التجهيز…" : "طباعة / PDF"}
+      </Button>
+      {data && <PrintPreview data={data} onClose={() => setData(null)} />}
+    </>
   );
-}
-
-/* سطر يظهر في الطباعة فقط يلخّص الفلاتر المستخدمة، لأن أدوات الفلترة تُخفى عند الطباعة */
-export function PrintSummary({ parts }: { parts: string[] }) {
-  return <p className="mb-3 hidden text-sm print:block">{parts.filter(Boolean).join(" · ")}</p>;
 }
 
 /* رأس عمود محاذٍ لبداية السطر (يمين في RTL) */

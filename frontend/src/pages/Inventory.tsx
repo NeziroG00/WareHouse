@@ -3,22 +3,9 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table";
 import { api, errMsg, type Item, type Named } from "@/lib/api";
-import {
-  Empty,
-  FilterSelect,
-  PageHeader,
-  QtyField,
-  Th,
-  defaultUnitId,
-} from "@/components/common";
+import { Empty, FilterSelect, PageHeader, QtyField, Th, defaultUnitId } from "@/components/common";
 
 interface Line {
   qty: string;
@@ -69,11 +56,7 @@ export default function InventoryPage() {
   const patch = (item: Item, p: Partial<Line>) =>
     setLines((ls) => ({
       ...ls,
-      [item.id]: {
-        qty: p.qty ?? ls[item.id]?.qty ?? "",
-        unitId:
-          p.unitId ?? ls[item.id]?.unitId ?? defaultUnitId(item.units, "large"),
-      },
+      [item.id]: { qty: "", unitId: defaultUnitId(item.units, "large"), ...ls[item.id], ...p },
     }));
 
   const save = async () => {
@@ -82,16 +65,11 @@ export default function InventoryPage() {
       const res = await api.inventory.apply({
         warehouseId: Number(wh),
         note,
-        lines: filled.map((i) => ({
-          itemId: i.id,
-          qty: lines[i.id].qty,
-          unitId: lines[i.id].unitId,
-        })),
+        lines: filled.map((i) => ({ itemId: i.id, qty: lines[i.id].qty, unitId: lines[i.id].unitId })),
       });
       toast.success(
         res.adjusted > 0
-          ? `تم تسجيل تسوية لـ ${res.adjusted} صنف` +
-              (res.unchanged ? ` (${res.unchanged} مطابق للرصيد)` : "")
+          ? `تم تسجيل تسوية لـ ${res.adjusted} صنف` + (res.unchanged ? ` (${res.unchanged} مطابق للرصيد)` : "")
           : "كل الكميات المُدخلة مطابقة للرصيد؛ لم تُسجَّل أي تسوية",
       );
       setNote("");
@@ -122,10 +100,7 @@ export default function InventoryPage() {
               value={wh}
               onChange={setWh}
               placeholder="اختر المستودع"
-              options={warehouses.map((w) => ({
-                value: String(w.id),
-                label: w.name,
-              }))}
+              options={warehouses.map((w) => ({ value: String(w.id), label: w.name }))}
             />
             <Input
               className="w-64"
@@ -141,9 +116,8 @@ export default function InventoryPage() {
             />
           </div>
           <p className="mb-3 text-sm text-muted-foreground">
-            أدخل الكمية الفعلية الموجودة للأصناف التي تغيّرت فقط. الأصناف
-            المتروكة فارغة لا يتغير رصيدها، وتُسجَّل الفروق كحركة «جرد» دون حذف
-            أي سجل.
+            أدخل الكمية الفعلية الموجودة للأصناف التي تغيّرت فقط. الأصناف المتروكة فارغة لا يتغير رصيدها، وتُسجَّل
+            الفروق كحركة «جرد» دون حذف أي سجل.
           </p>
 
           <Card className="p-2">
@@ -160,10 +134,7 @@ export default function InventoryPage() {
                 </TableHeader>
                 <TableBody>
                   {shown.map((i) => {
-                    const l = lines[i.id] ?? {
-                      qty: "",
-                      unitId: defaultUnitId(i.units, "large"),
-                    };
+                    const l = lines[i.id] ?? { qty: "", unitId: defaultUnitId(i.units, "large") };
                     return (
                       <TableRow key={i.id}>
                         <TableCell className="font-medium">{i.name}</TableCell>

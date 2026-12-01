@@ -5,7 +5,9 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { api, errMsg, type Movement, type Named } from "@/lib/api";
 import { dayRange, monthRange } from "@/lib/dates";
-import { FilterSelect, PageHeader, PrintButton, PrintSummary } from "@/components/common";
+import { FilterSelect, PageHeader, PrintButton } from "@/components/common";
+import { useSettings } from "@/lib/settings";
+import { movementsSheet } from "@/lib/sheets";
 import { MovementTable } from "@/components/MovementTable";
 import { ExportButton } from "@/components/ExportButton";
 
@@ -22,6 +24,7 @@ const TYPES = [
 ];
 
 export default function MovementsPage() {
+  const { settings } = useSettings();
   const [warehouses, setWarehouses] = useState<Named[]>([]);
   const [departments, setDepartments] = useState<Named[]>([]);
   const [wh, setWh] = useState(ALL);
@@ -82,20 +85,20 @@ export default function MovementsPage() {
   return (
     <div>
       <PageHeader title="سجل الحركات">
-        <PrintButton />
+        <PrintButton
+          build={() =>
+            movementsSheet(filters, settings.dateDisplay, [
+              wh === ALL ? "كل المستودعات" : (warehouses.find((w) => String(w.id) === wh)?.name ?? ""),
+              dept === ALL ? "" : (departments.find((d) => String(d.id) === dept)?.name ?? ""),
+              TYPES.find((t) => t.value === type)?.label ?? "",
+              period === "day" && day ? `يوم ${day}` : period === "month" && month ? `شهر ${month}` : "كل الفترات",
+            ].filter((x) => x && x !== "كل الأنواع"))
+          }
+        />
         <ExportButton run={() => api.exports.movements(filters)} />
       </PageHeader>
-      <PrintSummary
-        parts={[
-          wh === ALL ? "كل المستودعات" : (warehouses.find((w) => String(w.id) === wh)?.name ?? ""),
-          dept === ALL ? "" : (departments.find((d) => String(d.id) === dept)?.name ?? ""),
-          TYPES.find((t) => t.value === type)?.label ?? "",
-          period === "day" && day ? `يوم ${day}` : period === "month" && month ? `شهر ${month}` : "كل الفترات",
-          total > rows.length ? `الصفحة ${page} من ${pages}` : "",
-        ]}
-      />
 
-      <div className="mb-3 flex flex-wrap items-center gap-2 print:hidden">
+      <div className="mb-3 flex flex-wrap items-center gap-2">
         <FilterSelect
           value={wh}
           onChange={setWh}
@@ -141,7 +144,7 @@ export default function MovementsPage() {
         <MovementTable rows={rows} />
       </Card>
 
-      <div className="mt-3 flex items-center justify-between text-sm text-muted-foreground print:hidden">
+      <div className="mt-3 flex items-center justify-between text-sm text-muted-foreground">
         <span className="tabular">إجمالي الحركات: {total}</span>
         <div className="flex items-center gap-2">
           <Button

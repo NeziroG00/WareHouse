@@ -44,11 +44,6 @@ func main() {
 	app := application.New(application.Options{
 		Name:        "إدارة مخازن المطعم",
 		Description: "برنامج بسيط لإدارة المستودعات والأصناف وحركات المخزون",
-		KeyBindings: map[string]func(application.Window){
-			"F11": func(window application.Window) {
-				window.ToggleFullscreen()
-			},
-		},
 		Services: []application.Service{
 			application.NewService(services.NewWarehouseService(m)),
 			application.NewService(services.NewDepartmentService(m)),

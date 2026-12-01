@@ -1,6 +1,8 @@
 package services
 
 import (
+	"bytes"
+	"encoding/base64"
 	"encoding/csv"
 	"errors"
 	"os"
@@ -87,6 +89,47 @@ func pickCSV(title, name string) (string, error) {
 	}
 	if !strings.HasSuffix(strings.ToLower(dest), ".csv") {
 		dest += ".csv"
+	}
+	return dest, nil
+}
+
+const maxPNGBytes = 60 << 20
+
+var pngMagic = []byte{0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n'}
+
+func validPNG(b []byte) bool { return len(b) > len(pngMagic) && bytes.HasPrefix(b, pngMagic) }
+
+// sanitizeFileName يزيل المحارف غير المسموحة في أسماء الملفات.
+func sanitizeFileName(s string) string {
+	r := strings.NewReplacer("/", "-", "\\", "-", ":", "-", "*", "", "?", "", "\"", "", "<", "", ">", "", "|", "-")
+	s = strings.TrimSpace(r.Replace(s))
+	if s == "" {
+		return "تقرير"
+	}
+	if rs := []rune(s); len(rs) > 80 {
+		s = string(rs[:80])
+	}
+	return s
+}
+
+// SavePNG يحفظ صورة PNG (base64) عبر نافذة «حفظ باسم». يعيد المسار أو "" عند الإلغاء.
+func (s *ExportService) SavePNG(name, dataBase64 string) (string, error) {
+	if len(dataBase64) > maxPNGBytes*4/3+16 {
+		return "", errors.New("الصورة كبيرة جداً")
+	}
+	raw, err := base64.StdEncoding.DecodeString(dataBase64)
+	if err != nil || !validPNG(raw) {
+		return "", errors.New("بيانات الصورة غير صالحة")
+	}
+	dest, err := pickSaveFile("حفظ صورة التقرير", sanitizeFileName(name)+".png", "صورة PNG (*.png)", "*.png")
+	if err != nil || dest == "" {
+		return "", err
+	}
+	if !strings.HasSuffix(strings.ToLower(dest), ".png") {
+		dest += ".png"
+	}
+	if err := os.WriteFile(dest, raw, 0o644); err != nil {
+		return "", err
 	}
 	return dest, nil
 }

@@ -5,7 +5,8 @@ import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table";
 import { api, errMsg, type Named, type Report } from "@/lib/api";
 import { dayRange, monthRange } from "@/lib/dates";
-import { Empty, FilterSelect, PageHeader, PrintButton, PrintSummary, Th, TYPE_LABEL } from "@/components/common";
+import { Empty, FilterSelect, PageHeader, PrintButton, Th, TYPE_LABEL } from "@/components/common";
+import { reportSheet } from "@/lib/sheets";
 import { ExportButton } from "@/components/ExportButton";
 
 const ALL = "all";
@@ -62,18 +63,20 @@ export default function ReportsPage() {
   return (
     <div>
       <PageHeader title="التقارير">
-        <PrintButton />
+        <PrintButton
+          build={() =>
+            report
+              ? reportSheet(report, [
+                  wh === ALL ? "كل المستودعات" : (warehouses.find((w) => String(w.id) === wh)?.name ?? ""),
+                  dept === ALL ? "" : `القسم: ${departments.find((d) => String(d.id) === dept)?.name ?? ""}`,
+                  period === "day" && day ? `يوم ${day}` : period === "month" && month ? `شهر ${month}` : "كل الفترات",
+                ])
+              : Promise.reject(new Error("التقرير لم يُحمَّل بعد"))
+          }
+        />
         <ExportButton run={() => api.exports.report(filter)} label="تصدير التقرير" />
       </PageHeader>
-      <PrintSummary
-        parts={[
-          wh === ALL ? "كل المستودعات" : (warehouses.find((w) => String(w.id) === wh)?.name ?? ""),
-          dept === ALL ? "" : `القسم: ${departments.find((d) => String(d.id) === dept)?.name ?? ""}`,
-          period === "day" && day ? `يوم ${day}` : period === "month" && month ? `شهر ${month}` : "كل الفترات",
-        ]}
-      />
-
-      <div className="mb-4 flex flex-wrap items-center gap-2 print:hidden">
+      <div className="mb-4 flex flex-wrap items-center gap-2">
         <FilterSelect
           value={wh}
           onChange={setWh}

@@ -4,6 +4,7 @@ import {
   ArrowLeftRight,
   BarChart3,
   ClipboardCheck,
+  FileText,
   LayoutDashboard,
   Package,
   Plus,
@@ -15,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { MovementDialog } from "@/components/MovementDialog";
 import { StartupAlert } from "@/components/StartupAlert";
 import { SettingsProvider } from "@/lib/settings";
+import { TemplateProvider } from "@/lib/template";
 import type { MoveKind } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import DashboardPage from "@/pages/Dashboard";
@@ -23,9 +25,10 @@ import InventoryPage from "@/pages/Inventory";
 import ItemsPage from "@/pages/Items";
 import LookupsPage from "@/pages/Lookups";
 import MovementsPage from "@/pages/Movements";
+import PrintTemplatePage from "@/pages/PrintTemplate";
 import SettingsPage from "@/pages/Settings";
 
-type PageKey = "dashboard" | "items" | "movements" | "inventory" | "reports" | "lookups" | "settings";
+type PageKey = "dashboard" | "items" | "movements" | "inventory" | "reports" | "lookups" | "template" | "settings";
 
 const NAV: { key: PageKey; label: string; icon: typeof Package }[] = [
   { key: "dashboard", label: "لوحة التحكم", icon: LayoutDashboard },
@@ -34,6 +37,7 @@ const NAV: { key: PageKey; label: string; icon: typeof Package }[] = [
   { key: "inventory", label: "الجرد", icon: ClipboardCheck },
   { key: "reports", label: "التقارير", icon: BarChart3 },
   { key: "lookups", label: "المستودعات والأقسام", icon: Warehouse },
+  { key: "template", label: "قالب الطباعة", icon: FileText },
   { key: "settings", label: "الإعدادات", icon: Settings },
 ];
 
@@ -44,13 +48,13 @@ export default function App() {
 
   const openMove = (kind: MoveKind = "in", itemId?: number) => setMove({ open: true, kind, itemId });
 
-  // اختصارات لوحة المفاتيح: Ctrl+N حركة جديدة، Ctrl+1…7 للتنقل بين الصفحات.
+  // اختصارات لوحة المفاتيح: Ctrl+N حركة جديدة، Ctrl+1…8 للتنقل بين الصفحات.
   // نستخدم e.code (موضع المفتاح) لا e.key حتى تعمل مع لوحة المفاتيح العربية أيضاً.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
       const isN = e.code === "KeyN";
-      const digit = /^Digit([1-7])$/.exec(e.code);
+      const digit = /^Digit([1-8])$/.exec(e.code);
       if (!isN && !digit) return;
       e.preventDefault();
       if (document.querySelector('[role="dialog"]')) return; // لا نتدخل وفي نافذة مفتوحة
@@ -64,8 +68,9 @@ export default function App() {
   return (
     <DirectionProvider dir="rtl">
       <SettingsProvider>
-        <div className="flex h-screen bg-muted/30 text-foreground print:block print:h-auto">
-          <aside className="flex w-60 shrink-0 flex-col gap-1 border-e bg-background p-3 print:hidden">
+        <TemplateProvider>
+        <div className="flex h-screen bg-muted/30 text-foreground">
+          <aside className="flex w-60 shrink-0 flex-col gap-1 border-e bg-background p-3">
             <div className="px-2 pb-3 pt-1 text-lg font-bold">إدارة مخازن المطعم</div>
             <Button className="mb-3" onClick={() => openMove()} title="Ctrl+N">
               <Plus className="size-4" /> حركة جديدة
@@ -95,13 +100,14 @@ export default function App() {
             ))}
           </aside>
 
-          <main className="flex-1 overflow-auto p-6 print:overflow-visible print:p-0">
+          <main className="flex-1 overflow-auto p-6">
             {page === "dashboard" && <DashboardPage key={nonce} />}
             {page === "items" && <ItemsPage key={nonce} onMove={openMove} />}
             {page === "movements" && <MovementsPage key={nonce} />}
             {page === "inventory" && <InventoryPage key={nonce} />}
             {page === "reports" && <ReportsPage key={nonce} />}
             {page === "lookups" && <LookupsPage key={nonce} />}
+            {page === "template" && <PrintTemplatePage />}
             {page === "settings" && <SettingsPage />}
           </main>
         </div>
@@ -115,6 +121,7 @@ export default function App() {
         />
         <StartupAlert />
         <Toaster position="top-center" dir="rtl" richColors />
+        </TemplateProvider>
       </SettingsProvider>
     </DirectionProvider>
   );

@@ -26,20 +26,6 @@ textarea {
   user-select: text;
 }
 
-/* الطباعة / حفظ PDF: نُلغي قيود الارتفاع والتمرير ونُخفي عناصر التحكم */
-@media print {
-  html,
-  body,
-  #root {
-    height: auto !important;
-    overflow: visible !important;
-  }
-
-  [data-sonner-toaster] {
-    display: none !important;
-  }
-}
-
 .tabular {
   font-variant-numeric: tabular-nums;
 }

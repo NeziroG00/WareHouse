@@ -8,7 +8,8 @@ import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table";
 import { api, errMsg, type Item, type MoveKind, type Named } from "@/lib/api";
 import { cn } from "@/lib/utils";
-import { AlertBadge, Empty, PageHeader, PrintButton, PrintSummary, Th } from "@/components/common";
+import { AlertBadge, Empty, PageHeader, PrintButton, Th } from "@/components/common";
+import { stockSheet } from "@/lib/sheets";
 import { ItemDialog } from "@/components/ItemDialog";
 import { ExportButton } from "@/components/ExportButton";
 
@@ -56,7 +57,14 @@ export default function ItemsPage({ onMove }: { onMove: (kind: MoveKind, itemId?
   return (
     <div>
       <PageHeader title="الأصناف والأرصدة">
-        <PrintButton />
+        <PrintButton
+          build={() =>
+            stockSheet(
+              items ?? [],
+              [wh === 0 ? "كل المستودعات" : (warehouses.find((w) => w.id === wh)?.name ?? ""), search ? `بحث: ${search}` : ""],
+            )
+          }
+        />
         <ExportButton run={() => api.exports.stock(wh)} label="تصدير الأرصدة" />
         <Button onClick={() => setDialog({ open: true })} disabled={warehouses.length === 0}>
           <Plus className="size-4" /> صنف جديد
@@ -69,13 +77,12 @@ export default function ItemsPage({ onMove }: { onMove: (kind: MoveKind, itemId?
         </Card>
       ) : (
         <>
-          <PrintSummary parts={[wh === 0 ? "كل المستودعات" : (warehouses.find((w) => w.id === wh)?.name ?? "")]} />
-          <div className="mb-3 flex flex-wrap gap-2 print:hidden">
+          <div className="mb-3 flex flex-wrap gap-2">
             {chip(0, "كل المستودعات")}
             {warehouses.map((w) => chip(w.id, w.name))}
           </div>
 
-          <div className="mb-3 flex items-center gap-4 print:hidden">
+          <div className="mb-3 flex items-center gap-4">
             <Input
               className="w-72"
               placeholder="بحث باسم الصنف…"
@@ -102,7 +109,7 @@ export default function ItemsPage({ onMove }: { onMove: (kind: MoveKind, itemId?
                     <Th>الرصيد</Th>
                     <Th>الحد الأدنى</Th>
                     <Th>الحالة</Th>
-                    <Th className="print:hidden" />
+                    <Th />
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -116,7 +123,7 @@ export default function ItemsPage({ onMove }: { onMove: (kind: MoveKind, itemId?
                       <TableCell className="text-muted-foreground">{i.minQty > 0 ? i.minText : "—"}</TableCell>
                       <TableCell>{i.isActive && <AlertBadge level={i.alert} />}</TableCell>
                       <TableCell>
-                        <div className="flex justify-end gap-1 print:hidden">
+                        <div className="flex justify-end gap-1">
                           {i.isActive && (
                             <>
                               <Button variant="outline" size="sm" onClick={() => onMove("in", i.id)}>
