@@ -9,6 +9,18 @@ import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wails
 // @ts-ignore: Unused imports
 import * as $models from "./models.js";
 
+export function AdminDelete(id: number): $CancellablePromise<void> {
+    return $Call.ByID(1627910339, id);
+}
+
+export function Correct(id: number): $CancellablePromise<void> {
+    return $Call.ByID(2218104261, id);
+}
+
+export function DirectPurchase($in: $models.MoveInput): $CancellablePromise<$models.MoveResult | null> {
+    return $Call.ByID(2579981507, $in);
+}
+
 export function Issue($in: $models.MoveInput): $CancellablePromise<$models.MoveResult | null> {
     return $Call.ByID(1565494300, $in);
 }

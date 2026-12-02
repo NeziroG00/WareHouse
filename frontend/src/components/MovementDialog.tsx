@@ -88,6 +88,12 @@ export function MovementDialog({
       departmentId: Number(deptId) || 0,
       toWarehouseId: Number(toWh) || 0,
       note,
+      purchasePriceMinor: 0,
+      lineDiscountMinor: 0,
+      discountPercentMilli: 0,
+      supplierName: "",
+      invoiceNo: "",
+      freeName: "",
     };
     setBusy(true);
     try {

@@ -10,12 +10,18 @@ import (
 )
 
 type MoveInput struct {
-	ItemID        int64  `json:"itemId"`
-	Qty           string `json:"qty"` // نص عشري مثل "1.5"
-	UnitID        int64  `json:"unitId"`
-	DepartmentID  int64  `json:"departmentId"`  // للصرف فقط
-	ToWarehouseID int64  `json:"toWarehouseId"` // للتحويل فقط
-	Note          string `json:"note"`
+	ItemID               int64  `json:"itemId"`
+	Qty                  string `json:"qty"` // نص عشري مثل "1.5"
+	UnitID               int64  `json:"unitId"`
+	DepartmentID         int64  `json:"departmentId"`  // للصرف فقط
+	ToWarehouseID        int64  `json:"toWarehouseId"` // للتحويل فقط
+	Note                 string `json:"note"`
+	PurchasePriceMinor   int64  `json:"purchasePriceMinor"`
+	LineDiscountMinor    int64  `json:"lineDiscountMinor"`
+	DiscountPercentMilli int64  `json:"discountPercentMilli"`
+	SupplierName         string `json:"supplierName"`
+	InvoiceNo            string `json:"invoiceNo"`
+	FreeName             string `json:"freeName"`
 }
 
 type MoveResult struct {
@@ -50,6 +56,12 @@ type MovementDTO struct {
 	Note                 string `json:"note"`
 	CreatedAt            string `json:"createdAt"`
 	BaseUnit             string `json:"baseUnit"`
+	UnitCostMinor        *int64 `json:"unitCostMinor"`
+	PreDiscountMinor     *int64 `json:"preDiscountMinor"`
+	DiscountMinor        *int64 `json:"discountMinor"`
+	SupplierName         string `json:"supplierName"`
+	InvoiceNo            string `json:"invoiceNo"`
+	FreeName             string `json:"freeName"`
 }
 
 // ExportAll قيمة خاصة لـ MovementFilter.Limit تعني: بلا حد (للتصدير فقط).
@@ -91,7 +103,19 @@ func (s *MovementService) run(typ string, in MoveInput) (*MoveResult, error) {
 	var bal int64
 	switch typ {
 	case stock.TypeIn:
-		bal, err = stock.Apply(tx, stock.Entry{ItemID: in.ItemID, Delta: qty, Type: typ, Note: note})
+		var unitCost, pre, discount int64
+		if in.PurchasePriceMinor > 0 {
+			pre = in.PurchasePriceMinor * (qty / factor)
+			var net int64
+			net, discount, err = stock.DiscountResult(pre, in.LineDiscountMinor, in.DiscountPercentMilli)
+			if err != nil {
+				return nil, err
+			}
+			if qty > 0 {
+				unitCost = net / qty
+			}
+		}
+		bal, err = stock.Apply(tx, stock.Entry{ItemID: in.ItemID, Delta: qty, Type: typ, Note: note, UnitCostMinor: unitCost, PreDiscountMinor: pre, DiscountMinor: discount, SupplierName: strings.TrimSpace(in.SupplierName), InvoiceNo: strings.TrimSpace(in.InvoiceNo), PurchaseMode: "receive"})
 	case stock.TypeOut:
 		if in.DepartmentID == 0 {
 			return nil, errors.New("اختر القسم الذي صُرفت له البضاعة")
@@ -159,7 +183,7 @@ func listMovements(q stock.Q, f MovementFilter) (*MovementPage, error) {
 	case "":
 	case "transfer":
 		where += " AND m.type IN ('transfer_out','transfer_in')"
-	case stock.TypeIn, stock.TypeOut, stock.TypeWaste, stock.TypeAdjust:
+	case stock.TypeIn, stock.TypeOut, stock.TypeWaste, stock.TypeAdjust, stock.TypeDirectPurchase, stock.TypeCorrection:
 		where += " AND m.type = ?"
 		args = append(args, f.Type)
 	default:
@@ -174,12 +198,12 @@ func listMovements(q stock.Q, f MovementFilter) (*MovementPage, error) {
 		args = append(args, to)
 	}
 	if f.Search != "" {
-		where += ` AND i.name LIKE ? ESCAPE '\'`
-		args = append(args, likeEscape(f.Search))
+		where += ` AND (COALESCE(i.name,'') LIKE ? ESCAPE '\' OR m.free_name LIKE ? ESCAPE '\')`
+		args = append(args, likeEscape(f.Search), likeEscape(f.Search))
 	}
 
 	page := &MovementPage{Rows: []MovementDTO{}}
-	if err := q.QueryRow(`SELECT count(*) FROM movements m JOIN items i ON i.id = m.item_id WHERE `+where, args...).
+	if err := q.QueryRow(`SELECT count(*) FROM movements m LEFT JOIN items i ON i.id = m.item_id WHERE `+where, args...).
 		Scan(&page.Total); err != nil {
 		return nil, err
 	}
@@ -192,13 +216,14 @@ func listMovements(q stock.Q, f MovementFilter) (*MovementPage, error) {
 	if offset < 0 || limit == ExportAll {
 		offset = 0
 	}
-	rows, err := q.Query(`SELECT m.id, m.item_id, i.name, i.base_unit, m.warehouse_id, w.name, m.type, m.delta,
+	rows, err := q.Query(`SELECT m.id, m.item_id, COALESCE(i.name,m.free_name,''), COALESCE(i.base_unit,''), m.warehouse_id,
+			COALESCE(w.name,''), m.type, m.delta,
 			m.balance_after, COALESCE(d.name, ''), m.note, m.created_at,
 			COALESCE((SELECT w2.name FROM movements m2 JOIN warehouses w2 ON w2.id = m2.warehouse_id
 				WHERE m2.transfer_id = m.transfer_id AND m2.id <> m.id LIMIT 1), '')
 		FROM movements m
-		JOIN items i ON i.id = m.item_id
-		JOIN warehouses w ON w.id = m.warehouse_id
+		LEFT JOIN items i ON i.id = m.item_id
+		LEFT JOIN warehouses w ON w.id = m.warehouse_id
 		LEFT JOIN departments d ON d.id = m.department_id
 		WHERE `+where+` ORDER BY m.id DESC LIMIT ? OFFSET ?`, append(args, limit, offset)...)
 	if err != nil {
@@ -246,4 +271,85 @@ func listMovements(q stock.Q, f MovementFilter) (*MovementPage, error) {
 		d.BalanceAfterText = units.Format(balances[i], um[d.ItemID], bases[d.ItemID])
 	}
 	return page, nil
+}
+
+func (s *MovementService) DirectPurchase(in MoveInput) (*MoveResult, error) {
+	if in.DepartmentID == 0 {
+		return nil, errors.New("اختر القسم المستلم")
+	}
+	if strings.TrimSpace(in.SupplierName) == "" {
+		return nil, errors.New("أدخل اسم المحل أو المورد")
+	}
+	if err := stock.RequireActive(s.m.DB(), "departments", in.DepartmentID, "القسم"); err != nil {
+		return nil, err
+	}
+	factor := int64(1)
+	var itemID any
+	name := strings.TrimSpace(in.FreeName)
+	if in.ItemID > 0 {
+		itemID = in.ItemID
+		name = ""
+	} else if name == "" {
+		return nil, errors.New("اختر الصنف أو أدخل اسماً حراً")
+	}
+	tx, err := s.m.DB().Begin()
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+	if in.ItemID > 0 {
+		factor, err = stock.FactorOf(tx, in.ItemID, in.UnitID)
+		if err != nil {
+			return nil, err
+		}
+	}
+	qty, err := units.ToBase(in.Qty, factor, false)
+	if err != nil {
+		return nil, err
+	}
+	pre := in.PurchasePriceMinor
+	if in.PurchasePriceMinor > 0 {
+		pre = pre * qty / factor
+	}
+	_net, discount, err := stock.DiscountResult(pre, in.LineDiscountMinor, in.DiscountPercentMilli)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := tx.Exec(`INSERT INTO movements
+		(user_id,item_id,warehouse_id,type,delta,balance_after,department_id,note,created_at,unit_cost_minor,pre_discount_minor,discount_minor,supplier_name,free_name,purchase_mode)
+		VALUES(1,?,?, 'direct_purchase', ?,0,?, ?, ?, ?,?,?,?, ?, 'direct')`,
+		itemID, nil, qty, in.DepartmentID, strings.TrimSpace(in.Note), stock.Now(), _net, pre, discount, strings.TrimSpace(in.SupplierName), name); err != nil {
+		return nil, err
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, err
+	}
+	if name == "" {
+		name = "الصنف المحدد"
+	}
+	return &MoveResult{ItemName: name, BalanceText: "لا يغيّر الرصيد"}, nil
+}
+
+func (s *MovementService) Correct(id int64) error {
+	tx, err := s.m.DB().Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if err := stock.CorrectMovement(tx, id); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+func (s *MovementService) AdminDelete(id int64) error {
+	tx, err := s.m.DB().Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if err := stock.DeleteMovement(tx, id); err != nil {
+		return err
+	}
+	return tx.Commit()
 }

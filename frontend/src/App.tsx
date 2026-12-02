@@ -27,6 +27,7 @@ import LookupsPage from "@/pages/Lookups";
 import MovementsPage from "@/pages/Movements";
 import PrintTemplatePage from "@/pages/PrintTemplate";
 import SettingsPage from "@/pages/Settings";
+import { AdminMode } from "@/components/AdminMode";
 
 type PageKey = "dashboard" | "items" | "movements" | "inventory" | "reports" | "lookups" | "template" | "settings";
 
@@ -45,6 +46,7 @@ export default function App() {
   const [page, setPage] = useState<PageKey>("dashboard");
   const [nonce, setNonce] = useState(0); // يعيد تحميل الصفحة الحالية بعد أي حركة
   const [move, setMove] = useState<{ open: boolean; kind: MoveKind; itemId?: number }>({ open: false, kind: "in" });
+  const [adminActive, setAdminActive] = useState(false);
 
   const openMove = (kind: MoveKind = "in", itemId?: number) => setMove({ open: true, kind, itemId });
 
@@ -106,7 +108,7 @@ export default function App() {
           <main className="flex-1 overflow-auto p-6">
             {page === "dashboard" && <DashboardPage key={nonce} />}
             {page === "items" && <ItemsPage key={nonce} onMove={openMove} />}
-            {page === "movements" && <MovementsPage key={nonce} />}
+            {page === "movements" && <MovementsPage key={nonce} adminActive={adminActive} />}
             {page === "inventory" && <InventoryPage key={nonce} />}
             {page === "reports" && <ReportsPage key={nonce} />}
             {page === "lookups" && <LookupsPage key={nonce} />}
@@ -123,6 +125,7 @@ export default function App() {
           onDone={() => setNonce((n) => n + 1)}
         />
         <StartupAlert />
+        <AdminMode onStatus={setAdminActive} />
         <Toaster position="top-center" dir="rtl" richColors />
         </TemplateProvider>
       </SettingsProvider>

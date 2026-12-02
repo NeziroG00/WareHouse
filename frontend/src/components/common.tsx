@@ -91,6 +91,8 @@ export const TYPE_LABEL: Record<MoveType, string> = {
   transfer_in: "تحويل وارد",
   waste: "تالف",
   adjust: "جرد",
+  direct_purchase: "شراء مباشر",
+  correction: "تصحيح",
 };
 
 const TYPE_STYLE: Record<MoveType, string> = {
@@ -100,6 +102,8 @@ const TYPE_STYLE: Record<MoveType, string> = {
   transfer_in: "border-violet-200 bg-violet-50 text-violet-700",
   waste: "border-red-200 bg-red-50 text-red-700",
   adjust: "border-slate-300 bg-slate-100 text-slate-700",
+  direct_purchase: "border-amber-300 bg-amber-50 text-amber-700",
+  correction: "border-orange-300 bg-orange-50 text-orange-700",
 };
 
 export function TypeBadge({ type }: { type: MoveType }) {

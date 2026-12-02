@@ -1,6 +1,9 @@
 import { Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table";
 import type { Movement } from "@/lib/api";
 import { DateText, DeltaCell, Empty, Th, TypeBadge } from "./common";
+import { api, errMsg } from "@/lib/api";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
 
 function target(m: Movement): string {
   if (m.type === "out") return m.department || "—";
@@ -9,7 +12,7 @@ function target(m: Movement): string {
   return "—";
 }
 
-export function MovementTable({ rows, compact }: { rows: Movement[]; compact?: boolean }) {
+export function MovementTable({ rows, compact, adminActive = false, onChanged }: { rows: Movement[]; compact?: boolean; adminActive?: boolean; onChanged?: () => void }) {
   if (rows.length === 0) return <Empty>لا توجد حركات</Empty>;
   return (
     <Table>
@@ -23,6 +26,7 @@ export function MovementTable({ rows, compact }: { rows: Movement[]; compact?: b
           <Th>القسم / الجهة</Th>
           {!compact && <Th>الرصيد بعد الحركة</Th>}
           {!compact && <Th>ملاحظة</Th>}
+          {!compact && adminActive && <Th>إجراء إداري</Th>}
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -42,6 +46,12 @@ export function MovementTable({ rows, compact }: { rows: Movement[]; compact?: b
             <TableCell>{target(m)}</TableCell>
             {!compact && <TableCell className="text-muted-foreground">{m.balanceAfterText}</TableCell>}
             {!compact && <TableCell className="max-w-48 truncate text-muted-foreground">{m.note || "—"}</TableCell>}
+            {!compact && adminActive && (
+              <TableCell className="flex gap-1">
+                <Button size="sm" variant="outline" onClick={async () => { try { await api.movements.correct(m.id); toast.success("تم التصحيح"); onChanged?.(); } catch(e) { toast.error(errMsg(e)); } }}>تعديل/تصحيح</Button>
+                <Button size="sm" variant="destructive" onClick={async () => { try { await api.movements.adminDelete(m.id); toast.success("تم الحذف"); onChanged?.(); } catch(e) { toast.error(errMsg(e)); } }}>حذف</Button>
+              </TableCell>
+            )}
           </TableRow>
         ))}
       </TableBody>

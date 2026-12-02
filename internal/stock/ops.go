@@ -20,25 +20,41 @@ type Q interface {
 }
 
 const (
-	TypeIn          = "in"
-	TypeOut         = "out"
-	TypeTransferOut = "transfer_out"
-	TypeTransferIn  = "transfer_in"
-	TypeWaste       = "waste"
-	TypeAdjust      = "adjust"
+	TypeIn             = "in"
+	TypeOut            = "out"
+	TypeTransferOut    = "transfer_out"
+	TypeTransferIn     = "transfer_in"
+	TypeWaste          = "waste"
+	TypeAdjust         = "adjust"
+	TypeDirectPurchase = "direct_purchase"
+	TypeCorrection     = "correction"
 
 	DefaultUserID int64 = 1
 )
 
 var ErrNotFound = errors.New("العنصر غير موجود")
 
+func nilIfZero(v int64) any {
+	if v == 0 {
+		return nil
+	}
+	return v
+}
+func nilIfZeroText(v string) any {
+	if v == "" {
+		return nil
+	}
+	return v
+}
+
 type Item struct {
-	ID          int64
-	WarehouseID int64
-	Name        string
-	BaseUnit    string
-	Balance     int64
-	Active      bool
+	ID           int64
+	WarehouseID  int64
+	Name         string
+	BaseUnit     string
+	Balance      int64
+	Active       bool
+	AvgCostMinor int64
 }
 
 // Now بصيغة ISO-8601 UTC بدقة الثانية.
@@ -46,8 +62,8 @@ func Now() string { return time.Now().UTC().Format("2006-01-02T15:04:05Z") }
 
 func GetItem(q Q, id int64) (Item, error) {
 	var it Item
-	err := q.QueryRow(`SELECT id, warehouse_id, name, base_unit, balance, is_active FROM items WHERE id = ?`, id).
-		Scan(&it.ID, &it.WarehouseID, &it.Name, &it.BaseUnit, &it.Balance, &it.Active)
+	err := q.QueryRow(`SELECT id, warehouse_id, name, base_unit, balance, is_active, avg_cost_minor FROM items WHERE id = ?`, id).
+		Scan(&it.ID, &it.WarehouseID, &it.Name, &it.BaseUnit, &it.Balance, &it.Active, &it.AvgCostMinor)
 	if errors.Is(err, sql.ErrNoRows) {
 		return it, errors.New("الصنف غير موجود")
 	}
@@ -83,12 +99,21 @@ func FactorOf(q Q, itemID, unitID int64) (int64, error) {
 
 // Entry حركة واحدة على صنف واحد.
 type Entry struct {
-	ItemID       int64
-	Delta        int64 // موجب أو سالب بوحدة الأساس
-	Type         string
-	DepartmentID int64 // 0 = لا يوجد
-	TransferID   string
-	Note         string
+	ItemID              int64
+	Delta               int64 // موجب أو سالب بوحدة الأساس
+	Type                string
+	DepartmentID        int64 // 0 = لا يوجد
+	TransferID          string
+	Note                string
+	UnitCostMinor       int64
+	PreDiscountMinor    int64
+	DiscountMinor       int64
+	SupplierName        string
+	FreeName            string
+	InvoiceID           int64
+	InvoiceNo           string
+	PurchaseMode        string
+	CorrectedMovementID int64
 }
 
 // Apply يعدّل رصيد الصنف ويسجّل الحركة. يرفض أي رصيد سالب.
@@ -122,10 +147,28 @@ func Apply(tx *sql.Tx, e Entry) (int64, error) {
 	if e.TransferID != "" {
 		trans = e.TransferID
 	}
+	if e.Type == TypeIn && e.UnitCostMinor > 0 {
+		avg, err := WeightedAverageUnitCost(it.Balance, it.AvgCostMinor, e.Delta, e.UnitCostMinor)
+		if err != nil {
+			return 0, err
+		}
+		if _, err := tx.Exec(`UPDATE items SET avg_cost_minor = ? WHERE id = ?`, avg, it.ID); err != nil {
+			return 0, err
+		}
+	}
+	if (e.Type == TypeOut || e.Type == TypeWaste) && it.AvgCostMinor > 0 {
+		e.UnitCostMinor = it.AvgCostMinor
+	}
+	var unitCost, preDiscount, discount any
+	if e.UnitCostMinor > 0 || e.PreDiscountMinor > 0 || e.DiscountMinor > 0 {
+		unitCost, preDiscount, discount = e.UnitCostMinor, e.PreDiscountMinor, e.DiscountMinor
+	}
 	_, err = tx.Exec(`INSERT INTO movements
-		(user_id, item_id, warehouse_id, type, delta, balance_after, department_id, transfer_id, note, created_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		DefaultUserID, it.ID, it.WarehouseID, e.Type, e.Delta, newBal, dept, trans, e.Note, Now())
+		(user_id, item_id, warehouse_id, type, delta, balance_after, department_id, transfer_id, note, created_at,
+		 unit_cost_minor, pre_discount_minor, discount_minor, supplier_name, free_name, invoice_id, invoice_no, purchase_mode, corrected_movement_id)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		DefaultUserID, it.ID, it.WarehouseID, e.Type, e.Delta, newBal, dept, trans, e.Note, Now(),
+		unitCost, preDiscount, discount, e.SupplierName, e.FreeName, nilIfZero(e.InvoiceID), nilIfZeroText(e.InvoiceNo), e.PurchaseMode, nilIfZero(e.CorrectedMovementID))
 	if err != nil {
 		return 0, err
 	}

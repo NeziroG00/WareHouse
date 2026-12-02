@@ -17,8 +17,11 @@ import (
 //go:embed schema.sql
 var schemaV1 string
 
+//go:embed migration_v2.sql
+var schemaV2 string
+
 // migrations[i] ترفع القاعدة إلى الإصدار i+1.
-var migrations = []string{schemaV1}
+var migrations = []string{schemaV1, schemaV2}
 
 // LatestVersion أحدث إصدار للمخطط يعرفه هذا البرنامج.
 var LatestVersion = len(migrations)
@@ -111,7 +114,10 @@ func migrate(d *sql.DB) error {
 	}
 	_, err := d.Exec(`INSERT OR IGNORE INTO settings(key, value) VALUES
 		('date_display', 'gregorian'),
-		('default_warn_percent', '20')`)
+		('default_warn_percent', '20'),
+		('currency', 'LYD'),
+		('currency_minor_digits', '3'),
+		('admin_idle_minutes', '10')`)
 	return err
 }
 

@@ -143,6 +143,12 @@ export interface MoveInput {
      */
     "toWarehouseId": number;
     "note": string;
+    "purchasePriceMinor": number;
+    "lineDiscountMinor": number;
+    "discountPercentMilli": number;
+    "supplierName": string;
+    "invoiceNo": string;
+    "freeName": string;
 }
 
 export interface MoveResult {
@@ -173,6 +179,12 @@ export interface MovementDTO {
     "note": string;
     "createdAt": string;
     "baseUnit": string;
+    "unitCostMinor": number | null;
+    "preDiscountMinor": number | null;
+    "discountMinor": number | null;
+    "supplierName": string;
+    "invoiceNo": string;
+    "freeName": string;
 }
 
 export interface MovementFilter {

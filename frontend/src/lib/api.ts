@@ -11,10 +11,11 @@ import {
   ReportService,
   SettingsService,
   WarehouseService,
+  AdminService,
 } from "../../bindings/warehouse-app/internal/services";
 
 export type AlertLevel = "ok" | "near" | "low";
-export type MoveType = "in" | "out" | "transfer_out" | "transfer_in" | "waste" | "adjust";
+export type MoveType = "in" | "out" | "transfer_out" | "transfer_in" | "waste" | "adjust" | "direct_purchase" | "correction";
 export type MoveKind = "in" | "out" | "transfer" | "waste";
 export type DateMode = "gregorian" | "hijri" | "both";
 
@@ -82,6 +83,12 @@ export interface Movement {
   counterpartWarehouse: string;
   note: string;
   createdAt: string;
+  unitCostMinor?: number | null;
+  preDiscountMinor?: number | null;
+  discountMinor?: number | null;
+  supplierName?: string;
+  invoiceNo?: string;
+  freeName?: string;
 }
 
 export interface MovementFilter {
@@ -103,6 +110,12 @@ export interface MoveInput {
   departmentId: number;
   toWarehouseId: number;
   note: string;
+  purchasePriceMinor: number;
+  lineDiscountMinor: number;
+  discountPercentMilli: number;
+  supplierName: string;
+  invoiceNo: string;
+  freeName: string;
 }
 
 export interface Dashboard {
@@ -174,6 +187,9 @@ export const api = {
     issue: (v: MoveInput) => call<{ itemName: string; balanceText: string }>(MovementService.Issue(v as never)),
     waste: (v: MoveInput) => call<{ itemName: string; balanceText: string }>(MovementService.Waste(v as never)),
     transfer: (v: MoveInput) => call<{ itemName: string; balanceText: string }>(MovementService.Transfer(v as never)),
+    directPurchase: (v: MoveInput) => call<{ itemName: string; balanceText: string }>(MovementService.DirectPurchase(v as never)),
+    correct: (id: number) => call<void>(MovementService.Correct(id)),
+    adminDelete: (id: number) => call<void>(MovementService.AdminDelete(id)),
     list: (f: Partial<MovementFilter>) =>
       call<{ rows: Movement[] | null; total: number }>(
         MovementService.List({
@@ -246,6 +262,11 @@ export const api = {
     status: () => call<BackupStatus>(BackupService.Status()).then((s) => ({ ...s, files: s.files ?? [] })),
     export: () => call<string>(BackupService.Export()),
     restore: () => call<string>(BackupService.Restore()),
+  },
+  admin: {
+    status: () => call<boolean>(AdminService.Status()),
+    enter: (digits: string) => call<boolean>(AdminService.Enter(digits)),
+    exit: () => call<void>(AdminService.Exit()),
   },
 };
 
