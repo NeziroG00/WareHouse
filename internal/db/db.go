@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync/atomic"
 
 	_ "modernc.org/sqlite" // مشغّل SQLite نقي بلغة Go (بدون CGO)
@@ -96,9 +97,15 @@ func migrate(d *sql.DB) error {
 		if err != nil {
 			return err
 		}
-		if _, err := tx.Exec(migrations[v]); err != nil {
+		var migrationErr error
+		if v == 1 {
+			migrationErr = migrateV2(tx)
+		} else {
+			_, migrationErr = tx.Exec(migrations[v])
+		}
+		if migrationErr != nil {
 			tx.Rollback()
-			return fmt.Errorf("فشلت ترقية القاعدة إلى الإصدار %d: %w", v+1, err)
+			return fmt.Errorf("فشلت ترقية القاعدة إلى الإصدار %d: %w", v+1, migrationErr)
 		}
 		if _, err := tx.Exec(fmt.Sprintf("PRAGMA user_version = %d", v+1)); err != nil {
 			tx.Rollback()
@@ -211,4 +218,90 @@ func copyFile(src, dst string) error {
 		return err
 	}
 	return out.Close()
+}
+
+func tableHasColumn(tx *sql.Tx, table, column string) (bool, error) {
+	rows, err := tx.Query("PRAGMA table_info(" + table + ")")
+	if err != nil {
+		return false, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var cid, notNull, pk int
+		var name, typ string
+		var defaultValue any
+		if err := rows.Scan(&cid, &name, &typ, &notNull, &defaultValue, &pk); err != nil {
+			return false, err
+		}
+		if name == column {
+			return true, nil
+		}
+	}
+	return false, rows.Err()
+}
+
+func migration_v2_suffix(schema, marker string) string {
+	index := strings.Index(schema, marker)
+	if index < 0 {
+		return ""
+	}
+	return schema[index:]
+}
+
+func migrateV2(tx *sql.Tx) error {
+	itemColumns := map[string]string{
+		"avg_cost_minor":        "ALTER TABLE items ADD COLUMN avg_cost_minor INTEGER NOT NULL DEFAULT 0",
+		"retail_price_minor":    "ALTER TABLE items ADD COLUMN retail_price_minor INTEGER NOT NULL DEFAULT 0",
+		"wholesale_price_minor": "ALTER TABLE items ADD COLUMN wholesale_price_minor INTEGER NOT NULL DEFAULT 0",
+		"wholesale_qty":         "ALTER TABLE items ADD COLUMN wholesale_qty INTEGER NOT NULL DEFAULT 0",
+	}
+	for column, statement := range itemColumns {
+		exists, err := tableHasColumn(tx, "items", column)
+		if err != nil {
+			return err
+		}
+		if !exists {
+			if _, err := tx.Exec(statement); err != nil {
+				return err
+			}
+		}
+	}
+
+	complete, err := tableHasColumn(tx, "movements", "purchase_mode")
+	if err != nil {
+		return err
+	}
+	if !complete {
+		const movementMigrationMarker = "ALTER TABLE movements RENAME TO movements_v1;"
+		movementMigration := migration_v2_suffix(schemaV2, movementMigrationMarker)
+		if movementMigration == "" {
+			movementMigration = schemaV2
+		}
+		if _, err := tx.Exec(movementMigration); err != nil {
+			return err
+		}
+	}
+
+	_, err = tx.Exec(`CREATE TABLE IF NOT EXISTS invoices (
+  id INTEGER PRIMARY KEY,
+  invoice_no TEXT NOT NULL DEFAULT '',
+  supplier_name TEXT NOT NULL DEFAULT '',
+  invoice_date TEXT,
+  invoice_discount_minor INTEGER NOT NULL DEFAULT 0,
+  invoice_discount_percent_milli INTEGER NOT NULL DEFAULT 0,
+  note TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now'))
+);
+CREATE INDEX IF NOT EXISTS idx_invoices_date ON invoices(invoice_date);
+CREATE TABLE IF NOT EXISTS audit_log (
+  id INTEGER PRIMARY KEY,
+  movement_id INTEGER,
+  operation TEXT NOT NULL CHECK (operation IN ('delete','update','correction')),
+  before_json TEXT NOT NULL,
+  after_json TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now'))
+);
+CREATE INDEX IF NOT EXISTS idx_audit_movement ON audit_log(movement_id);
+CREATE INDEX IF NOT EXISTS idx_audit_date ON audit_log(created_at);`)
+	return err
 }

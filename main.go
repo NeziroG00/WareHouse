@@ -77,6 +77,7 @@ func main() {
 		Height:    820,
 		MinWidth:  1024,
 		MinHeight: 680,
+		Frameless: true,
 		URL:       "/",
 		Linux: application.LinuxWindow{
 			Icon: appIcon,

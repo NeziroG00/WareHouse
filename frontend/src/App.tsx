@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { Events, Window } from "@wailsio/runtime";
+import { useEffect, useState, type CSSProperties } from "react";
 import { DirectionProvider } from "@radix-ui/react-direction";
 import {
   ArrowLeftRight,
@@ -47,6 +48,8 @@ export default function App() {
   const [nonce, setNonce] = useState(0); // يعيد تحميل الصفحة الحالية بعد أي حركة
   const [move, setMove] = useState<{ open: boolean; kind: MoveKind; itemId?: number }>({ open: false, kind: "in" });
   const [adminActive, setAdminActive] = useState(false);
+  const [maximized, setMaximized] = useState(false);
+  const [fullscreen, setFullscreen] = useState(false);
 
   const openMove = (kind: MoveKind = "in", itemId?: number) => setMove({ open: true, kind, itemId });
 
@@ -67,54 +70,100 @@ export default function App() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  useEffect(() => {
+    Promise.all([Window.IsMaximised(), Window.IsFullscreen()])
+      .then(([isMaximized, isFullscreen]) => {
+        setMaximized(isMaximized);
+        setFullscreen(isFullscreen);
+      })
+      .catch(() => undefined);
+
+    const unsubMaximized = Events.On("common:WindowMaximise", () => setMaximized(true));
+    const unsubUnmaximized = Events.On("common:WindowUnMaximise", () => setMaximized(false));
+    const unsubFullscreen = Events.On("common:WindowFullscreen", () => setFullscreen(true));
+    const unsubUnfullscreen = Events.On("common:WindowUnFullscreen", () => setFullscreen(false));
+
+    return () => {
+      unsubMaximized();
+      unsubUnmaximized();
+      unsubFullscreen();
+      unsubUnfullscreen();
+    };
+  }, []);
+
+  const toggleMaximize = async () => {
+    await Window.ToggleMaximise();
+    setMaximized(await Window.IsMaximised().catch(() => false));
+  };
+
   return (
     <DirectionProvider dir="rtl">
       <SettingsProvider>
         <TemplateProvider>
-        <div className="flex h-screen bg-muted/30 text-foreground">
-          <aside className="flex w-60 shrink-0 flex-col gap-1 border-e bg-background p-3">
-            <div className="flex items-center gap-2 px-2 pb-3 pt-1">
-              <img src="/appicon.ico" alt="" className="size-8 shrink-0 object-contain" />
-              <div className="text-lg font-bold">إدارة مخازن المطعم</div>
+        <div className="flex h-screen flex-col bg-muted/30 text-foreground">
+          <header
+            className="titlebar flex h-9 shrink-0 items-center border-b border-border bg-background"
+            style={{ "--wails-non-client-region": "caption" } as CSSProperties}
+          >
+            <div className="ms-3 flex min-w-0 items-center gap-2 text-sm font-semibold">
+              <img src="/appicon.ico" alt="" className="size-5 shrink-0 object-contain" />
+              <span className="truncate">إدارة مخازن المطعم</span>
             </div>
-            <Button className="mb-3" onClick={() => openMove()} title="Ctrl+N">
-              <Plus className="size-4" /> حركة 
-              <span dir="ltr" className="ms-auto text-xs opacity-70">
-                Ctrl+N
-              </span>
-            </Button>
-            {NAV.map(({ key, label, icon: Icon }, idx) => (
-              <button
-                key={key}
-                type="button"
-                title={`Ctrl+${idx + 1}`}
-                onClick={() => setPage(key)}
-                className={cn(
-                  "flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors",
-                  page === key
-                    ? "bg-accent font-semibold"
-                    : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
-                )}
-              >
-                <Icon className="size-4" />
-                {label}
-                <span dir="ltr" className="ms-auto text-xs opacity-50">
-                  Ctrl+{idx + 1}
-                </span>
-              </button>
-            ))}
-          </aside>
 
-          <main className="flex-1 overflow-auto p-6">
-            {page === "dashboard" && <DashboardPage key={nonce} />}
-            {page === "items" && <ItemsPage key={nonce} onMove={openMove} />}
-            {page === "movements" && <MovementsPage key={nonce} adminActive={adminActive} />}
-            {page === "inventory" && <InventoryPage key={nonce} />}
-            {page === "reports" && <ReportsPage key={nonce} />}
-            {page === "lookups" && <LookupsPage key={nonce} />}
-            {page === "template" && <PrintTemplatePage />}
-            {page === "settings" && <SettingsPage />}
-          </main>
+            <nav className="flex h-full items-center px-3">
+              <button type="button" className="titlebar-menu">ملف</button>
+              <button type="button" className="titlebar-menu">عرض</button>
+              <button type="button" className="titlebar-menu">مساعدة</button>
+            </nav>
+
+            <div className="ms-auto flex h-full items-stretch">
+              <button type="button" className="titlebar-control" title="تصغير" onClick={() => Window.Minimise()} style={{ "--wails-non-client-region": "minimize" } as CSSProperties}><span className="titlebar-minimize" /></button>
+              <button type="button" className="titlebar-control" title={maximized ? "استعادة" : "تكبير"} onClick={toggleMaximize} style={{ "--wails-non-client-region": "maximize" } as CSSProperties}>{maximized ? <span className="titlebar-restore" /> : <span className="titlebar-maximize" />}</button>
+              <button type="button" className="titlebar-control titlebar-close" title="إغلاق" onClick={() => Window.Close()} style={{ "--wails-non-client-region": "close" } as CSSProperties}><span className="titlebar-close-icon" /></button>
+            </div>
+          </header>
+
+          <div className="flex min-h-0 flex-1 bg-muted/30 text-foreground">
+            <aside className="flex w-60 shrink-0 flex-col gap-1 border-e bg-background p-3">
+              <Button className="mb-3" onClick={() => openMove()} title="Ctrl+N">
+                <Plus className="size-4" /> حركة 
+                <span dir="ltr" className="ms-auto text-xs opacity-70">
+                  Ctrl+N
+                </span>
+              </Button>
+              {NAV.map(({ key, label, icon: Icon }, idx) => (
+                <button
+                  key={key}
+                  type="button"
+                  title={`Ctrl+${idx + 1}`}
+                  onClick={() => setPage(key)}
+                  className={cn(
+                    "flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors",
+                    page === key
+                      ? "bg-accent font-semibold"
+                      : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
+                  )}
+                >
+                  <Icon className="size-4" />
+                  {label}
+                  <span dir="ltr" className="ms-auto text-xs opacity-50">
+                    Ctrl+{idx + 1}
+                  </span>
+                </button>
+              ))}
+            </aside>
+
+            <main className="flex-1 overflow-auto p-6">
+              {page === "dashboard" && <DashboardPage key={nonce} />}
+              {page === "items" && <ItemsPage key={nonce} onMove={openMove} />}
+              {page === "movements" && <MovementsPage key={nonce} adminActive={adminActive} />}
+              {page === "inventory" && <InventoryPage key={nonce} />}
+              {page === "reports" && <ReportsPage key={nonce} />}
+              {page === "lookups" && <LookupsPage key={nonce} />}
+              {page === "template" && <PrintTemplatePage />}
+              {page === "settings" && <SettingsPage />}
+            </main>
+          </div>
         </div>
 
         <MovementDialog

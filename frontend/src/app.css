@@ -29,3 +29,107 @@ textarea {
 .tabular {
   font-variant-numeric: tabular-nums;
 }
+
+/* شريط عنوان مخصص يشبه تطبيقات سطح المكتب الحديثة */
+.titlebar {
+  -webkit-app-region: drag;
+  box-shadow: 0 1px 0 rgba(15, 23, 42, 0.04);
+}
+
+.titlebar-menu,
+.titlebar-control {
+  -webkit-app-region: no-drag;
+}
+
+.titlebar-menu {
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--muted-foreground);
+  padding-inline: 8px;
+  font-size: 12px;
+  cursor: default;
+}
+
+.titlebar-menu:hover {
+  background: var(--accent);
+  color: var(--foreground);
+}
+
+.titlebar-control {
+  position: relative;
+  width: 46px;
+  border: 0;
+  background: transparent;
+  color: var(--muted-foreground);
+  display: grid;
+  place-items: center;
+}
+
+.titlebar-control:hover {
+  background: var(--accent);
+  color: var(--foreground);
+}
+
+.titlebar-close:hover {
+  background: #c42b1c;
+  color: white;
+}
+
+.titlebar-minimize,
+.titlebar-maximize,
+.titlebar-restore,
+.titlebar-close-icon {
+  display: block;
+  position: relative;
+  width: 10px;
+  height: 10px;
+}
+
+.titlebar-minimize::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: 1px;
+  border-bottom: 1px solid currentColor;
+}
+
+.titlebar-maximize {
+  border: 1px solid currentColor;
+}
+
+.titlebar-restore::before,
+.titlebar-restore::after {
+  content: "";
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border: 1px solid currentColor;
+}
+
+.titlebar-restore::before {
+  right: 0;
+  top: 0;
+}
+
+.titlebar-restore::after {
+  left: 0;
+  bottom: 0;
+  background: var(--background);
+}
+
+.titlebar-close-icon::before,
+.titlebar-close-icon::after {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 0;
+  width: 1px;
+  height: 12px;
+  background: currentColor;
+  transform: rotate(45deg);
+}
+
+.titlebar-close-icon::after {
+  transform: rotate(-45deg);
+}
