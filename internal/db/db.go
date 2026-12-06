@@ -21,8 +21,11 @@ var schemaV1 string
 //go:embed migration_v2.sql
 var schemaV2 string
 
+//go:embed migration_v3_cash.sql
+var schemaV3 string
+
 // migrations[i] ترفع القاعدة إلى الإصدار i+1.
-var migrations = []string{schemaV1, schemaV2}
+var migrations = []string{schemaV1, schemaV2, schemaV3}
 
 // LatestVersion أحدث إصدار للمخطط يعرفه هذا البرنامج.
 var LatestVersion = len(migrations)
@@ -30,6 +33,8 @@ var LatestVersion = len(migrations)
 // DefaultUserID هو المستخدم الوحيد حالياً (جاهز للتوسعة لاحقاً).
 const DefaultUserID int64 = 1
 
+// جداول الصندوق (cash_*) غير مذكورة هنا عمداً: النسخ القديمة قبل v3 يجب أن تبقى قابلة للاستعادة
+// (تُرقّى تلقائياً عند الفتح).
 var requiredTables = []string{"users", "settings", "warehouses", "departments", "items", "item_units", "movements"}
 
 // Manager يحتفظ باتصال القاعدة الحالي ويسمح باستبداله عند الاستعادة.
@@ -124,7 +129,9 @@ func migrate(d *sql.DB) error {
 		('default_warn_percent', '20'),
 		('currency', 'LYD'),
 		('currency_minor_digits', '3'),
-		('admin_idle_minutes', '10')`)
+		('admin_idle_minutes', '10'),
+		('cash_currency_label', 'د.ل'),
+		('cash_sheet_includes_expenses', '0')`)
 	return err
 }
 

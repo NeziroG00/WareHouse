@@ -1,15 +1,20 @@
 import { Events, Window } from "@wailsio/runtime";
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { DirectionProvider } from "@radix-ui/react-direction";
+import { toast } from "sonner";
 import {
   ArrowLeftRight,
   BarChart3,
+  CalendarDays,
   ClipboardCheck,
   FileText,
+  History,
   LayoutDashboard,
+  Lock,
   Package,
   Plus,
   Settings,
+  Wallet,
   Warehouse,
 } from "lucide-react";
 import { Toaster } from "@/components/ui/sonner";
@@ -29,8 +34,28 @@ import MovementsPage from "@/pages/Movements";
 import PrintTemplatePage from "@/pages/PrintTemplate";
 import SettingsPage from "@/pages/Settings";
 import { AdminMode } from "@/components/AdminMode";
+// وحدة الصندوق (BoxMUT سابقاً): كل شيء في src/cash
+import { CashSettingsProvider } from "@/cash/settings";
+import { CloseDialog as CashCloseDialog } from "@/cash/components/CloseDialog";
+import { ExpenseDialog as CashExpenseDialog } from "@/cash/components/ExpenseDialog";
+import CashCorrectionsPage from "@/cash/pages/Corrections";
+import CashCurrentPage from "@/cash/pages/Current";
+import CashDaysPage from "@/cash/pages/Days";
+import CashReportsPage from "@/cash/pages/Reports";
 
-type PageKey = "dashboard" | "items" | "movements" | "inventory" | "reports" | "lookups" | "template" | "settings";
+type PageKey =
+  | "dashboard"
+  | "items"
+  | "movements"
+  | "inventory"
+  | "reports"
+  | "lookups"
+  | "template"
+  | "settings"
+  | "cashCurrent"
+  | "cashDays"
+  | "cashReports"
+  | "cashCorrections";
 
 const NAV: { key: PageKey; label: string; icon: typeof Package }[] = [
   { key: "dashboard", label: "لوحة التحكم", icon: LayoutDashboard },
@@ -43,6 +68,17 @@ const NAV: { key: PageKey; label: string; icon: typeof Package }[] = [
   { key: "settings", label: "الإعدادات", icon: Settings },
 ];
 
+// أقسام الصندوق في الشريط الجانبي (بلا اختصارات أرقام: Ctrl+1…8 محجوزة للمخزن).
+const CASH_NAV: { key: PageKey; label: string; icon: typeof Package }[] = [
+  { key: "cashCurrent", label: "الجلسة الحالية", icon: Wallet },
+  { key: "cashDays", label: "سجل الأيام", icon: CalendarDays },
+  { key: "cashReports", label: "تقارير الصندوق", icon: BarChart3 },
+  { key: "cashCorrections", label: "سجل التصحيحات", icon: History },
+];
+
+// وضع «النافذة العائمة» على لينكس: خلفية شفافة وغلاف بحواف مستديرة (انظر app.css و main.go)
+const IS_LINUX = /Linux/i.test(navigator.userAgent) && !/Android/i.test(navigator.userAgent);
+
 export default function App() {
   const [page, setPage] = useState<PageKey>("dashboard");
   const [nonce, setNonce] = useState(0); // يعيد تحميل الصفحة الحالية بعد أي حركة
@@ -50,20 +86,28 @@ export default function App() {
   const [adminActive, setAdminActive] = useState(false);
   const [maximized, setMaximized] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
+  const fullscreenRef = useRef(false);
+  const [cashExpenseOpen, setCashExpenseOpen] = useState(false);
+  const [cashCloseOpen, setCashCloseOpen] = useState(false);
+  const [cashVersion, setCashVersion] = useState(0); // يتغيّر بعد أي تسجيل أو إغلاق في الصندوق
 
   const openMove = (kind: MoveKind = "in", itemId?: number) => setMove({ open: true, kind, itemId });
 
-  // اختصارات لوحة المفاتيح: Ctrl+N حركة جديدة، Ctrl+1…8 للتنقل بين الصفحات.
+  // اختصارات لوحة المفاتيح: Ctrl+N حركة مخزن، Ctrl+1…8 للتنقل، Ctrl+M مصروف صندوق، Ctrl+E إغلاق جلسة الصندوق.
   // نستخدم e.code (موضع المفتاح) لا e.key حتى تعمل مع لوحة المفاتيح العربية أيضاً.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
       const isN = e.code === "KeyN";
+      const isM = e.code === "KeyM";
+      const isE = e.code === "KeyE";
       const digit = /^Digit([1-8])$/.exec(e.code);
-      if (!isN && !digit) return;
+      if (!isN && !isM && !isE && !digit) return;
       e.preventDefault();
       if (document.querySelector('[role="dialog"]')) return; // لا نتدخل وفي نافذة مفتوحة
       if (isN) setMove({ open: true, kind: "in" });
+      else if (isM) setCashExpenseOpen(true);
+      else if (isE) setCashCloseOpen(true);
       else if (digit) setPage(NAV[Number(digit[1]) - 1].key);
     };
     window.addEventListener("keydown", onKey);
@@ -91,92 +135,176 @@ export default function App() {
     };
   }, []);
 
+  // عند دخول ملء الشاشة يختفي الشريط، فننبّه مرة واحدة إلى طريقة الخروج.
+  useEffect(() => {
+    if (fullscreen && !fullscreenRef.current) toast.info("ملء الشاشة: اضغط F11 أو Esc للخروج");
+    fullscreenRef.current = fullscreen;
+  }, [fullscreen]);
+
+  // Esc يُنهي ملء الشاشة (إلا إن كانت نافذة حوار مفتوحة فهي تحتفظ بـ Esc لنفسها).
+  useEffect(() => {
+    if (!fullscreen) return;
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || document.querySelector('[role="dialog"]')) return;
+      void Window.UnFullscreen();
+    };
+    window.addEventListener("keydown", onEsc);
+    return () => window.removeEventListener("keydown", onEsc);
+  }, [fullscreen]);
+
+  // وضع «العائمة» (لينكس فقط): يُلغى عند التكبير وملء الشاشة
+  useEffect(() => {
+    document.documentElement.dataset.float = String(IS_LINUX && !(maximized || fullscreen));
+  }, [maximized, fullscreen]);
+
   const toggleMaximize = async () => {
     await Window.ToggleMaximise();
     setMaximized(await Window.IsMaximised().catch(() => false));
   };
 
+  // احتياط للنقر المزدوج: السحب والتكبير الأصليان يتولاهما النظام (app-region)،
+  // وهذا المعالج يعمل فقط إن وصل الحدث إلى الواجهة (لينكس).
+  const onTitlebarDoubleClick = (e: MouseEvent<HTMLElement>) => {
+    if ((e.target as HTMLElement).closest(".titlebar-control, .titlebar-menu")) return;
+    void toggleMaximize();
+  };
+
+  const navItem = (key: PageKey, label: string, Icon: typeof Package, shortcut?: string) => (
+    <button
+      key={key}
+      type="button"
+      title={shortcut}
+      onClick={() => setPage(key)}
+      className={cn(
+        "flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors",
+        page === key ? "bg-accent font-semibold" : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
+      )}
+    >
+      <Icon className="size-4" />
+      {label}
+      {shortcut && (
+        <span dir="ltr" className="ms-auto text-xs opacity-50">
+          {shortcut}
+        </span>
+      )}
+    </button>
+  );
+
+  const groupLabel = (text: string) => (
+    <div className="mt-2 px-3 pb-1 text-xs font-semibold tracking-wide text-muted-foreground/80">{text}</div>
+  );
+
   return (
     <DirectionProvider dir="rtl">
       <SettingsProvider>
-        <TemplateProvider>
-        <div className="flex h-screen flex-col bg-muted/30 text-foreground">
-          <header
-            className="titlebar flex h-9 shrink-0 items-center border-b border-border bg-background"
-            style={{ "--wails-non-client-region": "caption" } as CSSProperties}
-          >
-            <div className="ms-3 flex min-w-0 items-center gap-2 text-sm font-semibold">
-              <img src="/appicon.ico" alt="" className="size-5 shrink-0 object-contain" />
-              <span className="truncate">إدارة مخازن المطعم</span>
-            </div>
-
-            <nav className="flex h-full items-center px-3">
-              <button type="button" className="titlebar-menu">ملف</button>
-              <button type="button" className="titlebar-menu">عرض</button>
-              <button type="button" className="titlebar-menu">مساعدة</button>
-            </nav>
-
-            <div className="ms-auto flex h-full items-stretch">
-              <button type="button" className="titlebar-control" title="تصغير" onClick={() => Window.Minimise()} style={{ "--wails-non-client-region": "minimize" } as CSSProperties}><span className="titlebar-minimize" /></button>
-              <button type="button" className="titlebar-control" title={maximized ? "استعادة" : "تكبير"} onClick={toggleMaximize} style={{ "--wails-non-client-region": "maximize" } as CSSProperties}>{maximized ? <span className="titlebar-restore" /> : <span className="titlebar-maximize" />}</button>
-              <button type="button" className="titlebar-control titlebar-close" title="إغلاق" onClick={() => Window.Close()} style={{ "--wails-non-client-region": "close" } as CSSProperties}><span className="titlebar-close-icon" /></button>
-            </div>
-          </header>
-
-          <div className="flex min-h-0 flex-1 bg-muted/30 text-foreground">
-            <aside className="flex w-60 shrink-0 flex-col gap-1 border-e bg-background p-3">
-              <Button className="mb-3" onClick={() => openMove()} title="Ctrl+N">
-                <Plus className="size-4" /> حركة 
-                <span dir="ltr" className="ms-auto text-xs opacity-70">
-                  Ctrl+N
-                </span>
-              </Button>
-              {NAV.map(({ key, label, icon: Icon }, idx) => (
-                <button
-                  key={key}
-                  type="button"
-                  title={`Ctrl+${idx + 1}`}
-                  onClick={() => setPage(key)}
-                  className={cn(
-                    "flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors",
-                    page === key
-                      ? "bg-accent font-semibold"
-                      : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
-                  )}
+        <CashSettingsProvider>
+          <TemplateProvider>
+            <div className="window-shell flex flex-col bg-muted/30 text-foreground">
+              {!fullscreen && (
+                <header
+                  className="titlebar flex h-10 shrink-0 items-center border-b border-border bg-background"
+                  onDoubleClick={onTitlebarDoubleClick}
                 >
-                  <Icon className="size-4" />
-                  {label}
-                  <span dir="ltr" className="ms-auto text-xs opacity-50">
-                    Ctrl+{idx + 1}
-                  </span>
-                </button>
-              ))}
-            </aside>
+                  <div className="ms-3 flex min-w-0 items-center gap-2 text-sm font-semibold">
+                    <img src="/appicon.ico" alt="" className="size-5 shrink-0 rounded-[5px] object-contain" draggable={false} />
+                    <span className="truncate">إدارة مخازن المطعم</span>
+                  </div>
 
-            <main className="flex-1 overflow-auto p-6">
-              {page === "dashboard" && <DashboardPage key={nonce} />}
-              {page === "items" && <ItemsPage key={nonce} onMove={openMove} />}
-              {page === "movements" && <MovementsPage key={nonce} adminActive={adminActive} />}
-              {page === "inventory" && <InventoryPage key={nonce} />}
-              {page === "reports" && <ReportsPage key={nonce} />}
-              {page === "lookups" && <LookupsPage key={nonce} />}
-              {page === "template" && <PrintTemplatePage />}
-              {page === "settings" && <SettingsPage />}
-            </main>
-          </div>
-        </div>
+                  <nav className="flex h-full items-center px-3">
+                    <button type="button" className="titlebar-menu">ملف</button>
+                    <button type="button" className="titlebar-menu">عرض</button>
+                    <button type="button" className="titlebar-menu">مساعدة</button>
+                  </nav>
 
-        <MovementDialog
-          open={move.open}
-          onOpenChange={(open) => setMove((m) => ({ ...m, open }))}
-          kind={move.kind}
-          itemId={move.itemId}
-          onDone={() => setNonce((n) => n + 1)}
-        />
-        <StartupAlert />
-        <AdminMode onStatus={setAdminActive} />
-        <Toaster position="top-center" dir="rtl" richColors />
-        </TemplateProvider>
+                  <div className="titlebar-controls ms-auto flex h-full items-center">
+                    <button type="button" className="titlebar-control" title="تصغير" onClick={() => Window.Minimise()}>
+                      <span className="titlebar-minimize" />
+                    </button>
+                    <button type="button" className="titlebar-control" title={maximized ? "استعادة" : "تكبير"} onClick={toggleMaximize}>
+                      {maximized ? <span className="titlebar-restore" /> : <span className="titlebar-maximize" />}
+                    </button>
+                    <button type="button" className="titlebar-control titlebar-close" title="إغلاق" onClick={() => Window.Close()}>
+                      <span className="titlebar-close-icon" />
+                    </button>
+                  </div>
+                </header>
+              )}
+
+              <div className="flex min-h-0 flex-1 bg-muted/30 text-foreground">
+                <aside className="flex w-60 shrink-0 flex-col gap-1 overflow-y-auto border-e bg-background p-3">
+                  {groupLabel("المخزن")}
+                  <Button className="mb-1" onClick={() => openMove()} title="Ctrl+N">
+                    <Plus className="size-4" /> حركة
+                    <span dir="ltr" className="ms-auto text-xs opacity-70">
+                      Ctrl+N
+                    </span>
+                  </Button>
+                  {NAV.slice(0, 6).map(({ key, label, icon }, idx) => navItem(key, label, icon, `Ctrl+${idx + 1}`))}
+
+                  {groupLabel("الصندوق")}
+                  <Button variant="outline" onClick={() => setCashExpenseOpen(true)} title="Ctrl+M">
+                    <Plus className="size-4" /> مصروف صندوق
+                    <span dir="ltr" className="ms-auto text-xs opacity-60">
+                      Ctrl+M
+                    </span>
+                  </Button>
+                  <Button className="mb-1" variant="outline" onClick={() => setCashCloseOpen(true)} title="Ctrl+E">
+                    <Lock className="size-4" /> إغلاق الجلسة
+                    <span dir="ltr" className="ms-auto text-xs opacity-60">
+                      Ctrl+E
+                    </span>
+                  </Button>
+                  {CASH_NAV.map(({ key, label, icon }) => navItem(key, label, icon))}
+
+                  <div className="mt-auto border-t pt-2" />
+                  {NAV.slice(6).map(({ key, label, icon }, idx) => navItem(key, label, icon, `Ctrl+${idx + 7}`))}
+                </aside>
+
+                <main className="flex-1 overflow-auto p-6">
+                  {page === "dashboard" && <DashboardPage key={nonce} />}
+                  {page === "items" && <ItemsPage key={nonce} onMove={openMove} />}
+                  {page === "movements" && <MovementsPage key={nonce} adminActive={adminActive} />}
+                  {page === "inventory" && <InventoryPage key={nonce} />}
+                  {page === "reports" && <ReportsPage key={nonce} />}
+                  {page === "lookups" && <LookupsPage key={nonce} />}
+                  {page === "template" && <PrintTemplatePage />}
+                  {page === "settings" && <SettingsPage />}
+                  {page === "cashCurrent" && (
+                    <CashCurrentPage
+                      version={cashVersion}
+                      onAdd={() => setCashExpenseOpen(true)}
+                      onClose={() => setCashCloseOpen(true)}
+                    />
+                  )}
+                  {page === "cashDays" && <CashDaysPage key={cashVersion} />}
+                  {page === "cashReports" && <CashReportsPage key={cashVersion} />}
+                  {page === "cashCorrections" && <CashCorrectionsPage key={cashVersion} />}
+                </main>
+              </div>
+            </div>
+
+            <MovementDialog
+              open={move.open}
+              onOpenChange={(open) => setMove((m) => ({ ...m, open }))}
+              kind={move.kind}
+              itemId={move.itemId}
+              onDone={() => setNonce((n) => n + 1)}
+            />
+            <CashExpenseDialog
+              open={cashExpenseOpen}
+              onOpenChange={setCashExpenseOpen}
+              onDone={() => setCashVersion((v) => v + 1)}
+            />
+            <CashCloseDialog
+              open={cashCloseOpen}
+              onOpenChange={setCashCloseOpen}
+              onDone={() => setCashVersion((v) => v + 1)}
+            />
+            <StartupAlert />
+            <AdminMode onStatus={setAdminActive} />
+            <Toaster position="top-center" dir="rtl" richColors />
+          </TemplateProvider>
+        </CashSettingsProvider>
       </SettingsProvider>
     </DirectionProvider>
   );

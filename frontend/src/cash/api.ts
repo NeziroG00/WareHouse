@@ -1,0 +1,211 @@
+// واجهة وحدة الصندوق (internal/cash). هي الملف الوحيد في src/cash الذي يستورد bindings المولّدة من Wails.
+// إن تغيّر مسار الـ bindings فعدّل سطر الاستيراد هنا فقط.
+import {
+  CashCorrectionService,
+  CashExpenseService,
+  CashExportService,
+  CashReportService,
+  CashSessionService,
+  CashSettingsService,
+} from "../../bindings/warehouse-app/internal/cash";
+
+// أدوات مشتركة مع بقية البرنامج
+export { errMsg } from "@/lib/api";
+export type { DateMode } from "@/lib/api";
+
+export type DiffStatus = "balanced" | "shortage" | "surplus";
+
+export interface Snapshot {
+  amountMinor: number;
+  purpose: string;
+  note: string;
+  paperMinor: number;
+  countedMinor: number;
+  diffMinor: number;
+  shortageReason: string;
+}
+
+export interface Correction {
+  id: number;
+  entity: "expense" | "closing";
+  entityId: number;
+  sessionId: number;
+  sessionAt: string;
+  sessionLabel: string;
+  reason: string;
+  createdAt: string;
+  before: Snapshot;
+  after: Snapshot;
+}
+
+export interface Expense {
+  id: number;
+  sessionId: number;
+  amountMinor: number;
+  purpose: string;
+  note: string;
+  createdAt: string;
+  corrected: boolean;
+  voided: boolean;
+  originalAmountMinor: number;
+  history: Correction[];
+}
+
+export interface Closing {
+  id: number;
+  sessionId: number;
+  paperMinor: number;
+  countedMinor: number;
+  sheetIncludesExpenses: boolean;
+  expensesMinor: number;
+  expectedMinor: number;
+  diffMinor: number;
+  recordedDiffMinor: number;
+  stale: boolean;
+  status: DiffStatus;
+  shortageReason: string;
+  note: string;
+  createdAt: string;
+  corrected: boolean;
+  history: Correction[];
+}
+
+export interface Session {
+  id: number;
+  label: string;
+  status: "open" | "closed";
+  openedAt: string;
+  closedAt: string;
+  expensesMinor: number;
+  expenseCount: number;
+  expenses: Expense[];
+  closing: Closing | null;
+}
+
+export interface DaySummary {
+  date: string;
+  sessionCount: number;
+  closedCount: number;
+  hasOpen: boolean;
+  expensesMinor: number;
+  shortageMinor: number;
+  surplusMinor: number;
+  correctionCount: number;
+}
+
+export interface Preview {
+  valid: boolean;
+  message: string;
+  expensesMinor: number;
+  expectedMinor: number;
+  diffMinor: number;
+  status: DiffStatus;
+  sheetIncludesExpenses: boolean;
+}
+
+export interface CashSettings {
+  currencyLabel: string;
+  minorDigits: number;
+  sheetIncludesExpenses: boolean;
+}
+
+export interface RangeFilter {
+  from: string;
+  to: string;
+}
+
+export interface ReportData {
+  totals: { sessions: number; expensesMinor: number; shortageMinor: number; surplusMinor: number; corrections: number };
+  days: DaySummary[];
+  purposes: { purpose: string; count: number; totalMinor: number }[];
+  diffs: {
+    sessionId: number;
+    at: string;
+    label: string;
+    diffMinor: number;
+    status: "shortage" | "surplus";
+    reason: string;
+    note: string;
+  }[];
+}
+
+const call = <T>(p: unknown) => p as Promise<T>;
+const list = <T>(p: unknown) => (p as Promise<T[] | null>).then((r) => r ?? []);
+
+// Go يعيد null بدل المصفوفة الفارغة أحياناً؛ نطبّع ذلك هنا مرة واحدة.
+const fixExpense = (e: Expense): Expense => ({ ...e, history: e.history ?? [] });
+const fixSession = (s: Session): Session => ({
+  ...s,
+  expenses: (s.expenses ?? []).map(fixExpense),
+  closing: s.closing ? { ...s.closing, history: s.closing.history ?? [] } : null,
+});
+const fixSessionOrNull = (s: Session | null) => (s ? fixSession(s) : null);
+
+export interface ExpenseInput {
+  amount: string;
+  purpose: string;
+  note: string;
+}
+export interface CorrectExpenseInput extends ExpenseInput {
+  id: number;
+  reason: string;
+}
+export interface CloseInput {
+  label: string;
+  paper: string;
+  counted: string;
+  shortageReason: string;
+  note: string;
+}
+export interface CorrectClosingInput {
+  closingId: number;
+  paper: string;
+  counted: string;
+  shortageReason: string;
+  note: string;
+  reason: string;
+}
+
+export const api = {
+  sessions: {
+    current: () => call<Session | null>(CashSessionService.Current()).then(fixSessionOrNull),
+    lastClosed: () => call<Session | null>(CashSessionService.LastClosed()).then(fixSessionOrNull),
+    start: (label: string) => call<Session>(CashSessionService.Start(label)).then(fixSession),
+    day: (r: RangeFilter) => list<Session>(CashSessionService.Day(r.from, r.to)).then((l) => l.map(fixSession)),
+    days: (r: RangeFilter) => list<DaySummary>(CashSessionService.Days(r.from, r.to)),
+    preview: (v: { paper: string; counted: string; closingId?: number }) =>
+      call<Preview>(CashSessionService.Preview({ closingId: 0, ...v } as never)),
+    close: (v: CloseInput) => call<Session>(CashSessionService.Close(v as never)).then(fixSession),
+    correctClosing: (v: CorrectClosingInput) => call<Session>(CashSessionService.CorrectClosing(v as never)).then(fixSession),
+  },
+  expenses: {
+    add: (v: ExpenseInput) => call<Expense>(CashExpenseService.Add(v as never)),
+    correct: (v: CorrectExpenseInput) => call<Expense>(CashExpenseService.Correct(v as never)).then(fixExpense),
+    purposes: () => list<string>(CashExpenseService.Purposes()),
+  },
+  corrections: {
+    list: (f: { from?: string; to?: string; entity?: string; limit?: number; offset?: number }) =>
+      call<{ rows: Correction[] | null; total: number }>(
+        CashCorrectionService.List({ from: "", to: "", entity: "", limit: 50, offset: 0, ...f } as never),
+      ).then((p) => ({ rows: p.rows ?? [], total: p.total })),
+  },
+  reports: {
+    get: (r: RangeFilter) =>
+      call<ReportData>(CashReportService.Get(r as never)).then((d) => ({
+        ...d,
+        days: d.days ?? [],
+        purposes: d.purposes ?? [],
+        diffs: d.diffs ?? [],
+      })),
+  },
+  exports: {
+    report: (r: RangeFilter) => call<string>(CashExportService.Report(r as never)),
+    expenses: (r: RangeFilter) => call<string>(CashExportService.Expenses(r as never)),
+    corrections: (r: RangeFilter) => call<string>(CashExportService.Corrections(r as never)),
+  },
+  settings: {
+    get: () => call<CashSettings>(CashSettingsService.Get()),
+    save: (v: { currencyLabel: string; sheetIncludesExpenses: boolean }) =>
+      call<void>(CashSettingsService.Save({ minorDigits: 0, ...v } as never)),
+  },
+};

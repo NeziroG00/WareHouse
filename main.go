@@ -5,10 +5,12 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"runtime"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 
 	"warehouse-app/internal/backup"
+	"warehouse-app/internal/cash"
 	"warehouse-app/internal/db"
 	"warehouse-app/internal/services"
 )
@@ -18,6 +20,8 @@ var appIcon []byte
 
 //go:embed all:frontend/dist
 var assets embed.FS
+
+const appTitle = "إدارة مخازن المطعم"
 
 func dataDir() (string, error) {
 	base, err := os.UserConfigDir() // ويندوز: %AppData% ، لينكس: ~/.config
@@ -65,24 +69,42 @@ func main() {
 			application.NewService(services.NewReportService(m)),
 			application.NewService(services.NewExportService(m)),
 			application.NewService(services.NewAdminService(m)),
+			// الصندوق (BoxMUT سابقاً): انظر internal/cash
+			application.NewService(cash.NewCashSessionService(m)),
+			application.NewService(cash.NewCashExpenseService(m)),
+			application.NewService(cash.NewCashCorrectionService(m)),
+			application.NewService(cash.NewCashReportService(m)),
+			application.NewService(cash.NewCashExportService(m)),
+			application.NewService(cash.NewCashSettingsService(m)),
 		},
 		Assets: application.AssetOptions{
 			Handler: application.AssetFileServerFS(assets),
 		},
 	})
 
-	app.Window.NewWithOptions(application.WebviewWindowOptions{
-		Title:     "إدارة مخازن المطعم",
+	opts := application.WebviewWindowOptions{
+		Title:     appTitle,
 		Width:     1320,
 		Height:    820,
 		MinWidth:  1024,
 		MinHeight: 680,
 		Frameless: true,
 		URL:       "/",
+		Windows: application.WindowsWindow{
+			// سحب أصلي دقيق عبر CSS app-region (يتولاه النظام: سحب وتكبير بالنقر المزدوج)
+			NonClientRegionSupport: true,
+		},
 		Linux: application.LinuxWindow{
 			Icon: appIcon,
 		},
-	})
+	}
+	if runtime.GOOS == "linux" {
+		// نافذة شفافة لرسم حواف مستديرة وظل عبر CSS (تحتاج compositor وهو متوفر في معظم البيئات)
+		opts.BackgroundType = application.BackgroundTypeTransparent
+	}
+	app.Window.NewWithOptions(opts)
+
+	roundWindowCorners(appTitle) // حواف مستديرة على ويندوز 11 (انظر corners_windows.go)
 
 	if err := app.Run(); err != nil {
 		log.Fatal(err)

@@ -17,6 +17,7 @@ import { formatDate } from "@/lib/dates";
 import { useSettings } from "@/lib/settings";
 import { cn } from "@/lib/utils";
 import { DateText, PageHeader } from "@/components/common";
+import { CashSettingsCard } from "@/cash/components/CashSettingsCard";
 
 const MODES: { value: DateMode; label: string }[] = [
   { value: "gregorian", label: "ميلادي" },
@@ -196,6 +197,7 @@ export default function SettingsPage() {
       <PageHeader title="الإعدادات" />
       <div className="max-w-2xl space-y-5">
         <GeneralCard />
+        <CashSettingsCard />
         <BackupCard />
       </div>
     </div>

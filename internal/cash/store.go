@@ -1,0 +1,296 @@
+package cash
+
+import (
+	"encoding/json"
+	"errors"
+	"sort"
+
+	"warehouse-app/internal/cash/calc"
+)
+
+// يحمّل جلسات بالشروط المعطاة مع مصروفاتها وإغلاقها وتصحيحاتها.
+// ملاحظة: كل استعلام يُقرأ بالكامل ويُغلق قبل التالي (اتصال واحد بالقاعدة).
+func loadSessions(q Q, where string, order string, args ...any) ([]SessionDTO, error) {
+	rows, err := q.Query(`SELECT id, label, status, opened_at, COALESCE(closed_at, '') FROM cash_sessions `+where+` ORDER BY `+order, args...)
+	if err != nil {
+		return nil, err
+	}
+	out := []SessionDTO{}
+	for rows.Next() {
+		s := SessionDTO{Expenses: []ExpenseDTO{}}
+		if err := rows.Scan(&s.ID, &s.Label, &s.Status, &s.OpenedAt, &s.ClosedAt); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		out = append(out, s)
+	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return nil, err
+	}
+	rows.Close()
+	if len(out) == 0 {
+		return out, nil
+	}
+
+	idx := make(map[int64]int, len(out))
+	ids := make([]any, len(out))
+	for i, s := range out {
+		idx[s.ID] = i
+		ids[i] = s.ID
+	}
+	in := placeholders(len(ids))
+
+	// المصروفات
+	rows, err = q.Query(`SELECT id, session_id, amount_minor, purpose, note, created_at FROM cash_expenses
+		WHERE session_id IN (`+in+`) ORDER BY created_at, id`, ids...)
+	if err != nil {
+		return nil, err
+	}
+	expIdx := map[int64][2]int{} // id → [فهرس الجلسة، فهرس المصروف]
+	for rows.Next() {
+		e := ExpenseDTO{History: []CorrectionDTO{}}
+		if err := rows.Scan(&e.ID, &e.SessionID, &e.AmountMinor, &e.Purpose, &e.Note, &e.CreatedAt); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		e.OriginalAmountMinor = e.AmountMinor
+		si := idx[e.SessionID]
+		out[si].Expenses = append(out[si].Expenses, e)
+		expIdx[e.ID] = [2]int{si, len(out[si].Expenses) - 1}
+	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return nil, err
+	}
+	rows.Close()
+
+	// الإغلاقات
+	rows, err = q.Query(`SELECT id, session_id, paper_minor, counted_minor, sheet_includes_expenses, diff_minor,
+		shortage_reason, note, created_at FROM cash_closings WHERE session_id IN (`+in+`)`, ids...)
+	if err != nil {
+		return nil, err
+	}
+	closIdx := map[int64]int{} // id → فهرس الجلسة
+	for rows.Next() {
+		c := &ClosingDTO{History: []CorrectionDTO{}}
+		var inc int
+		if err := rows.Scan(&c.ID, &c.SessionID, &c.PaperMinor, &c.CountedMinor, &inc, &c.RecordedDiffMinor,
+			&c.ShortageReason, &c.Note, &c.CreatedAt); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		c.SheetIncludesExpenses = inc == 1
+		si := idx[c.SessionID]
+		out[si].Closing = c
+		closIdx[c.ID] = si
+	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return nil, err
+	}
+	rows.Close()
+
+	// التصحيحات
+	rows, err = q.Query(`SELECT id, entity, entity_id, session_id, before_json, after_json, reason, created_at
+		FROM cash_corrections WHERE session_id IN (`+in+`) ORDER BY id`, ids...)
+	if err != nil {
+		return nil, err
+	}
+	for rows.Next() {
+		var c CorrectionDTO
+		var bj, aj string
+		if err := rows.Scan(&c.ID, &c.Entity, &c.EntityID, &c.SessionID, &bj, &aj, &c.Reason, &c.CreatedAt); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		_ = json.Unmarshal([]byte(bj), &c.Before)
+		_ = json.Unmarshal([]byte(aj), &c.After)
+		switch c.Entity {
+		case "expense":
+			if p, ok := expIdx[c.EntityID]; ok {
+				e := &out[p[0]].Expenses[p[1]]
+				e.History = append(e.History, c)
+			}
+		case "closing":
+			if si, ok := closIdx[c.EntityID]; ok && out[si].Closing != nil {
+				out[si].Closing.History = append(out[si].Closing.History, c)
+			}
+		}
+	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return nil, err
+	}
+	rows.Close()
+
+	// المشتقات
+	for i := range out {
+		s := &out[i]
+		for j := range s.Expenses {
+			e := &s.Expenses[j]
+			if len(e.History) > 0 {
+				e.Corrected = true
+				e.OriginalAmountMinor = e.History[0].Before.AmountMinor
+				e.Voided = e.AmountMinor == 0
+			}
+			s.ExpensesMinor += e.AmountMinor
+			if e.AmountMinor > 0 {
+				s.ExpenseCount++
+			}
+		}
+		if c := s.Closing; c != nil {
+			c.Corrected = len(c.History) > 0
+			r := calc.Compute(c.PaperMinor, s.ExpensesMinor, c.CountedMinor, c.SheetIncludesExpenses)
+			c.ExpensesMinor = r.ExpensesMinor
+			c.ExpectedMinor = r.ExpectedMinor
+			c.DiffMinor = r.DiffMinor
+			c.Status = string(r.Status)
+			c.Stale = r.DiffMinor != c.RecordedDiffMinor
+		}
+	}
+	return out, nil
+}
+
+func loadOneSession(q Q, id int64) (*SessionDTO, error) {
+	list, err := loadSessions(q, `WHERE id = ?`, `id`, id)
+	if err != nil {
+		return nil, err
+	}
+	if len(list) == 0 {
+		return nil, errors.New("الجلسة غير موجودة")
+	}
+	return &list[0], nil
+}
+
+func loadOpenSession(q Q) (*SessionDTO, error) {
+	list, err := loadSessions(q, `WHERE status = 'open'`, `id DESC`)
+	if err != nil {
+		return nil, err
+	}
+	if len(list) == 0 {
+		return nil, nil
+	}
+	return &list[0], nil
+}
+
+// openSessionID يعيد رقم الجلسة المفتوحة، وينشئ واحدة إن لم توجد.
+func openSessionID(q Q) (int64, error) {
+	var id int64
+	err := q.QueryRow(`SELECT id FROM cash_sessions WHERE status = 'open'`).Scan(&id)
+	if err == nil {
+		return id, nil
+	}
+	res, err := q.Exec(`INSERT INTO cash_sessions(status, opened_at) VALUES ('open', ?)`, nowISO())
+	if err != nil {
+		return 0, err
+	}
+	return res.LastInsertId()
+}
+
+func sessionExpensesTotal(q Q, sessionID int64) (int64, error) {
+	var total int64
+	err := q.QueryRow(`SELECT COALESCE(SUM(amount_minor), 0) FROM cash_expenses WHERE session_id = ?`, sessionID).Scan(&total)
+	return total, err
+}
+
+func insertCorrection(q Q, entity string, entityID, sessionID int64, before, after Snapshot, reason string) error {
+	bj, err := json.Marshal(before)
+	if err != nil {
+		return err
+	}
+	aj, err := json.Marshal(after)
+	if err != nil {
+		return err
+	}
+	_, err = q.Exec(`INSERT INTO cash_corrections(entity, entity_id, session_id, before_json, after_json, reason, created_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?)`, entity, entityID, sessionID, string(bj), string(aj), reason, nowISO())
+	return err
+}
+
+// ---------- تجميعات الأيام والتقارير ----------
+
+type aggRow struct {
+	id         int64
+	label      string
+	status     string
+	at         string // وقت الإغلاق أو وقت الفتح إن كانت مفتوحة
+	expTotal   int64
+	hasClosing bool
+	paper      int64
+	counted    int64
+	includes   bool
+	reason     string
+	note       string
+	corrCount  int
+	diff       int64
+	diffStatus calc.Status
+}
+
+// loadAggs يجمع الجلسات في فترة (بحسب وقت الإغلاق، أو وقت الفتح للمفتوحة) مع مجاميعها.
+func loadAggs(q Q, from, to string) ([]aggRow, error) {
+	rows, err := q.Query(`SELECT s.id, s.label, s.status, COALESCE(s.closed_at, s.opened_at),
+		COALESCE((SELECT SUM(e.amount_minor) FROM cash_expenses e WHERE e.session_id = s.id), 0),
+		CASE WHEN c.id IS NULL THEN 0 ELSE 1 END,
+		COALESCE(c.paper_minor, 0), COALESCE(c.counted_minor, 0), COALESCE(c.sheet_includes_expenses, 0),
+		COALESCE(c.shortage_reason, ''), COALESCE(c.note, ''),
+		(SELECT COUNT(*) FROM cash_corrections r WHERE r.session_id = s.id)
+		FROM cash_sessions s LEFT JOIN cash_closings c ON c.session_id = s.id
+		WHERE COALESCE(s.closed_at, s.opened_at) >= ? AND COALESCE(s.closed_at, s.opened_at) < ?
+		ORDER BY COALESCE(s.closed_at, s.opened_at) DESC, s.id DESC`, from, to)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []aggRow{}
+	for rows.Next() {
+		var a aggRow
+		var hc, inc int
+		if err := rows.Scan(&a.id, &a.label, &a.status, &a.at, &a.expTotal, &hc, &a.paper, &a.counted, &inc,
+			&a.reason, &a.note, &a.corrCount); err != nil {
+			return nil, err
+		}
+		a.hasClosing = hc == 1
+		a.includes = inc == 1
+		if a.hasClosing {
+			r := calc.Compute(a.paper, a.expTotal, a.counted, a.includes)
+			a.diff = r.DiffMinor
+			a.diffStatus = r.Status
+		}
+		out = append(out, a)
+	}
+	return out, rows.Err()
+}
+
+func summarizeDays(aggs []aggRow) []DaySummary {
+	byDate := map[string]*DaySummary{}
+	for _, a := range aggs {
+		d := localDate(a.at)
+		ds := byDate[d]
+		if ds == nil {
+			ds = &DaySummary{Date: d}
+			byDate[d] = ds
+		}
+		ds.SessionCount++
+		ds.ExpensesMinor += a.expTotal
+		ds.CorrectionCount += a.corrCount
+		if a.status == "open" {
+			ds.HasOpen = true
+		} else {
+			ds.ClosedCount++
+		}
+		if a.hasClosing {
+			if a.diff < 0 {
+				ds.ShortageMinor += -a.diff
+			} else if a.diff > 0 {
+				ds.SurplusMinor += a.diff
+			}
+		}
+	}
+	out := make([]DaySummary, 0, len(byDate))
+	for _, v := range byDate {
+		out = append(out, *v)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Date > out[j].Date })
+	return out
+}

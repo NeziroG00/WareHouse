@@ -24,7 +24,15 @@ export function PageHeader({ title, children }: { title: string; children?: Reac
 }
 
 /* زر الطباعة: يبني بيانات التقرير ثم يفتح معاينة بقالب الطباعة (طباعة / PDF / صورة PNG) */
-export function PrintButton({ build }: { build: () => SheetData | Promise<SheetData> }) {
+export function PrintButton({
+  build,
+  label = "طباعة / PDF",
+  size,
+}: {
+  build: () => SheetData | Promise<SheetData>;
+  label?: string;
+  size?: "default" | "sm";
+}) {
   const [data, setData] = useState<SheetData | null>(null);
   const [busy, setBusy] = useState(false);
   const open = async () => {
@@ -39,9 +47,9 @@ export function PrintButton({ build }: { build: () => SheetData | Promise<SheetD
   };
   return (
     <>
-      <Button variant="outline" onClick={open} disabled={busy}>
+      <Button variant="outline" size={size} onClick={open} disabled={busy}>
         <Printer className="size-4" />
-        {busy ? "جارٍ التجهيز…" : "طباعة / PDF"}
+        {busy ? "جارٍ التجهيز…" : label}
       </Button>
       {data && <PrintPreview data={data} onClose={() => setData(null)} />}
     </>
