@@ -79,8 +79,14 @@ const CASH_NAV: { key: PageKey; label: string; icon: typeof Package }[] = [
 // وضع «النافذة العائمة» على لينكس: خلفية شفافة وغلاف بحواف مستديرة (انظر app.css و main.go)
 const IS_LINUX = /Linux/i.test(navigator.userAgent) && !/Android/i.test(navigator.userAgent);
 
+type AppModule = "stock" | "cash";
+
+// يعتمد التنقل بين الوحدتين على الصفحة النشطة، ويمنع اختلاط أقسام المخزن والصندوق.
+const isCashPage = (key: PageKey) => key.startsWith("cash");
+
 export default function App() {
   const [page, setPage] = useState<PageKey>("dashboard");
+  const [activeModule, setActiveModule] = useState<AppModule>("stock");
   const [nonce, setNonce] = useState(0); // يعيد تحميل الصفحة الحالية بعد أي حركة
   const [move, setMove] = useState<{ open: boolean; kind: MoveKind; itemId?: number }>({ open: false, kind: "in" });
   const [adminActive, setAdminActive] = useState(false);
@@ -93,11 +99,26 @@ export default function App() {
 
   const openMove = (kind: MoveKind = "in", itemId?: number) => setMove({ open: true, kind, itemId });
 
+  const switchModule = (module: AppModule) => {
+    setActiveModule(module);
+    setPage(module === "stock" ? "dashboard" : "cashCurrent");
+  };
+
   // اختصارات لوحة المفاتيح: Ctrl+N حركة مخزن، Ctrl+1…8 للتنقل، Ctrl+M مصروف صندوق، Ctrl+E إغلاق جلسة الصندوق.
   // نستخدم e.code (موضع المفتاح) لا e.key حتى تعمل مع لوحة المفاتيح العربية أيضاً.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+
+      // اختصاران سريعان للتبديل بين الوحدتين دون تعطيل Ctrl+1…8 للمخزن.
+      if (e.shiftKey && (e.code === "Digit1" || e.code === "Digit2")) {
+        e.preventDefault();
+        if (document.querySelector('[role="dialog"]')) return;
+        switchModule(e.code === "Digit1" ? "stock" : "cash");
+        return;
+      }
+
+      if (e.shiftKey) return;
       const isN = e.code === "KeyN";
       const isM = e.code === "KeyM";
       const isE = e.code === "KeyE";
@@ -105,10 +126,19 @@ export default function App() {
       if (!isN && !isM && !isE && !digit) return;
       e.preventDefault();
       if (document.querySelector('[role="dialog"]')) return; // لا نتدخل وفي نافذة مفتوحة
-      if (isN) setMove({ open: true, kind: "in" });
-      else if (isM) setCashExpenseOpen(true);
-      else if (isE) setCashCloseOpen(true);
-      else if (digit) setPage(NAV[Number(digit[1]) - 1].key);
+      if (isN) {
+        setActiveModule("stock");
+        setMove({ open: true, kind: "in" });
+      } else if (isM) {
+        setActiveModule("cash");
+        setCashExpenseOpen(true);
+      } else if (isE) {
+        setActiveModule("cash");
+        setCashCloseOpen(true);
+      } else if (digit) {
+        setActiveModule("stock");
+        setPage(NAV[Number(digit[1]) - 1].key);
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -174,11 +204,15 @@ export default function App() {
       key={key}
       type="button"
       title={shortcut}
-      onClick={() => setPage(key)}
+      onClick={() => {
+        setActiveModule(isCashPage(key) ? "cash" : "stock");
+        setPage(key);
+      }}
       className={cn(
         "flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors",
         page === key ? "bg-accent font-semibold" : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
       )}
+      data-active={page === key}
     >
       <Icon className="size-4" />
       {label}
@@ -190,9 +224,9 @@ export default function App() {
     </button>
   );
 
-  const groupLabel = (text: string) => (
-    <div className="mt-2 px-3 pb-1 text-xs font-semibold tracking-wide text-muted-foreground/80">{text}</div>
-  );
+  useEffect(() => {
+    document.documentElement.dataset.module = activeModule;
+  }, [activeModule]);
 
   return (
     <DirectionProvider dir="rtl">
@@ -210,10 +244,23 @@ export default function App() {
                     <span className="truncate">إدارة مخازن المطعم</span>
                   </div>
 
-                  <nav className="flex h-full items-center px-3">
-                    <button type="button" className="titlebar-menu">ملف</button>
-                    <button type="button" className="titlebar-menu">عرض</button>
-                    <button type="button" className="titlebar-menu">مساعدة</button>
+                  <nav className="module-switch ms-4 flex h-8 items-center rounded-lg border border-border bg-muted/60 p-1" aria-label="الوحدات">
+                    <button
+                      type="button"
+                      className={cn("titlebar-module", activeModule === "stock" && "active")}
+                      onClick={() => switchModule("stock")}
+                    >
+                      <Warehouse className="size-4" />
+                      المخزن
+                    </button>
+                    <button
+                      type="button"
+                      className={cn("titlebar-module", activeModule === "cash" && "active")}
+                      onClick={() => switchModule("cash")}
+                    >
+                      <Wallet className="size-4" />
+                      الصندوق
+                    </button>
                   </nav>
 
                   <div className="titlebar-controls ms-auto flex h-full items-center">
@@ -230,34 +277,60 @@ export default function App() {
                 </header>
               )}
 
+              {fullscreen && (
+                <div className="fullscreen-module-switch" aria-label="الوحدات">
+                  <button type="button" className={cn(activeModule === "stock" && "active")} onClick={() => switchModule("stock")}>
+                    <Warehouse className="size-4" />
+                    المخزن
+                  </button>
+                  <button type="button" className={cn(activeModule === "cash" && "active")} onClick={() => switchModule("cash")}>
+                    <Wallet className="size-4" />
+                    الصندوق
+                  </button>
+                </div>
+              )}
+
               <div className="flex min-h-0 flex-1 bg-muted/30 text-foreground">
-                <aside className="flex w-60 shrink-0 flex-col gap-1 overflow-y-auto border-e bg-background p-3">
-                  {groupLabel("المخزن")}
-                  <Button className="mb-1" onClick={() => openMove()} title="Ctrl+N">
-                    <Plus className="size-4" /> حركة
-                    <span dir="ltr" className="ms-auto text-xs opacity-70">
-                      Ctrl+N
-                    </span>
-                  </Button>
-                  {NAV.slice(0, 6).map(({ key, label, icon }, idx) => navItem(key, label, icon, `Ctrl+${idx + 1}`))}
-
-                  {groupLabel("الصندوق")}
-                  <Button variant="outline" onClick={() => setCashExpenseOpen(true)} title="Ctrl+M">
-                    <Plus className="size-4" /> مصروف صندوق
-                    <span dir="ltr" className="ms-auto text-xs opacity-60">
-                      Ctrl+M
-                    </span>
-                  </Button>
-                  <Button className="mb-1" variant="outline" onClick={() => setCashCloseOpen(true)} title="Ctrl+E">
-                    <Lock className="size-4" /> إغلاق الجلسة
-                    <span dir="ltr" className="ms-auto text-xs opacity-60">
-                      Ctrl+E
-                    </span>
-                  </Button>
-                  {CASH_NAV.map(({ key, label, icon }) => navItem(key, label, icon))}
-
-                  <div className="mt-auto border-t pt-2" />
-                  {NAV.slice(6).map(({ key, label, icon }, idx) => navItem(key, label, icon, `Ctrl+${idx + 7}`))}
+                <aside className="sidebar flex w-60 shrink-0 flex-col gap-1 overflow-y-auto border-e p-3">
+                  {activeModule === "stock" ? (
+                    <>
+                      <div className="sidebar-brand mb-2 flex items-center gap-3 rounded-xl px-2 py-2">
+                        <img src="/warehouse-mark.png" alt="" className="size-10 object-contain" draggable={false} />
+                        <div className="min-w-0">
+                          <div className="text-sm font-bold">المخزن</div>
+                          <div className="text-xs text-muted-foreground">إدارة الأصناف والحركات</div>
+                        </div>
+                      </div>
+                      <Button className="mb-1" onClick={() => openMove()} title="Ctrl+N">
+                        <Plus className="size-4" /> حركة
+                        <span dir="ltr" className="ms-auto text-xs opacity-70">Ctrl+N</span>
+                      </Button>
+                      {NAV.slice(0, 6).map(({ key, label, icon }, idx) => navItem(key, label, icon, `Ctrl+${idx + 1}`))}
+                      <div className="mt-auto border-t pt-2" />
+                      {NAV.slice(6).map(({ key, label, icon }, idx) => navItem(key, label, icon, `Ctrl+${idx + 7}`))}
+                    </>
+                  ) : (
+                    <>
+                      <div className="sidebar-brand mb-2 flex items-center gap-3 rounded-xl px-2 py-2">
+                        <div className="grid size-10 place-items-center overflow-hidden rounded-xl border border-amber-200 bg-amber-950">
+                          <img src="/cash-mark.png" alt="" className="size-9 object-contain" draggable={false} />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="text-sm font-bold">الصندوق</div>
+                          <div className="text-xs text-muted-foreground">الجلسات والمصروفات</div>
+                        </div>
+                      </div>
+                      <Button variant="outline" onClick={() => setCashExpenseOpen(true)} title="Ctrl+M">
+                        <Plus className="size-4" /> مصروف صندوق
+                        <span dir="ltr" className="ms-auto text-xs opacity-60">Ctrl+M</span>
+                      </Button>
+                      <Button className="mb-1" variant="outline" onClick={() => setCashCloseOpen(true)} title="Ctrl+E">
+                        <Lock className="size-4" /> إغلاق الجلسة
+                        <span dir="ltr" className="ms-auto text-xs opacity-60">Ctrl+E</span>
+                      </Button>
+                      {CASH_NAV.map(({ key, label, icon }) => navItem(key, label, icon))}
+                    </>
+                  )}
                 </aside>
 
                 <main className="flex-1 overflow-auto p-6">

@@ -34,10 +34,31 @@ textarea {
 :root {
   --float-gap: 10px; /* هامش شفاف حول النافذة العائمة (يتيح السحب لتغيير الحجم من الحواف) */
   --float-radius: 12px;
+  --module-accent: #2563eb;
+  --module-accent-soft: #dbeafe;
+  --module-accent-border: #93c5fd;
+  --module-workspace: #f1f5f9;
+}
+
+html[data-module="stock"] {
+  --module-accent: #2563eb;
+  --module-accent-soft: #dbeafe;
+  --module-accent-border: #93c5fd;
+  --module-workspace: #f1f5f9;
+}
+
+html[data-module="cash"] {
+  --module-accent: #c27a12;
+  --module-accent-soft: #fef3c7;
+  --module-accent-border: #f5d38a;
+  --module-workspace: #f8f5ef;
 }
 
 .window-shell {
   height: 100vh;
+  background:
+    radial-gradient(circle at 85% 10%, rgba(148, 163, 184, 0.10), transparent 24%),
+    var(--app-workspace, #f1f5f9);
 }
 
 /* وضع النافذة العائمة (لينكس): الصفحة شفافة والغلاف مستدير بظل ناعم */
@@ -206,4 +227,119 @@ html[data-float="true"] .window-shell {
 
 .titlebar-close-icon::after {
   transform: rotate(-45deg);
+}
+
+.sidebar {
+  background: rgba(248, 250, 252, 0.96);
+  border-color: rgba(148, 163, 184, 0.28);
+  box-shadow: 8px 0 24px rgba(15, 23, 42, 0.025);
+}
+
+.sidebar-brand {
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: rgba(255, 255, 255, 0.72);
+}
+
+.sidebar button {
+  justify-content: flex-start;
+  min-height: 38px;
+  border-radius: 10px;
+}
+
+.module-switch {
+  app-region: no-drag;
+  -webkit-app-region: no-drag;
+  --wails-draggable: no-drag;
+}
+
+.titlebar-module {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  border: 0;
+  border-radius: 6px;
+  padding-inline: 9px;
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: default;
+  transition: 120ms ease;
+}
+
+.titlebar-module:hover {
+  color: var(--foreground);
+  background: rgba(255, 255, 255, 0.72);
+}
+
+.titlebar-module.active {
+  color: var(--foreground);
+  background: #ffffff;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.10);
+}
+
+main.flex-1 {
+  background:
+    linear-gradient(color-mix(in oklab, var(--module-workspace) 94%, transparent), color-mix(in oklab, var(--module-workspace) 94%, transparent)),
+    radial-gradient(circle at 50% 0%, var(--module-accent-soft), transparent 28%);
+  transition: background 180ms ease;
+}
+
+.sidebar-brand,
+.module-switch,
+.fullscreen-module-switch {
+  border-color: var(--module-accent-border);
+}
+
+.sidebar-brand {
+  background: linear-gradient(135deg, var(--module-accent-soft), rgba(255, 255, 255, 0.82));
+}
+
+.sidebar button[data-active="true"],
+.sidebar button:active,
+.titlebar-module.active {
+  color: var(--module-accent);
+}
+
+.sidebar button[data-active="true"] {
+  color: var(--module-accent);
+  background: var(--module-accent-soft);
+  box-shadow: inset 3px 0 0 var(--module-accent);
+}
+
+.fullscreen-module-switch {
+  position: absolute;
+  z-index: 40;
+  inset-inline-start: 18px;
+  top: 14px;
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--module-accent-border);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+}
+
+.fullscreen-module-switch button {
+  app-region: no-drag;
+  -webkit-app-region: no-drag;
+  --wails-draggable: no-drag;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  border: 0;
+  border-radius: 7px;
+  padding-inline: 10px;
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.fullscreen-module-switch button.active {
+  background: var(--module-accent-soft);
+  color: var(--module-accent);
 }
