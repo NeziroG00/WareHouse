@@ -34,14 +34,20 @@ export function formatDate(iso: string, mode: DateMode): string {
   return gregorian(d);
 }
 
-export function formatTime(iso: string): string {
+export function formatTime(iso: string, timeFormat: "12" | "24" = "24"): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
+  if (timeFormat === "12") {
+    const hour = d.getHours();
+    const period = hour >= 12 ? "م" : "ص";
+    const displayHour = hour % 12 || 12;
+    return `${pad(displayHour)}:${pad(d.getMinutes())} ${period}`;
+  }
   return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-export function formatDateTime(iso: string, mode: DateMode): string {
-  return `${formatDate(iso, mode)} ${formatTime(iso)}`;
+export function formatDateTime(iso: string, mode: DateMode, timeFormat: "12" | "24" = "24"): string {
+  return `${formatDate(iso, mode)} ${formatTime(iso, timeFormat)}`;
 }
 
 /** حدود يوم محلي "YYYY-MM-DD" كلحظات ISO (البداية شاملة، النهاية غير شاملة). */

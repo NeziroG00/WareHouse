@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { api, type Settings } from "./api";
 
-const DEFAULTS: Settings = { dateDisplay: "gregorian", defaultWarnPercent: 20 };
+const DEFAULTS: Settings = { dateDisplay: "gregorian", timeFormat: "24", defaultWarnPercent: 20 };
 
 const Ctx = createContext<{ settings: Settings; reload: () => Promise<void> }>({
   settings: DEFAULTS,

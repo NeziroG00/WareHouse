@@ -115,7 +115,7 @@ func readSetting(q Q, key, def string) string {
 }
 
 func readDigits(q Q) int {
-	n, err := strconv.Atoi(readSetting(q, "currency_minor_digits", "3"))
+	n, err := strconv.Atoi(readSetting(q, "cash_minor_digits", "3"))
 	if err != nil || n < 0 || n > 4 {
 		return 3
 	}

@@ -1,25 +1,25 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-import { useSettings } from "@/lib/settings";
-import { api, type CashSettings, type DateMode } from "@/cash/api";
+import { api, type CashSettings } from "@/cash/api";
 
-/** إعدادات الصندوق + إعداد عرض التاريخ المشترك مع المخزن، في كائن واحد. */
-export interface CashSettingsView extends CashSettings {
-  dateDisplay: DateMode;
-}
+const DEFAULTS: CashSettings = {
+  currencyLabel: "د.ل",
+  minorDigits: 3,
+  dateDisplay: "gregorian",
+  timeFormat: "24",
+  sheetIncludesExpenses: false,
+};
 
-const DEFAULTS: CashSettings = { currencyLabel: "د.ل", minorDigits: 3, sheetIncludesExpenses: false };
-
-const Ctx = createContext<{ cash: CashSettings; reload: () => Promise<void> }>({
-  cash: DEFAULTS,
+const Ctx = createContext<{ settings: CashSettings; reload: () => Promise<void> }>({
+  settings: DEFAULTS,
   reload: async () => {},
 });
 
 export function CashSettingsProvider({ children }: { children: ReactNode }) {
-  const [cash, setCash] = useState<CashSettings>(DEFAULTS);
+  const [settings, setSettings] = useState<CashSettings>(DEFAULTS);
 
   const reload = useCallback(async () => {
     try {
-      setCash(await api.settings.get());
+      setSettings(await api.settings.get());
     } catch {
       /* نبقى على القيم الافتراضية */
     }
@@ -29,12 +29,9 @@ export function CashSettingsProvider({ children }: { children: ReactNode }) {
     void reload();
   }, [reload]);
 
-  return <Ctx.Provider value={{ cash, reload }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ settings, reload }}>{children}</Ctx.Provider>;
 }
 
-/** يجب أن يكون داخل SettingsProvider (المخزن) و CashSettingsProvider معاً. */
-export function useCashSettings(): { settings: CashSettingsView; reload: () => Promise<void> } {
-  const { settings: shared } = useSettings();
-  const { cash, reload } = useContext(Ctx);
-  return { settings: { ...cash, dateDisplay: shared.dateDisplay }, reload };
+export function useCashSettings(): { settings: CashSettings; reload: () => Promise<void> } {
+  return useContext(Ctx);
 }

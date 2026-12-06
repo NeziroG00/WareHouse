@@ -24,8 +24,11 @@ var schemaV2 string
 //go:embed migration_v3_cash.sql
 var schemaV3 string
 
+//go:embed migration_v4_display.sql
+var schemaV4 string
+
 // migrations[i] ترفع القاعدة إلى الإصدار i+1.
-var migrations = []string{schemaV1, schemaV2, schemaV3}
+var migrations = []string{schemaV1, schemaV2, schemaV3, schemaV4}
 
 // LatestVersion أحدث إصدار للمخطط يعرفه هذا البرنامج.
 var LatestVersion = len(migrations)
@@ -131,7 +134,11 @@ func migrate(d *sql.DB) error {
 		('currency_minor_digits', '3'),
 		('admin_idle_minutes', '10'),
 		('cash_currency_label', 'د.ل'),
-		('cash_sheet_includes_expenses', '0')`)
+		('cash_sheet_includes_expenses', '0'),
+		('stock_time_format', '24'),
+		('cash_date_display', 'gregorian'),
+		('cash_time_format', '24'),
+		('cash_minor_digits', '3')`)
 	return err
 }
 

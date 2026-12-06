@@ -294,6 +294,11 @@ export interface SettingsDTO {
      * gregorian | hijri | both
      */
     "dateDisplay": string;
+
+    /**
+     * 24 | 12
+     */
+    "timeFormat": string;
     "defaultWarnPercent": number;
 }
 

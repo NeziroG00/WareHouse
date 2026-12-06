@@ -6,7 +6,9 @@ export function formatMoney(minor: number, digits: number): string {
   const whole = Math.floor(abs / p);
   const frac = abs % p;
   const w = whole.toLocaleString("en-US");
-  const s = digits > 0 ? `${w}.${String(frac).padStart(digits, "0")}` : w;
+  if (digits === 0 || frac === 0) return neg ? `-${w}` : w;
+  const fraction = String(frac).padStart(digits, "0").replace(/0+$/, "");
+  const s = `${w}.${fraction}`;
   return neg ? `-${s}` : s;
 }
 

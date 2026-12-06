@@ -11,9 +11,10 @@ import type { DiffStatus } from "@/cash/api";
    تبقى في @/components/common. */
 
 export function TimeText({ iso }: { iso: string }) {
+  const { settings } = useCashSettings();
   return (
     <span dir="ltr" className="tabular whitespace-nowrap">
-      {formatTime(iso)}
+      {formatTime(iso, settings.timeFormat)}
     </span>
   );
 }

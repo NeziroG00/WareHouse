@@ -11,6 +11,7 @@ import {
 
 // أدوات مشتركة مع بقية البرنامج
 export { errMsg } from "@/lib/api";
+import type { DateMode } from "@/lib/api";
 export type { DateMode } from "@/lib/api";
 
 export type DiffStatus = "balanced" | "shortage" | "surplus";
@@ -106,6 +107,8 @@ export interface Preview {
 export interface CashSettings {
   currencyLabel: string;
   minorDigits: number;
+  dateDisplay: DateMode;
+  timeFormat: "12" | "24";
   sheetIncludesExpenses: boolean;
 }
 
@@ -205,7 +208,6 @@ export const api = {
   },
   settings: {
     get: () => call<CashSettings>(CashSettingsService.Get()),
-    save: (v: { currencyLabel: string; sheetIncludesExpenses: boolean }) =>
-      call<void>(CashSettingsService.Save({ minorDigits: 0, ...v } as never)),
+    save: (v: CashSettings) => call<void>(CashSettingsService.Save(v as never)),
   },
 };

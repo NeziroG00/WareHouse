@@ -129,6 +129,7 @@ export interface Dashboard {
 
 export interface Settings {
   dateDisplay: DateMode;
+  timeFormat: "12" | "24";
   defaultWarnPercent: number;
 }
 

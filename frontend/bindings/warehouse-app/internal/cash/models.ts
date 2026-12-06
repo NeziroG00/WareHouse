@@ -8,9 +8,19 @@ export interface CashSettingsDTO {
     "currencyLabel": string;
 
     /**
-     * للقراءة فقط (مشترك مع المخزن)
+     * إعداد خاص بالصندوق
      */
     "minorDigits": number;
+
+    /**
+     * gregorian | hijri | both
+     */
+    "dateDisplay": string;
+
+    /**
+     * 24 | 12
+     */
+    "timeFormat": string;
 
     /**
      * هل الكشف الورقي يشمل خصم مصروفات الصندوق؟

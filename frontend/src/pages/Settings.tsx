@@ -28,16 +28,18 @@ const MODES: { value: DateMode; label: string }[] = [
 function GeneralCard() {
   const { settings, reload } = useSettings();
   const [mode, setMode] = useState<DateMode>(settings.dateDisplay);
+  const [timeFormat, setTimeFormat] = useState<"12" | "24">(settings.timeFormat);
   const [warn, setWarn] = useState(String(settings.defaultWarnPercent));
 
   useEffect(() => {
     setMode(settings.dateDisplay);
+    setTimeFormat(settings.timeFormat);
     setWarn(String(settings.defaultWarnPercent));
   }, [settings]);
 
   const save = async () => {
     try {
-      await api.settings.save({ dateDisplay: mode, defaultWarnPercent: Number(warn) || 0 });
+      await api.settings.save({ dateDisplay: mode, timeFormat, defaultWarnPercent: Number(warn) || 0 });
       await reload();
       toast.success("تم حفظ الإعدادات");
     } catch (e) {
@@ -73,6 +75,36 @@ function GeneralCard() {
           <p className="text-sm text-muted-foreground">
             معاينة: <span dir="ltr">{formatDate(new Date().toISOString(), mode)}</span>
           </p>
+        </div>
+
+        <div className="space-y-2">
+          <Label>تنسيق الوقت</Label>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => setTimeFormat("12")}
+              className={cn(
+                "rounded-md border px-4 py-2 text-sm transition-colors",
+                timeFormat === "12"
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "bg-background hover:bg-accent",
+              )}
+            >
+              12 ساعة
+            </button>
+            <button
+              type="button"
+              onClick={() => setTimeFormat("24")}
+              className={cn(
+                "rounded-md border px-4 py-2 text-sm transition-colors",
+                timeFormat === "24"
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "bg-background hover:bg-accent",
+              )}
+            >
+              24 ساعة
+            </button>
+          </div>
         </div>
 
         <div className="space-y-2">

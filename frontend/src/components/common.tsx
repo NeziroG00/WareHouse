@@ -70,7 +70,7 @@ export function DateText({ iso }: { iso: string }) {
   const { settings } = useSettings();
   return (
     <span dir="ltr" className="tabular whitespace-nowrap">
-      {formatDateTime(iso, settings.dateDisplay)}
+      {formatDateTime(iso, settings.dateDisplay, settings.timeFormat)}
     </span>
   );
 }

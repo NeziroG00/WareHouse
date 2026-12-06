@@ -51,6 +51,7 @@ func (s *SettingsService) SaveTemplate(js string) error {
 
 type SettingsDTO struct {
 	DateDisplay        string `json:"dateDisplay"` // gregorian | hijri | both
+	TimeFormat         string `json:"timeFormat"`  // 24 | 12
 	DefaultWarnPercent int64  `json:"defaultWarnPercent"`
 }
 
@@ -59,7 +60,7 @@ type SettingsService struct{ base }
 func NewSettingsService(m *db.Manager) *SettingsService { return &SettingsService{base{m}} }
 
 func (s *SettingsService) Get() (*SettingsDTO, error) {
-	out := &SettingsDTO{DateDisplay: "gregorian", DefaultWarnPercent: 20}
+	out := &SettingsDTO{DateDisplay: "gregorian", TimeFormat: "24", DefaultWarnPercent: 20}
 	rows, err := s.m.DB().Query(`SELECT key, value FROM settings`)
 	if err != nil {
 		return nil, err
@@ -73,6 +74,10 @@ func (s *SettingsService) Get() (*SettingsDTO, error) {
 		switch k {
 		case "date_display":
 			out.DateDisplay = v
+		case "stock_time_format":
+			if v == "12" || v == "24" {
+				out.TimeFormat = v
+			}
 		case "default_warn_percent":
 			if n, err := strconv.ParseInt(v, 10, 64); err == nil {
 				out.DefaultWarnPercent = n
@@ -88,12 +93,19 @@ func (s *SettingsService) Save(in SettingsDTO) error {
 	default:
 		return errors.New("خيار عرض التاريخ غير صالح")
 	}
+	if in.TimeFormat != "12" && in.TimeFormat != "24" {
+		return errors.New("تنسيق الساعة غير صالح")
+	}
 	if in.DefaultWarnPercent < 0 || in.DefaultWarnPercent > 1000 {
 		return errors.New("نسبة التحذير يجب أن تكون بين 0 و 1000")
 	}
 	d := s.m.DB()
 	if _, err := d.Exec(`INSERT INTO settings(key, value) VALUES ('date_display', ?)
 		ON CONFLICT(key) DO UPDATE SET value = excluded.value`, in.DateDisplay); err != nil {
+		return err
+	}
+	if _, err := d.Exec(`INSERT INTO settings(key, value) VALUES ('stock_time_format', ?)
+		ON CONFLICT(key) DO UPDATE SET value = excluded.value`, in.TimeFormat); err != nil {
 		return err
 	}
 	_, err := d.Exec(`INSERT INTO settings(key, value) VALUES ('default_warn_percent', ?)
