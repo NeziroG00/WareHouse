@@ -36,7 +36,7 @@ export function SessionCard({ session: s, onChanged }: { session: Session; onCha
           <div className="flex items-center gap-2 font-semibold">
             {sessionTitle(s)}
             {s.status === "open" ? (
-              <Badge variant="outline" className="border-sky-200 bg-sky-50 text-sky-700">
+              <Badge variant="outline" className="border-amber-300 bg-amber-50 text-amber-800">
                 مفتوحة
               </Badge>
             ) : (

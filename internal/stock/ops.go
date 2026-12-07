@@ -42,7 +42,7 @@ func nilIfZero(v int64) any {
 }
 func nilIfZeroText(v string) any {
 	if v == "" {
-		return nil
+		return ""
 	}
 	return v
 }

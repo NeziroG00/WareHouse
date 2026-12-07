@@ -14,6 +14,7 @@ import { Label } from "@/components/ui/label";
 import { api, errMsg, type Item, type MoveKind, type Named } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { FilterSelect, ItemPicker, QtyField, defaultUnitId } from "./common";
+import { ConfirmDialog } from "./ConfirmDialog";
 
 const KINDS: { key: MoveKind; label: string; done: string }[] = [
   { key: "in", label: "توريد", done: "تم التوريد" },
@@ -46,6 +47,7 @@ export function MovementDialog({
   const [toWh, setToWh] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   // تحميل القوائم وتهيئة النموذج عند كل فتح
   useEffect(() => {
@@ -106,6 +108,7 @@ export function MovementDialog({
       const res = await fn(input);
       const label = KINDS.find((k) => k.key === kind)!.done;
       toast.success(`${label}: ${res.itemName} — الرصيد الآن ${res.balanceText}`);
+      setConfirmOpen(false);
       onOpenChange(false);
       onDone();
     } catch (e) {
@@ -205,7 +208,7 @@ export function MovementDialog({
         </div>
 
         <DialogFooter className="gap-2 sm:justify-start">
-          <Button onClick={submit} disabled={busy}>
+          <Button onClick={() => setConfirmOpen(true)} disabled={busy}>
             {busy ? "جارٍ الحفظ…" : "حفظ الحركة"}
           </Button>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
@@ -213,6 +216,15 @@ export function MovementDialog({
           </Button>
         </DialogFooter>
       </DialogContent>
+      <ConfirmDialog
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        title={`تأكيد ${KINDS.find((k) => k.key === kind)?.label ?? "الحركة"}`}
+        description={`هل تريد إكمال هذه العملية للصنف «${item?.name ?? "المحدد"}» بكمية ${qty || "0"}؟`}
+        confirmLabel="تأكيد وإكمال العملية"
+        busy={busy}
+        onConfirm={submit}
+      />
     </Dialog>
   );
 }

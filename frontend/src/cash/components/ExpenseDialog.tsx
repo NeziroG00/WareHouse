@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { api, errMsg, type Expense } from "@/cash/api";
 import { toInput } from "@/cash/money";
 import { useCashSettings } from "@/cash/settings";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 
 /** تسجيل مصروف جديد، أو تصحيح مصروف موجود (عند تمرير expense). */
 export function ExpenseDialog({
@@ -26,6 +27,8 @@ export function ExpenseDialog({
   const [note, setNote] = useState("");
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [confirmAgain, setConfirmAgain] = useState(false);
   const [purposes, setPurposes] = useState<string[]>([]);
   const amountRef = useRef<HTMLInputElement>(null);
   const correcting = !!expense;
@@ -61,6 +64,7 @@ export function ExpenseDialog({
           onOpenChange(false);
         }
       }
+      setConfirmOpen(false);
       onDone();
     } catch (e) {
       toast.error(errMsg(e));
@@ -85,7 +89,8 @@ export function ExpenseDialog({
           className="space-y-4"
           onSubmit={(e) => {
             e.preventDefault();
-            void submit(false);
+            setConfirmAgain(false);
+            setConfirmOpen(true);
           }}
         >
           <div className="space-y-2">
@@ -146,7 +151,7 @@ export function ExpenseDialog({
               {correcting ? "حفظ التصحيح" : "حفظ"}
             </Button>
             {!correcting && (
-              <Button type="button" variant="outline" disabled={busy} onClick={() => void submit(true)}>
+              <Button type="button" variant="outline" disabled={busy} onClick={() => { setConfirmAgain(true); setConfirmOpen(true); }}>
                 حفظ وإضافة آخر
               </Button>
             )}
@@ -156,6 +161,17 @@ export function ExpenseDialog({
           </DialogFooter>
         </form>
       </DialogContent>
+      <ConfirmDialog
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        title={correcting ? "تأكيد تصحيح المصروف" : "تأكيد تسجيل المصروف"}
+        description={correcting
+          ? `هل تريد تصحيح المصروف إلى ${amount || "0"} ${settings.currencyLabel}؟ سيُحفظ المبلغ السابق.`
+          : `هل تريد تسجيل مصروف بقيمة ${amount || "0"} ${settings.currencyLabel}؟`}
+        confirmLabel="تأكيد وإكمال العملية"
+        busy={busy}
+        onConfirm={() => submit(confirmAgain)}
+      />
     </Dialog>
   );
 }

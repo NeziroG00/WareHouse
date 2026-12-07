@@ -52,6 +52,13 @@ html[data-module="cash"] {
   --module-accent-soft: #fef3c7;
   --module-accent-border: #f5d38a;
   --module-workspace: #f8f5ef;
+
+  /* عناصر shadcn تصبح عنبرية داخل الصندوق بدل اللون الأزرق الافتراضي للمخزن. */
+  --primary: oklch(0.62 0.16 70);
+  --primary-foreground: oklch(0.99 0 0);
+  --accent: oklch(0.95 0.035 85);
+  --accent-foreground: oklch(0.42 0.09 65);
+  --ring: oklch(0.68 0.14 70);
 }
 
 .window-shell {
@@ -72,7 +79,7 @@ html[data-float="true"] .window-shell {
   inset: var(--float-gap);
   height: auto;
   overflow: hidden;
-  border-radius: var(--float-radius);
+  border-radius: 0;
   border: 1px solid color-mix(in oklab, var(--border) 85%, transparent);
   box-shadow:
     0 8px 30px rgba(15, 23, 42, 0.24),

@@ -15,7 +15,7 @@ func mutationDB(t *testing.T) *sql.DB {
 		t.Fatal(err)
 	}
 	d.SetMaxOpenConns(1)
-	_, err = d.Exec(`CREATE TABLE warehouses(id INTEGER PRIMARY KEY,name TEXT); CREATE TABLE departments(id INTEGER PRIMARY KEY,name TEXT); CREATE TABLE items(id INTEGER PRIMARY KEY,warehouse_id INTEGER, name TEXT,base_unit TEXT,balance INTEGER DEFAULT 0,avg_cost_minor INTEGER DEFAULT 0,is_active INTEGER DEFAULT 1); CREATE TABLE item_units(id INTEGER PRIMARY KEY,item_id INTEGER,name TEXT,factor INTEGER); CREATE TABLE movements(id INTEGER PRIMARY KEY,user_id INTEGER,item_id INTEGER,warehouse_id INTEGER,type TEXT,delta INTEGER,balance_after INTEGER,department_id INTEGER,transfer_id TEXT,note TEXT,created_at TEXT,unit_cost_minor INTEGER,pre_discount_minor INTEGER,discount_minor INTEGER,supplier_name TEXT DEFAULT '',free_name TEXT DEFAULT '',invoice_no TEXT DEFAULT '',invoice_id INTEGER,corrected_movement_id INTEGER,correction_id INTEGER,purchase_mode TEXT DEFAULT ''); CREATE TABLE audit_log(id INTEGER PRIMARY KEY,movement_id INTEGER,operation TEXT,before_json TEXT,after_json TEXT,created_at TEXT); INSERT INTO warehouses VALUES(1,'مخزن'); INSERT INTO departments VALUES(1,'مطعم'); INSERT INTO items VALUES(1,1,'سكر','كجم',0,0,1); INSERT INTO item_units VALUES(1,1,'كجم',1)`)
+	_, err = d.Exec(`CREATE TABLE warehouses(id INTEGER PRIMARY KEY,name TEXT); CREATE TABLE departments(id INTEGER PRIMARY KEY,name TEXT); CREATE TABLE items(id INTEGER PRIMARY KEY,warehouse_id INTEGER, name TEXT,base_unit TEXT,balance INTEGER DEFAULT 0,avg_cost_minor INTEGER DEFAULT 0,is_active INTEGER DEFAULT 1); CREATE TABLE item_units(id INTEGER PRIMARY KEY,item_id INTEGER,name TEXT,factor INTEGER); CREATE TABLE movements(id INTEGER PRIMARY KEY,user_id INTEGER,item_id INTEGER,warehouse_id INTEGER,type TEXT,delta INTEGER,balance_after INTEGER,department_id INTEGER,transfer_id TEXT,note TEXT,created_at TEXT,unit_cost_minor INTEGER,pre_discount_minor INTEGER,discount_minor INTEGER,supplier_name TEXT DEFAULT '',free_name TEXT DEFAULT '',invoice_no TEXT NOT NULL DEFAULT '',invoice_id INTEGER,corrected_movement_id INTEGER,correction_id INTEGER,purchase_mode TEXT DEFAULT ''); CREATE TABLE audit_log(id INTEGER PRIMARY KEY,movement_id INTEGER,operation TEXT,before_json TEXT,after_json TEXT,created_at TEXT); INSERT INTO warehouses VALUES(1,'مخزن'); INSERT INTO departments VALUES(1,'مطعم'); INSERT INTO items VALUES(1,1,'سكر','كجم',0,0,1); INSERT INTO item_units VALUES(1,1,'كجم',1)`)
 	if err != nil {
 		d.Close()
 		t.Fatal(err)
@@ -84,5 +84,28 @@ func TestDirectPurchaseDoesNotChangeBalance(t *testing.T) {
 	d.QueryRow(`SELECT balance FROM items WHERE id=1`).Scan(&after)
 	if before != after {
 		t.Fatalf("balance changed %d->%d", before, after)
+	}
+}
+
+func TestReceiveWithEmptyInvoice(t *testing.T) {
+	d := mutationDB(t)
+	defer d.Close()
+	tx, err := d.Begin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Apply(tx, Entry{ItemID: 1, Delta: 2, Type: TypeIn, InvoiceNo: ""}); err != nil {
+		tx.Rollback()
+		t.Fatal(err)
+	}
+	if err := tx.Commit(); err != nil {
+		t.Fatal(err)
+	}
+	var invoice string
+	if err := d.QueryRow(`SELECT invoice_no FROM movements WHERE type='in'`).Scan(&invoice); err != nil {
+		t.Fatal(err)
+	}
+	if invoice != "" {
+		t.Fatalf("invoice_no=%q", invoice)
 	}
 }

@@ -15,6 +15,7 @@ import { Label } from "@/components/ui/label";
 import { api, errMsg, type Item, type Named } from "@/lib/api";
 import { useSettings } from "@/lib/settings";
 import { FilterSelect } from "./common";
+import { ConfirmDialog } from "./ConfirmDialog";
 
 interface Row {
   name: string;
@@ -47,6 +48,7 @@ export function ItemDialog({
   const [minUnit, setMinUnit] = useState("");
   const [warn, setWarn] = useState("20");
   const [busy, setBusy] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -101,6 +103,7 @@ export function ItemDialog({
       if (item) await api.items.update(input);
       else await api.items.create(input);
       toast.success(item ? "تم حفظ التعديلات" : "تمت إضافة الصنف");
+      setConfirmOpen(false);
       onOpenChange(false);
       onDone();
     } catch (e) {
@@ -264,6 +267,17 @@ export function ItemDialog({
           )}
         </DialogFooter>
       </DialogContent>
+      <ConfirmDialog
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        onConfirm={toggleActive}
+        title={item?.isActive ? "تعطيل الصنف" : "تفعيل الصنف"}
+        description={
+          item?.isActive
+            ? "هل أنت متأكد أنك تريد تعطيل هذا الصنف؟"
+            : "هل أنت متأكد أنك تريد تفعيل هذا الصنف؟"
+        }
+      />
     </Dialog>
   );
 }

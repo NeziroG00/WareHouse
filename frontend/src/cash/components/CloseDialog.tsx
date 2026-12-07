@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { api, errMsg, type Preview } from "@/cash/api";
 import { DiffBadge, Money } from "@/cash/ui";
 import { useCashSettings } from "@/cash/settings";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 
 /** ملخص الحساب الحي: المصروفات، المتوقع، الفعلي، الفرق. */
 export function PreviewPanel({ preview, counted }: { preview: Preview | null; counted: boolean }) {
@@ -52,6 +53,7 @@ export function CloseDialog({
   const [note, setNote] = useState("");
   const [preview, setPreview] = useState<Preview | null>(null);
   const [busy, setBusy] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   useEffect(() => {
     if (open) {
@@ -109,7 +111,7 @@ export function CloseDialog({
           className="space-y-4"
           onSubmit={(e) => {
             e.preventDefault();
-            void submit();
+            setConfirmOpen(true);
           }}
         >
           <div className="grid grid-cols-2 gap-3">
@@ -168,6 +170,16 @@ export function CloseDialog({
           </DialogFooter>
         </form>
       </DialogContent>
+      <ConfirmDialog
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        onConfirm={() => {
+          setConfirmOpen(false);
+          void submit();
+        }}
+        title="تأكيد إغلاق الجلسة"
+        description="هل أنت متأكد أنك تريد إغلاق هذه الجلسة؟ لا يمكن التراجع عن هذا الإجراء."
+      />
     </Dialog>
   );
 }

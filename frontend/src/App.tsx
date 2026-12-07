@@ -104,13 +104,12 @@ export default function App() {
     setPage(module === "stock" ? "dashboard" : "cashCurrent");
   };
 
-  // اختصارات لوحة المفاتيح: Ctrl+N حركة مخزن، Ctrl+1…8 للتنقل، Ctrl+M مصروف صندوق، Ctrl+E إغلاق جلسة الصندوق.
-  // نستخدم e.code (موضع المفتاح) لا e.key حتى تعمل مع لوحة المفاتيح العربية أيضاً.
+  // اختصارات لوحة المفاتيح: نستخدم e.code لتعمل مع لوحة المفاتيح العربية.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
 
-      // اختصاران سريعان للتبديل بين الوحدتين دون تعطيل Ctrl+1…8 للمخزن.
+      // تبديل الوحدات باختصار منفصل لا يتعارض مع تنقل الصفحات.
       if (e.shiftKey && (e.code === "Digit1" || e.code === "Digit2")) {
         e.preventDefault();
         if (document.querySelector('[role="dialog"]')) return;
@@ -122,10 +121,9 @@ export default function App() {
       const isN = e.code === "KeyN";
       const isM = e.code === "KeyM";
       const isE = e.code === "KeyE";
-      const digit = /^Digit([1-8])$/.exec(e.code);
-      if (!isN && !isM && !isE && !digit) return;
+      if (!isN && !isM && !isE) return;
       e.preventDefault();
-      if (document.querySelector('[role="dialog"]')) return; // لا نتدخل وفي نافذة مفتوحة
+      if (document.querySelector('[role="dialog"]')) return;
       if (isN) {
         setActiveModule("stock");
         setMove({ open: true, kind: "in" });
@@ -135,9 +133,6 @@ export default function App() {
       } else if (isE) {
         setActiveModule("cash");
         setCashCloseOpen(true);
-      } else if (digit) {
-        setActiveModule("stock");
-        setPage(NAV[Number(digit[1]) - 1].key);
       }
     };
     window.addEventListener("keydown", onKey);
@@ -199,11 +194,10 @@ export default function App() {
     void toggleMaximize();
   };
 
-  const navItem = (key: PageKey, label: string, Icon: typeof Package, shortcut?: string) => (
+  const navItem = (key: PageKey, label: string, Icon: typeof Package) => (
     <button
       key={key}
       type="button"
-      title={shortcut}
       onClick={() => {
         setActiveModule(isCashPage(key) ? "cash" : "stock");
         setPage(key);
@@ -216,11 +210,6 @@ export default function App() {
     >
       <Icon className="size-4" />
       {label}
-      {shortcut && (
-        <span dir="ltr" className="ms-auto text-xs opacity-50">
-          {shortcut}
-        </span>
-      )}
     </button>
   );
 
@@ -295,7 +284,9 @@ export default function App() {
                   {activeModule === "stock" ? (
                     <>
                       <div className="sidebar-brand mb-2 flex items-center gap-3 rounded-xl px-2 py-2">
+                        <div className="grid size-10 place-items-center overflow-hidden rounded-xl border border-amber-200 bg-blue-800">
                         <img src="/warehouse-mark.png" alt="" className="size-10 object-contain" draggable={false} />
+                        </div>
                         <div className="min-w-0">
                           <div className="text-sm font-bold">المخزن</div>
                           <div className="text-xs text-muted-foreground">إدارة الأصناف والحركات</div>
@@ -305,14 +296,14 @@ export default function App() {
                         <Plus className="size-4" /> حركة
                         <span dir="ltr" className="ms-auto text-xs opacity-70">Ctrl+N</span>
                       </Button>
-                      {NAV.slice(0, 6).map(({ key, label, icon }, idx) => navItem(key, label, icon, `Ctrl+${idx + 1}`))}
+                      {NAV.slice(0, 6).map(({ key, label, icon }) => navItem(key, label, icon))}
                       <div className="mt-auto border-t pt-2" />
-                      {NAV.slice(6).map(({ key, label, icon }, idx) => navItem(key, label, icon, `Ctrl+${idx + 7}`))}
+                      {NAV.slice(6).map(({ key, label, icon }) => navItem(key, label, icon))}
                     </>
                   ) : (
                     <>
                       <div className="sidebar-brand mb-2 flex items-center gap-3 rounded-xl px-2 py-2">
-                        <div className="grid size-10 place-items-center overflow-hidden rounded-xl border border-amber-200 bg-amber-950">
+                        <div className="grid size-10 place-items-center overflow-hidden rounded-xl border border-amber-200 bg-orange-400">
                           <img src="/cash-mark.png" alt="" className="size-9 object-contain" draggable={false} />
                         </div>
                         <div className="min-w-0">
