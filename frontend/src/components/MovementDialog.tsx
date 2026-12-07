@@ -223,7 +223,7 @@ export function MovementDialog({
         description={`هل تريد إكمال هذه العملية للصنف «${item?.name ?? "المحدد"}» بكمية ${qty || "0"}؟`}
         confirmLabel="تأكيد وإكمال العملية"
         busy={busy}
-        onConfirm={submit}
+        onConfirm={() => { void submit(); }}
       />
     </Dialog>
   );

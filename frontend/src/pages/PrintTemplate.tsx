@@ -20,6 +20,7 @@ import {
   type PrintTemplate,
 } from "@/lib/template";
 import { cn } from "@/lib/utils";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 
 const SAMPLE: SheetData = {
   title: "عنوان التقرير",
@@ -103,6 +104,7 @@ export default function PrintTemplatePage() {
   const [draft, setDraft] = useState<PrintTemplate>(template);
   const [saving, setSaving] = useState(false);
   const [bgRatio, setBgRatio] = useState(0);
+  const [resetConfirm, setResetConfirm] = useState(false);
 
   // عند انتهاء التحميل من القاعدة نبدأ من القالب المحفوظ
   useEffect(() => {
@@ -143,9 +145,9 @@ export default function PrintTemplatePage() {
   };
 
   const doReset = async () => {
-    if (!window.confirm("إعادة القالب إلى الإعدادات الافتراضية؟")) return;
     try {
       await reset();
+      setResetConfirm(false);
       toast.success("أُعيد القالب الافتراضي");
     } catch (e) {
       toast.error(errMsg(e));
@@ -156,7 +158,7 @@ export default function PrintTemplatePage() {
     <div>
       <style>{SHEET_CSS}</style>
       <PageHeader title="قالب الطباعة">
-        <Button variant="outline" onClick={doReset}>
+        <Button variant="outline" onClick={() => setResetConfirm(true)}>
           استعادة الافتراضي
         </Button>
         <Button onClick={doSave} disabled={!dirty || saving}>
@@ -281,6 +283,15 @@ export default function PrintTemplatePage() {
           </ScaledPaper>
         </div>
       </div>
+      <ConfirmDialog
+        open={resetConfirm}
+        onOpenChange={setResetConfirm}
+        title="تأكيد استعادة قالب الطباعة"
+        description="هل تريد إعادة القالب إلى الإعدادات الافتراضية؟ ستفقد تغييرات القالب الحالية."
+        confirmLabel="نعم، استعادة الافتراضي"
+        destructive
+        onConfirm={() => { void doReset(); }}
+      />
     </div>
   );
 }

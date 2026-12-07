@@ -8,6 +8,7 @@ import { api, errMsg, type Closing, type Preview } from "@/cash/api";
 import { toInput } from "@/cash/money";
 import { useCashSettings } from "@/cash/settings";
 import { PreviewPanel } from "@/cash/components/CloseDialog";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 
 /** تصحيح إغلاق جلسة: تبقى القيم السابقة وسبب التصحيح محفوظة وظاهرة. */
 export function CorrectClosingDialog({
@@ -29,6 +30,7 @@ export function CorrectClosingDialog({
   const [why, setWhy] = useState("");
   const [preview, setPreview] = useState<Preview | null>(null);
   const [busy, setBusy] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   useEffect(() => {
     if (!open || !closing) return;
@@ -71,6 +73,7 @@ export function CorrectClosingDialog({
       toast.success("تم تصحيح الإغلاق وحُفظت القيم السابقة");
       onOpenChange(false);
       onDone();
+      setConfirmOpen(false);
     } catch (e) {
       toast.error(errMsg(e));
     } finally {
@@ -89,7 +92,7 @@ export function CorrectClosingDialog({
           className="space-y-4"
           onSubmit={(e) => {
             e.preventDefault();
-            void submit();
+            setConfirmOpen(true);
           }}
         >
           <div className="grid grid-cols-2 gap-3">
@@ -133,7 +136,11 @@ export function CorrectClosingDialog({
             <Input id="cc-why" value={why} onChange={(e) => setWhy(e.target.value)} />
           </div>
           <DialogFooter className="gap-2 sm:justify-start">
-            <Button type="submit" disabled={busy || !preview?.valid}>
+            <Button
+              type="button"
+              onClick={() => setConfirmOpen(true)}
+              disabled={busy || !preview?.valid}
+            >
               حفظ التصحيح
             </Button>
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
@@ -142,6 +149,15 @@ export function CorrectClosingDialog({
           </DialogFooter>
         </form>
       </DialogContent>
+      <ConfirmDialog
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        title="تأكيد تصحيح الإغلاق"
+        description="هل تريد اعتماد تصحيح الإغلاق وحفظ القيم السابقة؟"
+        confirmLabel="تأكيد وتصحيح الإغلاق"
+        busy={busy}
+        onConfirm={() => { void submit(); }}
+      />
     </Dialog>
   );
 }

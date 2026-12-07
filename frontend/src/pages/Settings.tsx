@@ -30,6 +30,7 @@ function GeneralCard() {
   const [mode, setMode] = useState<DateMode>(settings.dateDisplay);
   const [timeFormat, setTimeFormat] = useState<"12" | "24">(settings.timeFormat);
   const [warn, setWarn] = useState(String(settings.defaultWarnPercent));
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   useEffect(() => {
     setMode(settings.dateDisplay);
@@ -118,8 +119,32 @@ function GeneralCard() {
           />
         </div>
 
-        <Button onClick={save}>حفظ الإعدادات</Button>
+        <Button onClick={() => setConfirmOpen(true)}>حفظ الإعدادات</Button>
       </CardContent>
+
+      <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader className="sm:text-start">
+            <DialogTitle>تأكيد حفظ الإعدادات</DialogTitle>
+            <DialogDescription>
+              هل أنت متأكد أنك تريد حفظ هذه الإعدادات؟ سيؤدي ذلك إلى تطبيق التغييرات التي أجريتها.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2 sm:justify-start">
+            <Button
+              onClick={() => {
+                save();
+                setConfirmOpen(false);
+              }}
+            >
+              نعم، حفظ الإعدادات
+            </Button>
+            <Button variant="outline" onClick={() => setConfirmOpen(false)}>
+              إلغاء
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </Card>
   );
 }

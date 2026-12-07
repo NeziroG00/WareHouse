@@ -8,6 +8,7 @@ import { api, errMsg } from "@/cash/api";
 import { useCashSettings } from "@/cash/settings";
 import { cn } from "@/lib/utils";
 import type { DateMode } from "@/lib/api";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 
 const SHEET_OPTIONS: { value: boolean; title: string; hint: string }[] = [
 	{
@@ -30,6 +31,7 @@ export function CashSettingsCard() {
 	const [dateDisplay, setDateDisplay] = useState<DateMode>(settings.dateDisplay);
 	const [timeFormat, setTimeFormat] = useState<"12" | "24">(settings.timeFormat);
 	const [includes, setIncludes] = useState(settings.sheetIncludesExpenses);
+	const [confirmOpen, setConfirmOpen] = useState(false);
 
 	useEffect(() => {
 		setCurrency(settings.currencyLabel);
@@ -49,6 +51,7 @@ export function CashSettingsCard() {
 				sheetIncludesExpenses: includes,
 			});
 			await reload();
+			setConfirmOpen(false);
 			toast.success("تم حفظ إعدادات الصندوق");
 		} catch (e) {
 			toast.error(errMsg(e));
@@ -120,7 +123,15 @@ export function CashSettingsCard() {
 					<p className="text-xs text-muted-foreground">تُعرض الكسور فقط إذا كان المبلغ يحتوي كسراً فعلياً.</p>
 				</div>
 
-				<Button onClick={save}>حفظ إعدادات الصندوق</Button>
+				<Button onClick={() => setConfirmOpen(true)}>حفظ إعدادات الصندوق</Button>
+
+				<ConfirmDialog
+					open={confirmOpen}
+					onOpenChange={setConfirmOpen}
+					onConfirm={() => { void save(); }}
+					title="تأكيد حفظ الإعدادات"
+					description="هل أنت متأكد أنك تريد حفظ إعدادات الصندوق؟"
+				/>
 			</CardContent>
 		</Card>
 	);

@@ -7,11 +7,13 @@ import { api, errMsg, type Session } from "@/cash/api";
 import { DateText, PageHeader } from "@/components/common";
 import { DiffBadge, Money, StatCard } from "@/cash/ui";
 import { SessionCard, sessionTitle } from "@/cash/components/SessionCard";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 
 export default function CurrentPage({ onAdd, onClose, version }: { onAdd: () => void; onClose: () => void; version: number }) {
   const [session, setSession] = useState<Session | null>(null);
   const [last, setLast] = useState<Session | null>(null);
   const [loaded, setLoaded] = useState(false);
+  const [startConfirm, setStartConfirm] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -33,6 +35,7 @@ export default function CurrentPage({ onAdd, onClose, version }: { onAdd: () => 
   const start = async () => {
     try {
       await api.sessions.start("");
+      setStartConfirm(false);
       await load();
     } catch (e) {
       toast.error(errMsg(e));
@@ -80,7 +83,7 @@ export default function CurrentPage({ onAdd, onClose, version }: { onAdd: () => 
               <Plus className="size-4" />
               تسجيل مصروف
             </Button>
-            <Button variant="outline" onClick={start}>
+            <Button variant="outline" onClick={() => setStartConfirm(true)}>
               بدء جلسة فارغة
             </Button>
           </div>
@@ -105,6 +108,15 @@ export default function CurrentPage({ onAdd, onClose, version }: { onAdd: () => 
           </div>
         </Card>
       )}
+
+      <ConfirmDialog
+        open={startConfirm}
+        onOpenChange={setStartConfirm}
+        title="تأكيد بدء الجلسة"
+        description="هل تريد بدء جلسة صندوق فارغة؟"
+        confirmLabel="تأكيد وبدء الجلسة"
+        onConfirm={() => { void start(); }}
+      />
     </div>
   );
 }

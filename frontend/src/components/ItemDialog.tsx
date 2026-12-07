@@ -49,6 +49,7 @@ export function ItemDialog({
   const [warn, setWarn] = useState("20");
   const [busy, setBusy] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [activeConfirm, setActiveConfirm] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -253,7 +254,7 @@ export function ItemDialog({
 
         <DialogFooter className="gap-2 sm:justify-between">
           <div className="flex gap-2">
-            <Button onClick={save} disabled={busy}>
+            <Button onClick={() => setConfirmOpen(true)} disabled={busy}>
               {busy ? "جارٍ الحفظ…" : "حفظ"}
             </Button>
             <Button variant="outline" onClick={() => onOpenChange(false)}>
@@ -261,7 +262,7 @@ export function ItemDialog({
             </Button>
           </div>
           {item && (
-            <Button variant="ghost" className="text-destructive" onClick={toggleActive}>
+            <Button variant="ghost" className="text-destructive" onClick={() => setActiveConfirm(true)}>
               {item.isActive ? "تعطيل الصنف" : "تفعيل الصنف"}
             </Button>
           )}
@@ -270,13 +271,20 @@ export function ItemDialog({
       <ConfirmDialog
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
-        onConfirm={toggleActive}
-        title={item?.isActive ? "تعطيل الصنف" : "تفعيل الصنف"}
-        description={
-          item?.isActive
-            ? "هل أنت متأكد أنك تريد تعطيل هذا الصنف؟"
-            : "هل أنت متأكد أنك تريد تفعيل هذا الصنف؟"
-        }
+        title={item ? "تأكيد تعديل الصنف" : "تأكيد إضافة الصنف"}
+        description={`هل تريد ${item ? "حفظ تعديلات" : "إضافة"} الصنف «${name || "المحدد"}»؟`}
+        confirmLabel="تأكيد وإكمال العملية"
+        busy={busy}
+        onConfirm={() => { void save(); }}
+      />
+      <ConfirmDialog
+        open={activeConfirm}
+        onOpenChange={setActiveConfirm}
+        title={item?.isActive ? "تأكيد تعطيل الصنف" : "تأكيد تفعيل الصنف"}
+        description={`هل تريد ${item?.isActive ? "تعطيل" : "تفعيل"} الصنف «${item?.name ?? "المحدد"}»؟`}
+        confirmLabel={item?.isActive ? "تأكيد التعطيل" : "تأكيد التفعيل"}
+        destructive={!!item?.isActive}
+        onConfirm={() => { void toggleActive(); setActiveConfirm(false); }}
       />
     </Dialog>
   );

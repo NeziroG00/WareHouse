@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table";
 import { api, errMsg, type Item, type Named } from "@/lib/api";
 import { Empty, FilterSelect, PageHeader, QtyField, Th, defaultUnitId } from "@/components/common";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 
 interface Line {
   qty: string;
@@ -21,6 +22,7 @@ export default function InventoryPage() {
   const [search, setSearch] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   useEffect(() => {
     api.warehouses
@@ -78,6 +80,7 @@ export default function InventoryPage() {
           ? `تم تسجيل تسوية لـ ${res.adjusted} صنف` + (res.unchanged ? ` (${res.unchanged} مطابق للرصيد)` : "")
           : "كل الكميات المُدخلة مطابقة للرصيد؛ لم تُسجَّل أي تسوية",
       );
+      setConfirmOpen(false);
       setNote("");
       await load();
     } catch (e) {
@@ -90,7 +93,7 @@ export default function InventoryPage() {
   return (
     <div>
       <PageHeader title="الجرد وتسوية الرصيد">
-        <Button onClick={save} disabled={busy || filled.length === 0}>
+        <Button onClick={() => setConfirmOpen(true)} disabled={busy || filled.length === 0}>
           {busy ? "جارٍ الحفظ…" : `حفظ التسوية (${filled.length})`}
         </Button>
       </PageHeader>
@@ -165,6 +168,16 @@ export default function InventoryPage() {
           </Card>
         </>
       )}
+
+      <ConfirmDialog
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        title="تأكيد حفظ التسوية"
+        description={`هل تريد حفظ التسوية وتعديل أرصدة ${filled.length} صنف بناءً على الكميات الفعلية؟`}
+        onConfirm={save}
+        confirmLabel="نعم، حفظ التسوية"
+        cancelLabel="لا، إلغاء"
+      />
     </div>
   );
 }
