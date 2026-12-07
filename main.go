@@ -5,7 +5,6 @@ import (
 	"log"
 	"os"
 	"path/filepath"
-	"runtime"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 
@@ -97,10 +96,6 @@ func main() {
 		Linux: application.LinuxWindow{
 			Icon: appIcon,
 		},
-	}
-	if runtime.GOOS == "linux" {
-		// نافذة شفافة لرسم حواف مستديرة وظل عبر CSS (تحتاج compositor وهو متوفر في معظم البيئات)
-		opts.BackgroundType = application.BackgroundTypeTransparent
 	}
 	app.Window.NewWithOptions(opts)
 

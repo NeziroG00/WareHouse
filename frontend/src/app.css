@@ -30,10 +30,9 @@ textarea {
   font-variant-numeric: tabular-nums;
 }
 
-/* غلاف النافذة */
+/* غلاف النافذة يغطي الإطار بالكامل بدون حواف أو هوامش شفافة */
 :root {
-  --float-gap: 10px; /* هامش شفاف حول النافذة العائمة (يتيح السحب لتغيير الحجم من الحواف) */
-  --float-radius: 12px;
+  --float-radius: 0px;
   --module-accent: #2563eb;
   --module-accent-soft: #dbeafe;
   --module-accent-border: #93c5fd;
@@ -68,30 +67,27 @@ html[data-module="cash"] {
     var(--app-workspace, #f1f5f9);
 }
 
-/* وضع النافذة العائمة (لينكس): الصفحة شفافة والغلاف مستدير بظل ناعم */
+/* وضع النافذة العائمة ملغى: لا خلفية شفافة ولا هوامش حول أطراف النافذة */
 html[data-float="true"],
 html[data-float="true"] body {
-  background: transparent;
+  background: var(--background);
 }
 
 html[data-float="true"] .window-shell {
-  position: fixed;
-  inset: var(--float-gap);
-  height: auto;
+  position: relative;
+  inset: auto;
+  height: 100vh;
   overflow: hidden;
+  border: 0;
   border-radius: 0;
-  border: 1px solid color-mix(in oklab, var(--border) 85%, transparent);
-  box-shadow:
-    0 8px 30px rgba(15, 23, 42, 0.24),
-    0 1px 4px rgba(15, 23, 42, 0.14);
+  box-shadow: none;
 }
 
-/* نوافذ الحوار ومعاينة الطباعة تتبع شكل الغلاف بدل أن تغطي الهامش الشفاف */
+/* الحوارات تُعرض فوق النافذة كاملةً دون هوامش عائمة */
 @media screen {
   html[data-float="true"] .fixed.inset-0,
   html[data-float="true"] .rs-overlay {
-    inset: var(--float-gap);
-    border-radius: var(--float-radius);
+    inset: 0;
   }
 }
 

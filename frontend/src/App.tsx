@@ -77,7 +77,7 @@ const CASH_NAV: { key: PageKey; label: string; icon: typeof Package }[] = [
 ];
 
 // وضع «النافذة العائمة» على لينكس: خلفية شفافة وغلاف بحواف مستديرة (انظر app.css و main.go)
-const IS_LINUX = /Linux/i.test(navigator.userAgent) && !/Android/i.test(navigator.userAgent);
+// const IS_LINUX = /Linux/i.test(navigator.userAgent) && !/Android/i.test(navigator.userAgent);
 
 type AppModule = "stock" | "cash";
 
@@ -176,11 +176,6 @@ export default function App() {
     window.addEventListener("keydown", onEsc);
     return () => window.removeEventListener("keydown", onEsc);
   }, [fullscreen]);
-
-  // وضع «العائمة» (لينكس فقط): يُلغى عند التكبير وملء الشاشة
-  useEffect(() => {
-    document.documentElement.dataset.float = String(IS_LINUX && !(maximized || fullscreen));
-  }, [maximized, fullscreen]);
 
   const toggleMaximize = async () => {
     await Window.ToggleMaximise();
