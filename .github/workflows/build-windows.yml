@@ -46,7 +46,13 @@ jobs:
       - name: Package executable
         shell: pwsh
         run: |
-          Compress-Archive -Path bin/warehouse-app.exe -DestinationPath bin/warehouse-app-windows-amd64.zip
+          $exe = Join-Path $env:GITHUB_WORKSPACE "bin\warehouse-app.exe"
+          if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
+            throw "Windows executable not found: $exe"
+          }
+          $zip = Join-Path $env:GITHUB_WORKSPACE "bin\warehouse-app-windows-amd64.zip"
+          if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip -Force }
+          Compress-Archive -LiteralPath $exe -DestinationPath $zip
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
