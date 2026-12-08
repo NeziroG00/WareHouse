@@ -144,7 +144,7 @@ func (s *CashExportService) Expenses(f ReportFilter) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	c.row("التاريخ والوقت", "الجلسة", "الغرض", "المبلغ", "الملاحظة", "الحالة", "المبلغ قبل التصحيح")
+	c.row("التاريخ والوقت", "الجلسة", "الغرض", "المبلغ", "اسم الزبون", "رقم الهاتف", "المبلغ الباقي", "الملاحظة", "الحالة", "المبلغ قبل التصحيح")
 	for _, sess := range sessions {
 		for _, e := range sess.Expenses {
 			status, original := "", ""
@@ -156,7 +156,8 @@ func (s *CashExportService) Expenses(f ReportFilter) (string, error) {
 				}
 			}
 			c.row(localDateTime(e.CreatedAt), safe(sessionName(sess.ID, sess.Label)), safe(e.Purpose),
-				money.Format(e.AmountMinor, digits), safe(e.Note), status, original)
+				money.Format(e.AmountMinor, digits), safe(e.CustomerName), safe(e.CustomerPhone),
+				money.Format(e.RemainingMinor, digits), safe(e.Note), status, original)
 		}
 	}
 	if err := c.close(); err != nil {

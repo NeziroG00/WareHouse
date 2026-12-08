@@ -43,6 +43,12 @@ function changes(c: Correction): Change[] {
     if (b.shortageReason !== a.shortageReason)
       out.push({ label: "سبب الفرق", before: text(b.shortageReason), after: text(a.shortageReason) });
     if (b.note !== a.note) out.push({ label: "الملاحظة", before: text(b.note), after: text(a.note) });
+    if (b.customerName !== a.customerName)
+      out.push({ label: "اسم الزبون", before: text(b.customerName), after: text(a.customerName) });
+    if (b.customerPhone !== a.customerPhone)
+      out.push({ label: "رقم الهاتف", before: text(b.customerPhone), after: text(a.customerPhone) });
+    if (b.remainingMinor !== a.remainingMinor)
+      out.push({ label: "المبلغ الباقي", before: b.remainingMinor > 0 ? <Money minor={b.remainingMinor} /> : "—", after: a.remainingMinor > 0 ? <Money minor={a.remainingMinor} /> : "—" });
   }
   return out;
 }

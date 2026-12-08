@@ -20,6 +20,9 @@ export interface Snapshot {
   amountMinor: number;
   purpose: string;
   note: string;
+  customerName: string;
+  customerPhone: string;
+  remainingMinor: number;
   paperMinor: number;
   countedMinor: number;
   diffMinor: number;
@@ -45,6 +48,9 @@ export interface Expense {
   amountMinor: number;
   purpose: string;
   note: string;
+  customerName: string;
+  customerPhone: string;
+  remainingMinor: number;
   createdAt: string;
   corrected: boolean;
   voided: boolean;
@@ -148,6 +154,9 @@ export interface ExpenseInput {
   amount: string;
   purpose: string;
   note: string;
+  customerName: string;
+  customerPhone: string;
+  remaining: string;
 }
 export interface CorrectExpenseInput extends ExpenseInput {
   id: number;

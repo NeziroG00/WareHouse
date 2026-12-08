@@ -27,8 +27,11 @@ var schemaV3 string
 //go:embed migration_v4_display.sql
 var schemaV4 string
 
+//go:embed migration_v5_cash_customer_balance.sql
+var schemaV5 string
+
 // migrations[i] ترفع القاعدة إلى الإصدار i+1.
-var migrations = []string{schemaV1, schemaV2, schemaV3, schemaV4}
+var migrations = []string{schemaV1, schemaV2, schemaV3, schemaV4, schemaV5}
 
 // LatestVersion أحدث إصدار للمخطط يعرفه هذا البرنامج.
 var LatestVersion = len(migrations)

@@ -3,6 +3,7 @@ package cash
 import (
 	"database/sql"
 	"errors"
+	"strings"
 
 	"warehouse-app/internal/db"
 )
@@ -12,9 +13,12 @@ type CashExpenseService struct{ base }
 func NewCashExpenseService(m *db.Manager) *CashExpenseService { return &CashExpenseService{base{m}} }
 
 type ExpenseInput struct {
-	Amount  string `json:"amount"`
-	Purpose string `json:"purpose"`
-	Note    string `json:"note"`
+	Amount        string `json:"amount"`
+	Purpose       string `json:"purpose"`
+	Note          string `json:"note"`
+	CustomerName  string `json:"customerName"`
+	CustomerPhone string `json:"customerPhone"`
+	Remaining     string `json:"remaining"`
 }
 
 // Add يسجّل مبلغاً خرج من الدرج في الجلسة المفتوحة (وتُنشأ جلسة جديدة إن لم توجد).
@@ -27,6 +31,14 @@ func (s *CashExpenseService) Add(in ExpenseInput) (*ExpenseDTO, error) {
 	if err != nil {
 		return nil, err
 	}
+	customerName, err := cleanText(in.CustomerName, "اسم الزبون", 100, false)
+	if err != nil {
+		return nil, err
+	}
+	customerPhone, err := cleanText(in.CustomerPhone, "رقم الزبون", 50, false)
+	if err != nil {
+		return nil, err
+	}
 
 	tx, err := s.m.DB().Begin()
 	if err != nil {
@@ -34,17 +46,25 @@ func (s *CashExpenseService) Add(in ExpenseInput) (*ExpenseDTO, error) {
 	}
 	defer tx.Rollback()
 
-	amount, err := parseAmount(in.Amount, readDigits(tx), false, "المبلغ")
+	digits := readDigits(tx)
+	amount, err := parseAmount(in.Amount, digits, false, "المبلغ")
 	if err != nil {
 		return nil, err
+	}
+	remaining := int64(0)
+	if strings.TrimSpace(in.Remaining) != "" {
+		remaining, err = parseAmount(in.Remaining, digits, true, "المبلغ الباقي")
+		if err != nil {
+			return nil, err
+		}
 	}
 	sid, err := openSessionID(tx)
 	if err != nil {
 		return nil, friendly(err)
 	}
 	now := nowISO()
-	res, err := tx.Exec(`INSERT INTO cash_expenses(session_id, amount_minor, purpose, note, created_at) VALUES (?, ?, ?, ?, ?)`,
-		sid, amount, purpose, note, now)
+	res, err := tx.Exec(`INSERT INTO cash_expenses(session_id, amount_minor, purpose, note, customer_name, customer_phone, remaining_minor, created_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, sid, amount, purpose, note, customerName, customerPhone, remaining, now)
 	if err != nil {
 		return nil, friendly(err)
 	}
@@ -56,17 +76,21 @@ func (s *CashExpenseService) Add(in ExpenseInput) (*ExpenseDTO, error) {
 		return nil, err
 	}
 	return &ExpenseDTO{
-		ID: id, SessionID: sid, AmountMinor: amount, Purpose: purpose, Note: note, CreatedAt: now,
+		ID: id, SessionID: sid, AmountMinor: amount, Purpose: purpose, Note: note,
+		CustomerName: customerName, CustomerPhone: customerPhone, RemainingMinor: remaining, CreatedAt: now,
 		OriginalAmountMinor: amount, History: []CorrectionDTO{},
 	}, nil
 }
 
 type CorrectExpenseInput struct {
-	ID      int64  `json:"id"`
-	Amount  string `json:"amount"` // 0 يعني إلغاء المصروف (يبقى ظاهراً كـ «ملغاة»)
-	Purpose string `json:"purpose"`
-	Note    string `json:"note"`
-	Reason  string `json:"reason"` // سبب التصحيح (مطلوب)
+	ID            int64  `json:"id"`
+	Amount        string `json:"amount"` // 0 يعني إلغاء المصروف (يبقى ظاهراً كـ «ملغاة»)
+	Purpose       string `json:"purpose"`
+	Note          string `json:"note"`
+	CustomerName  string `json:"customerName"`
+	CustomerPhone string `json:"customerPhone"`
+	Remaining     string `json:"remaining"`
+	Reason        string `json:"reason"` // سبب التصحيح (مطلوب)
 }
 
 // Correct يصحّح مصروفاً مسجلاً: لا حذف، وتبقى القيم القديمة وسبب التصحيح محفوظة وظاهرة.
@@ -76,6 +100,14 @@ func (s *CashExpenseService) Correct(in CorrectExpenseInput) (*ExpenseDTO, error
 		return nil, err
 	}
 	note, err := cleanText(in.Note, "الملاحظة", 300, false)
+	if err != nil {
+		return nil, err
+	}
+	customerName, err := cleanText(in.CustomerName, "اسم الزبون", 100, false)
+	if err != nil {
+		return nil, err
+	}
+	customerPhone, err := cleanText(in.CustomerPhone, "رقم الزبون", 50, false)
 	if err != nil {
 		return nil, err
 	}
@@ -94,26 +126,37 @@ func (s *CashExpenseService) Correct(in CorrectExpenseInput) (*ExpenseDTO, error
 	if err != nil {
 		return nil, err
 	}
+	remaining := int64(0)
+	if strings.TrimSpace(in.Remaining) != "" {
+		remaining, err = parseAmount(in.Remaining, readDigits(tx), true, "المبلغ الباقي")
+		if err != nil {
+			return nil, err
+		}
+	}
 	var (
-		sid, oldAmount     int64
-		oldPurpose, oldNote string
+		sid, oldAmount, oldRemaining                           int64
+		oldPurpose, oldNote, oldCustomerName, oldCustomerPhone string
 	)
-	err = tx.QueryRow(`SELECT session_id, amount_minor, purpose, note FROM cash_expenses WHERE id = ?`, in.ID).
-		Scan(&sid, &oldAmount, &oldPurpose, &oldNote)
+	err = tx.QueryRow(`SELECT session_id, amount_minor, purpose, note, customer_name, customer_phone, remaining_minor
+		FROM cash_expenses WHERE id = ?`, in.ID).
+		Scan(&sid, &oldAmount, &oldPurpose, &oldNote, &oldCustomerName, &oldCustomerPhone, &oldRemaining)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, errors.New("المصروف غير موجود")
 	}
 	if err != nil {
 		return nil, err
 	}
-	if amount == oldAmount && purpose == oldPurpose && note == oldNote {
+	if amount == oldAmount && purpose == oldPurpose && note == oldNote &&
+		customerName == oldCustomerName && customerPhone == oldCustomerPhone && remaining == oldRemaining {
 		return nil, errors.New("لم يتغيّر أي شيء في المصروف")
 	}
 
-	before := Snapshot{AmountMinor: oldAmount, Purpose: oldPurpose, Note: oldNote}
-	after := Snapshot{AmountMinor: amount, Purpose: purpose, Note: note}
-	if _, err := tx.Exec(`UPDATE cash_expenses SET amount_minor = ?, purpose = ?, note = ? WHERE id = ?`,
-		amount, purpose, note, in.ID); err != nil {
+	before := Snapshot{AmountMinor: oldAmount, Purpose: oldPurpose, Note: oldNote,
+		CustomerName: oldCustomerName, CustomerPhone: oldCustomerPhone, RemainingMinor: oldRemaining}
+	after := Snapshot{AmountMinor: amount, Purpose: purpose, Note: note,
+		CustomerName: customerName, CustomerPhone: customerPhone, RemainingMinor: remaining}
+	if _, err := tx.Exec(`UPDATE cash_expenses SET amount_minor = ?, purpose = ?, note = ?, customer_name = ?, customer_phone = ?, remaining_minor = ? WHERE id = ?`,
+		amount, purpose, note, customerName, customerPhone, remaining, in.ID); err != nil {
 		return nil, friendly(err)
 	}
 	if err := insertCorrection(tx, "expense", in.ID, sid, before, after, why); err != nil {

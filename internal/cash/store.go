@@ -42,7 +42,7 @@ func loadSessions(q Q, where string, order string, args ...any) ([]SessionDTO, e
 	in := placeholders(len(ids))
 
 	// المصروفات
-	rows, err = q.Query(`SELECT id, session_id, amount_minor, purpose, note, created_at FROM cash_expenses
+	rows, err = q.Query(`SELECT id, session_id, amount_minor, purpose, note, customer_name, customer_phone, remaining_minor, created_at FROM cash_expenses
 		WHERE session_id IN (`+in+`) ORDER BY created_at, id`, ids...)
 	if err != nil {
 		return nil, err
@@ -50,7 +50,8 @@ func loadSessions(q Q, where string, order string, args ...any) ([]SessionDTO, e
 	expIdx := map[int64][2]int{} // id → [فهرس الجلسة، فهرس المصروف]
 	for rows.Next() {
 		e := ExpenseDTO{History: []CorrectionDTO{}}
-		if err := rows.Scan(&e.ID, &e.SessionID, &e.AmountMinor, &e.Purpose, &e.Note, &e.CreatedAt); err != nil {
+		if err := rows.Scan(&e.ID, &e.SessionID, &e.AmountMinor, &e.Purpose, &e.Note,
+			&e.CustomerName, &e.CustomerPhone, &e.RemainingMinor, &e.CreatedAt); err != nil {
 			rows.Close()
 			return nil, err
 		}

@@ -67,6 +67,8 @@ export function SessionCard({ session: s, onChanged }: { session: Session; onCha
               <Th className="w-20">الوقت</Th>
               <Th>الغرض</Th>
               <Th className="w-44">المبلغ</Th>
+              <Th>الزبون</Th>
+              <Th className="w-36">الباقي</Th>
               <Th>ملاحظات</Th>
               <Th className="w-28">الحالة</Th>
               <Th className="w-24" />
@@ -91,6 +93,15 @@ export function SessionCard({ session: s, onChanged }: { session: Session; onCha
                     </div>
                   )}
                 </TableCell>
+                <TableCell>
+                  {e.customerName ? (
+                    <div>
+                      <div className="font-medium">{e.customerName}</div>
+                      {e.customerPhone && <div dir="ltr" className="text-xs text-muted-foreground text-end">{e.customerPhone}</div>}
+                    </div>
+                  ) : "—"}
+                </TableCell>
+                <TableCell>{e.remainingMinor > 0 ? <Money minor={e.remainingMinor} /> : "—"}</TableCell>
                 <TableCell className="text-muted-foreground">{e.note || "—"}</TableCell>
                 <TableCell>
                   {e.corrected && (

@@ -14,7 +14,8 @@
     "allowImportingTsExtensions": false,
     "resolveJsonModule": true,
     "baseUrl": ".",
-    "paths": { "@/*": ["./src/*"] }
+    "paths": { "@/*": ["./src/*"] },
+    "allowJs": true
   },
   "include": ["src", "bindings", "vite.config.ts"]
 }

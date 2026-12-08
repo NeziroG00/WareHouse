@@ -101,6 +101,9 @@ export interface CorrectExpenseInput {
     "amount": string;
     "purpose": string;
     "note": string;
+    "customerName": string;
+    "customerPhone": string;
+    "remaining": string;
 
     /**
      * سبب التصحيح (مطلوب)
@@ -196,12 +199,18 @@ export interface ExpenseDTO {
     "voided": boolean;
     "originalAmountMinor": number;
     "history": CorrectionDTO[] | null;
+    "customerName": string;
+    "customerPhone": string;
+    "remainingMinor": number;
 }
 
 export interface ExpenseInput {
     "amount": string;
     "purpose": string;
     "note": string;
+    "customerName": string;
+    "customerPhone": string;
+    "remaining": string;
 }
 
 export interface PreviewDTO {
@@ -305,4 +314,19 @@ export interface Snapshot {
      * إغلاق: سبب العجز
      */
     "shortageReason": string;
+
+    /**
+     * مصروف: اسم الزبون
+     */
+    "customerName": string;
+
+    /**
+     * مصروف: رقم الزبون
+     */
+    "customerPhone": string;
+
+    /**
+     * مصروف: المبلغ الباقي
+     */
+    "remainingMinor": number;
 }

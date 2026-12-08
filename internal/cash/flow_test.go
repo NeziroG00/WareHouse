@@ -28,7 +28,7 @@ func TestFullFlow(t *testing.T) {
 	}
 
 	// تسجيل مصروفين: يُنشئ الأول الجلسة تلقائياً
-	e1, err := exp.Add(ExpenseInput{Amount: "30", Purpose: "ماء", Note: "كراتين"})
+	e1, err := exp.Add(ExpenseInput{Amount: "30", Purpose: "ماء", Note: "كراتين", CustomerName: "محمد", CustomerPhone: "0910000000", Remaining: "10"})
 	if err != nil {
 		t.Fatal(err)
 	}

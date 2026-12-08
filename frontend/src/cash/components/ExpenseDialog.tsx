@@ -30,6 +30,9 @@ export function ExpenseDialog({
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [confirmAgain, setConfirmAgain] = useState(false);
   const [purposes, setPurposes] = useState<string[]>([]);
+  const [customerName, setCustomerName] = useState("");
+  const [customerPhone, setCustomerPhone] = useState("");
+  const [remaining, setRemaining] = useState("");
   const amountRef = useRef<HTMLInputElement>(null);
   const correcting = !!expense;
 
@@ -39,6 +42,9 @@ export function ExpenseDialog({
     setPurpose(expense?.purpose ?? "");
     setNote(expense?.note ?? "");
     setReason("");
+    setCustomerName(expense?.customerName ?? "");
+    setCustomerPhone(expense?.customerPhone ?? "");
+    setRemaining(expense ? toInput(expense.remainingMinor, settings.minorDigits) : "");
     api.expenses
       .purposes()
       .then(setPurposes)
@@ -49,16 +55,19 @@ export function ExpenseDialog({
     setBusy(true);
     try {
       if (expense) {
-        await api.expenses.correct({ id: expense.id, amount, purpose, note, reason });
+        await api.expenses.correct({ id: expense.id, amount, purpose, note, customerName, customerPhone, remaining, reason });
         toast.success("تم تصحيح المصروف وحُفظ المبلغ السابق");
         onOpenChange(false);
       } else {
-        await api.expenses.add({ amount, purpose, note });
+        await api.expenses.add({ amount, purpose, note, customerName, customerPhone, remaining });
         toast.success("تم تسجيل المصروف");
         if (again) {
           setAmount("");
           setPurpose("");
           setNote("");
+          setCustomerName("");
+          setCustomerPhone("");
+          setRemaining("");
           amountRef.current?.focus();
         } else {
           onOpenChange(false);
@@ -146,6 +155,20 @@ export function ExpenseDialog({
               <Input id="exp-reason" value={reason} onChange={(e) => setReason(e.target.value)} />
             </div>
           )}
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="exp-customer">اسم الزبون (اختياري)</Label>
+              <Input id="exp-customer" value={customerName} onChange={(e) => setCustomerName(e.target.value)} placeholder="اسم الزبون" />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="exp-phone">رقم الهاتف (اختياري)</Label>
+              <Input id="exp-phone" dir="ltr" inputMode="tel" value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} placeholder="09..." />
+            </div>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="exp-remaining">المبلغ الباقي (اختياري)</Label>
+            <Input id="exp-remaining" dir="ltr" inputMode="decimal" className="tabular text-start" value={remaining} onChange={(e) => setRemaining(e.target.value)} placeholder="0" />
+          </div>
           <DialogFooter className="gap-2 sm:justify-start">
             <Button type="submit" disabled={busy}>
               {correcting ? "حفظ التصحيح" : "حفظ"}

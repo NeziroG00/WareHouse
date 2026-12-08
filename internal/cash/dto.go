@@ -10,6 +10,9 @@ type Snapshot struct {
 	CountedMinor   int64  `json:"countedMinor"`   // إغلاق: المبلغ الفعلي
 	DiffMinor      int64  `json:"diffMinor"`      // إغلاق: الفرق
 	ShortageReason string `json:"shortageReason"` // إغلاق: سبب العجز
+	CustomerName   string `json:"customerName"`   // مصروف: اسم الزبون
+	CustomerPhone  string `json:"customerPhone"`  // مصروف: رقم الزبون
+	RemainingMinor int64  `json:"remainingMinor"` // مصروف: المبلغ الباقي
 }
 
 type CorrectionDTO struct {
@@ -36,6 +39,9 @@ type ExpenseDTO struct {
 	Voided              bool            `json:"voided"` // صُحّح إلى صفر = ملغاة
 	OriginalAmountMinor int64           `json:"originalAmountMinor"`
 	History             []CorrectionDTO `json:"history"`
+	CustomerName        string          `json:"customerName"`
+	CustomerPhone       string          `json:"customerPhone"`
+	RemainingMinor      int64           `json:"remainingMinor"`
 }
 
 type ClosingDTO struct {
