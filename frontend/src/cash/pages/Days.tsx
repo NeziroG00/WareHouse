@@ -8,7 +8,7 @@ import { api, errMsg, type DaySummary, type Session } from "@/cash/api";
 import { dayRange, formatDay, localMonth, monthRange, weekdayName } from "@/cash/dates";
 import { daySheet } from "@/cash/sheets";
 import { useCashSettings } from "@/cash/settings";
-import { Empty, PageHeader, PrintButton } from "@/components/common";
+import { Empty, PageHeader, PageSkeleton, PrintButton } from "@/components/common";
 import { DiffBadge, Money, useMoneyText } from "@/cash/ui";
 import { ExportButton } from "@/components/ExportButton";
 import { SessionCard } from "@/cash/components/SessionCard";
@@ -20,6 +20,7 @@ export default function DaysPage() {
   const [days, setDays] = useState<DaySummary[]>([]);
   const [open, setOpen] = useState<string | null>(null);
   const [sessions, setSessions] = useState<Session[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const range = useMemo(() => monthRange(month), [month]);
 
   const loadDays = useCallback(async () => {
@@ -28,6 +29,8 @@ export default function DaysPage() {
       setDays(await api.sessions.days(range));
     } catch (e) {
       toast.error(errMsg(e));
+    } finally {
+      setLoaded(true);
     }
   }, [range]);
 
@@ -64,7 +67,9 @@ export default function DaysPage() {
         {range && <ExportButton label="تصدير مصروفات الشهر" run={() => api.exports.expenses(range)} />}
       </PageHeader>
 
-      {days.length === 0 ? (
+      {!loaded ? (
+        <PageSkeleton variant="table" />
+      ) : days.length === 0 ? (
         <Card>
           <Empty>لا توجد جلسات في هذا الشهر</Empty>
         </Card>

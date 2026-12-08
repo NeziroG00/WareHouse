@@ -4,7 +4,7 @@ import { Lock, Plus, CircleDollarSign } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { api, errMsg, type Session } from "@/cash/api";
-import { DateText, PageHeader } from "@/components/common";
+import { DateText, PageHeader, PageSkeleton } from "@/components/common";
 import { DiffBadge, Money, StatCard } from "@/cash/ui";
 import { SessionCard, sessionTitle } from "@/cash/components/SessionCard";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
@@ -59,7 +59,9 @@ export default function CurrentPage({ onAdd, onClose, onBalances, version }: { o
         </Button>
       </PageHeader>
 
-      {!loaded ? null : session ? (
+      {!loaded ? (
+        <PageSkeleton variant="cards-table" />
+      ) : session ? (
         <div className="space-y-4">
           <div className="grid grid-cols-3 gap-3">
             <StatCard label="مجموع مصروفات الجلسة">

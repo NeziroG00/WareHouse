@@ -12,6 +12,8 @@ import { PrintPreview } from "@/components/report/PrintPreview";
 import type { SheetData } from "@/components/report/ReportSheet";
 import { formatDateTime } from "@/lib/dates";
 import { useSettings } from "@/lib/settings";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Card } from "@/components/ui/card";
 
 /* ---------- رأس الصفحة ---------- */
 export function PageHeader({ title, children }: { title: string; children?: ReactNode }) {
@@ -278,6 +280,27 @@ export function ItemPicker({
             ))
           )}
         </div>
+      )}
+    </div>
+  );
+}
+
+/* ---------- هيكل التحميل ---------- */
+export function PageSkeleton({ variant }: { variant: "cards-table" | "table" | "cards" }) {
+  return (
+    <div role="status" aria-busy="true" aria-label="جارٍ التحميل">
+      <span className="sr-only">جارٍ التحميل…</span>
+      {(variant === "cards" || variant === "cards-table") && (
+        <div className="mb-5 grid grid-cols-3 gap-4">
+          <Skeleton className="h-20" />
+          <Skeleton className="h-20" />
+          <Skeleton className="h-20" />
+        </div>
+      )}
+      {(variant === "cards-table" || variant === "table") && (
+        <Card className="space-y-3 p-6">
+          {Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="h-8" />)}
+        </Card>
       )}
     </div>
   );

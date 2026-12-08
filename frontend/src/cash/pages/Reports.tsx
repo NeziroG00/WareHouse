@@ -7,7 +7,7 @@ import { api, errMsg, type ReportData } from "@/cash/api";
 import { dayRange, formatDay, localMonth, monthRange, weekdayName } from "@/cash/dates";
 import { reportSheet } from "@/cash/sheets";
 import { useCashSettings } from "@/cash/settings";
-import { DateText, Empty, FilterSelect, PageHeader, PrintButton, Th } from "@/components/common";
+import { DateText, Empty, FilterSelect, PageHeader, PageSkeleton, PrintButton, Th } from "@/components/common";
 import { DiffBadge, Money, StatCard, useMoneyText } from "@/cash/ui";
 import { ExportButton } from "@/components/ExportButton";
 
@@ -19,6 +19,7 @@ export default function ReportsPage() {
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [data, setData] = useState<ReportData | null>(null);
+  const [loaded, setLoaded] = useState(false);
 
   const range = useMemo(() => {
     if (mode === "month") return monthRange(month);
@@ -30,7 +31,8 @@ export default function ReportsPage() {
     api.reports
       .get(range)
       .then(setData)
-      .catch((e) => toast.error(errMsg(e)));
+      .catch((e) => toast.error(errMsg(e)))
+      .finally(() => setLoaded(true));
   }, [range]);
 
   const subtitle =
@@ -71,7 +73,9 @@ export default function ReportsPage() {
         )}
       </div>
 
-      {data && (
+      {!loaded ? (
+        <PageSkeleton variant="cards-table" />
+      ) : data && (
         <div className="space-y-5">
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
             <StatCard label="عدد الجلسات">

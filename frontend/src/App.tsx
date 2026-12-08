@@ -324,6 +324,7 @@ export default function App() {
                 </aside>
 
                 <main className="flex-1 overflow-auto p-6">
+                  <div key={page} className="page-enter">
                   {page === "dashboard" && <DashboardPage key={nonce} />}
                   {page === "items" && <ItemsPage key={nonce} onMove={openMove} />}
                   {page === "movements" && <MovementsPage key={nonce} adminActive={adminActive} />}
@@ -344,6 +345,7 @@ export default function App() {
                   {page === "cashReports" && <CashReportsPage key={cashVersion} />}
                   {page === "cashCorrections" && <CashCorrectionsPage key={cashVersion} />}
                   {page === "cashBalances" && <CashBalancesPage key={cashVersion} />}
+                  </div>
                 </main>
               </div>
             </div>

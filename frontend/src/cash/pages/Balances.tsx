@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Empty, PageHeader, Th } from "@/components/common";
+import { Empty, PageHeader, PageSkeleton, Th } from "@/components/common";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { api, errMsg } from "@/cash/api";
 import type { CustomerBalance } from "@/cash/api";
@@ -15,6 +15,7 @@ import { Money, TimeText } from "@/cash/ui";
 
 export default function BalancesPage() {
   const [rows, setRows] = useState<CustomerBalance[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [open, setOpen] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -30,6 +31,8 @@ export default function BalancesPage() {
       setRows(await api.customerBalances.list());
     } catch (e) {
       toast.error(errMsg(e));
+    } finally {
+      setLoaded(true);
     }
   }, []);
 
@@ -68,7 +71,9 @@ export default function BalancesPage() {
       </PageHeader>
 
       <Card className="p-2">
-        {rows.length === 0 ? (
+        {!loaded ? (
+          <PageSkeleton variant="table" />
+        ) : rows.length === 0 ? (
           <Empty>لا توجد أرصدة باقي مسجلة.</Empty>
         ) : (
           <Table>

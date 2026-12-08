@@ -8,7 +8,7 @@ import { api, errMsg, type Correction } from "@/cash/api";
 import { localMonth, monthRange } from "@/cash/dates";
 import { correctionsSheet } from "@/cash/sheets";
 import { useCashSettings } from "@/cash/settings";
-import { DateText, Empty, FilterSelect, PageHeader, PrintButton } from "@/components/common";
+import { DateText, Empty, FilterSelect, PageHeader, PageSkeleton, PrintButton } from "@/components/common";
 import { useMoneyText } from "@/cash/ui";
 import { CorrectionChanges } from "@/cash/components/CorrectionView";
 import { ExportButton } from "@/components/ExportButton";
@@ -26,6 +26,7 @@ export default function CorrectionsPage() {
   const [offset, setOffset] = useState(0);
   const [rows, setRows] = useState<Correction[]>([]);
   const [total, setTotal] = useState(0);
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => setOffset(0), [entity, period, month]);
 
@@ -41,6 +42,8 @@ export default function CorrectionsPage() {
       setTotal(p.total);
     } catch (e) {
       toast.error(errMsg(e));
+    } finally {
+      setLoaded(true);
     }
   }, [range, entity, offset]);
 
@@ -88,7 +91,9 @@ export default function CorrectionsPage() {
         )}
       </div>
 
-      {rows.length === 0 ? (
+      {!loaded ? (
+        <PageSkeleton variant="table" />
+      ) : rows.length === 0 ? (
         <Card>
           <Empty>لا توجد تصحيحات</Empty>
         </Card>
@@ -117,20 +122,22 @@ export default function CorrectionsPage() {
         </div>
       )}
 
-      <div className="mt-3 flex items-center justify-between text-sm text-muted-foreground">
-        <span className="tabular">إجمالي التصحيحات: {total}</span>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - PAGE))}>
-            السابق
-          </Button>
-          <span className="tabular">
-            {page} / {pages}
-          </span>
-          <Button variant="outline" size="sm" disabled={page >= pages} onClick={() => setOffset(offset + PAGE)}>
-            التالي
-          </Button>
+      {loaded && (
+        <div className="mt-3 flex items-center justify-between text-sm text-muted-foreground">
+          <span className="tabular">إجمالي التصحيحات: {total}</span>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - PAGE))}>
+              السابق
+            </Button>
+            <span className="tabular">
+              {page} / {pages}
+            </span>
+            <Button variant="outline" size="sm" disabled={page >= pages} onClick={() => setOffset(offset + PAGE)}>
+              التالي
+            </Button>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

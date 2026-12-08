@@ -15,7 +15,7 @@ function target(m: Movement): string {
 export function MovementTable({ rows, compact, adminActive = false, onChanged }: { rows: Movement[]; compact?: boolean; adminActive?: boolean; onChanged?: () => void }) {
   if (rows.length === 0) return <Empty>لا توجد حركات</Empty>;
   return (
-    <Table>
+    <Table stickyHeader={!compact}>
       <TableHeader>
         <TableRow>
           <Th>التاريخ والوقت</Th>
