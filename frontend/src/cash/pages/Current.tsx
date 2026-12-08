@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Lock, Plus } from "lucide-react";
+import { Lock, Plus, CircleDollarSign } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { api, errMsg, type Session } from "@/cash/api";
@@ -9,7 +9,7 @@ import { DiffBadge, Money, StatCard } from "@/cash/ui";
 import { SessionCard, sessionTitle } from "@/cash/components/SessionCard";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 
-export default function CurrentPage({ onAdd, onClose, version }: { onAdd: () => void; onClose: () => void; version: number }) {
+export default function CurrentPage({ onAdd, onClose, onBalances, version }: { onAdd: () => void; onClose: () => void; onBalances: () => void; version: number }) {
   const [session, setSession] = useState<Session | null>(null);
   const [last, setLast] = useState<Session | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -52,6 +52,10 @@ export default function CurrentPage({ onAdd, onClose, version }: { onAdd: () => 
         <Button variant="outline" onClick={onClose} title="Ctrl+E">
           <Lock className="size-4" />
           إغلاق الجلسة
+        </Button>
+        <Button className="bg-emerald-700 text-white hover:bg-emerald-800" onClick={onBalances}>
+          <CircleDollarSign className="size-4" />
+          أرصدة الباقي
         </Button>
       </PageHeader>
 

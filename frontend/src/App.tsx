@@ -6,6 +6,7 @@ import {
   ArrowLeftRight,
   BarChart3,
   CalendarDays,
+  CircleDollarSign,
   ClipboardCheck,
   FileText,
   History,
@@ -42,6 +43,7 @@ import CashCorrectionsPage from "@/cash/pages/Corrections";
 import CashCurrentPage from "@/cash/pages/Current";
 import CashDaysPage from "@/cash/pages/Days";
 import CashReportsPage from "@/cash/pages/Reports";
+import CashBalancesPage from "@/cash/pages/Balances";
 
 type PageKey =
   | "dashboard"
@@ -55,7 +57,8 @@ type PageKey =
   | "cashCurrent"
   | "cashDays"
   | "cashReports"
-  | "cashCorrections";
+  | "cashCorrections"
+  | "cashBalances";
 
 const NAV: { key: PageKey; label: string; icon: typeof Package }[] = [
   { key: "dashboard", label: "لوحة التحكم", icon: LayoutDashboard },
@@ -74,6 +77,7 @@ const CASH_NAV: { key: PageKey; label: string; icon: typeof Package }[] = [
   { key: "cashDays", label: "سجل الأيام", icon: CalendarDays },
   { key: "cashReports", label: "تقارير الصندوق", icon: BarChart3 },
   { key: "cashCorrections", label: "سجل التصحيحات", icon: History },
+  { key: "cashBalances", label: "أرصدة الباقي", icon: CircleDollarSign },
 ];
 
 // وضع «النافذة العائمة» على لينكس: خلفية شفافة وغلاف بحواف مستديرة (انظر app.css و main.go)
@@ -333,11 +337,13 @@ export default function App() {
                       version={cashVersion}
                       onAdd={() => setCashExpenseOpen(true)}
                       onClose={() => setCashCloseOpen(true)}
+                      onBalances={() => setPage("cashBalances")}
                     />
                   )}
                   {page === "cashDays" && <CashDaysPage key={cashVersion} />}
                   {page === "cashReports" && <CashReportsPage key={cashVersion} />}
                   {page === "cashCorrections" && <CashCorrectionsPage key={cashVersion} />}
+                  {page === "cashBalances" && <CashBalancesPage key={cashVersion} />}
                 </main>
               </div>
             </div>

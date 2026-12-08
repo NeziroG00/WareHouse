@@ -34,7 +34,7 @@ func TestV3AddsCashTablesKeepingWarehouseData(t *testing.T) {
 	}
 	defer m2.Close()
 	var n int
-	if err := m2.DB().QueryRow(`SELECT count(*) FROM sqlite_master WHERE type='table' AND name LIKE 'cash_%'`).Scan(&n); err != nil || n != 4 {
+	if err := m2.DB().QueryRow(`SELECT count(*) FROM sqlite_master WHERE type='table' AND name LIKE 'cash_%'`).Scan(&n); err != nil || n != 6 {
 		t.Fatalf("جداول الصندوق: %d %v", n, err)
 	}
 	if err := m2.DB().QueryRow(`SELECT count(*) FROM warehouses`).Scan(&n); err != nil || n != 1 {

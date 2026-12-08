@@ -75,6 +75,7 @@ func main() {
 			application.NewService(cash.NewCashReportService(m)),
 			application.NewService(cash.NewCashExportService(m)),
 			application.NewService(cash.NewCashSettingsService(m)),
+			application.NewService(cash.NewCashCustomerBalanceService(m)),
 		},
 		Assets: application.AssetOptions{
 			Handler: application.AssetFileServerFS(assets),

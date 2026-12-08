@@ -7,6 +7,7 @@ import {
   CashReportService,
   CashSessionService,
   CashSettingsService,
+  CashCustomerBalanceService,
 } from "../../bindings/warehouse-app/internal/cash";
 
 // أدوات مشتركة مع بقية البرنامج
@@ -154,9 +155,9 @@ export interface ExpenseInput {
   amount: string;
   purpose: string;
   note: string;
-  customerName: string;
-  customerPhone: string;
-  remaining: string;
+  customerName?: string;
+  customerPhone?: string;
+  remaining?: string;
 }
 export interface CorrectExpenseInput extends ExpenseInput {
   id: number;
@@ -175,6 +176,34 @@ export interface CorrectClosingInput {
   counted: string;
   shortageReason: string;
   note: string;
+  reason: string;
+}
+
+export interface CustomerBalanceEntry {
+  id: number;
+  balanceId: number;
+  expenseId: number;
+  deltaMinor: number;
+  remainingAfterMinor: number;
+  reason: string;
+  createdAt: string;
+}
+
+export interface CustomerBalance {
+  id: number;
+  customerName: string;
+  customerPhone: string;
+  remainingMinor: number;
+  updatedAt: string;
+  entries: CustomerBalanceEntry[];
+}
+
+export interface BalanceAdjustInput {
+  id: number;
+  customerName: string;
+  customerPhone: string;
+  amount: string;
+  kind: "increase" | "decrease" | "set";
   reason: string;
 }
 
@@ -218,5 +247,9 @@ export const api = {
   settings: {
     get: () => call<CashSettings>(CashSettingsService.Get()),
     save: (v: CashSettings) => call<void>(CashSettingsService.Save(v as never)),
+  },
+  customerBalances: {
+    list: () => list<CustomerBalance>(CashCustomerBalanceService.List()),
+    adjust: (v: BalanceAdjustInput) => call<CustomerBalance>(CashCustomerBalanceService.Adjust(v as never)),
   },
 };
