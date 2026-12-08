@@ -12,6 +12,7 @@ import { AlertBadge, Empty, PageHeader, PrintButton, Th } from "@/components/com
 import { stockSheet } from "@/lib/sheets";
 import { ItemDialog } from "@/components/ItemDialog";
 import { ExportButton } from "@/components/ExportButton";
+import { Panel, PanelHeader, PanelStat } from "@/components/ui/panel";
 
 export default function ItemsPage({ onMove }: { onMove: (kind: MoveKind, itemId?: number) => void }) {
   const [warehouses, setWarehouses] = useState<Named[]>([]);
@@ -95,62 +96,78 @@ export default function ItemsPage({ onMove }: { onMove: (kind: MoveKind, itemId?
             </label>
           </div>
 
-          <Card className="p-2">
-            {items === null ? (
-              <Empty>جارٍ التحميل…</Empty>
-            ) : items.length === 0 ? (
-              <Empty>لا توجد أصناف مطابقة.</Empty>
-            ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <Th>الصنف</Th>
-                    <Th>المستودع</Th>
-                    <Th>الرصيد</Th>
-                    <Th>الحد الأدنى</Th>
-                    <Th>الحالة</Th>
-                    <Th />
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {items.map((i) => (
-                    <TableRow key={i.id} className={i.isActive ? "" : "opacity-60"}>
-                      <TableCell className="font-medium">
-                        {i.name} {!i.isActive && <Badge variant="secondary">معطّل</Badge>}
-                      </TableCell>
-                      <TableCell>{i.warehouseName}</TableCell>
-                      <TableCell className="font-medium">{i.balanceText}</TableCell>
-                      <TableCell className="text-muted-foreground">{i.minQty > 0 ? i.minText : "—"}</TableCell>
-                      <TableCell>{i.isActive && <AlertBadge level={i.alert} />}</TableCell>
-                      <TableCell>
-                        <div className="flex justify-end gap-1">
-                          {i.isActive && (
-                            <>
-                              <Button variant="outline" size="sm" onClick={() => onMove("in", i.id)}>
-                                توريد
-                              </Button>
-                              <Button variant="outline" size="sm" onClick={() => onMove("out", i.id)}>
-                                صرف
-                              </Button>
-                              <Button variant="outline" size="sm" onClick={() => onMove("transfer", i.id)}>
-                                تحويل
-                              </Button>
-                              <Button variant="outline" size="sm" onClick={() => onMove("waste", i.id)}>
-                                تالف
-                              </Button>
-                            </>
-                          )}
-                          <Button variant="ghost" size="sm" onClick={() => setDialog({ open: true, item: i })}>
-                            تعديل
-                          </Button>
-                        </div>
-                      </TableCell>
+          <Panel>
+            <PanelHeader
+              title="الأصناف والأرصدة"
+              description="قائمة الأصناف المطابقة للمرشحات الحالية"
+              trailing={
+                <div className="flex items-end gap-5">
+                  <PanelStat label="عدد الأصناف" className="text-end">
+                    <span className="tabular">{items?.length ?? 0}</span>
+                  </PanelStat>
+                  <PanelStat label="منخفضة" tone="bad" className="text-end">
+                    <span className="tabular">{items?.filter((i) => i.alert === "low").length ?? 0}</span>
+                  </PanelStat>
+                </div>
+              }
+            />
+            <div className="p-2">
+              {items === null ? (
+                <Empty>جارٍ التحميل…</Empty>
+              ) : items.length === 0 ? (
+                <Empty>لا توجد أصناف مطابقة.</Empty>
+              ) : (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <Th>الصنف</Th>
+                      <Th>المستودع</Th>
+                      <Th>الرصيد</Th>
+                      <Th>الحد الأدنى</Th>
+                      <Th>الحالة</Th>
+                      <Th />
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            )}
-          </Card>
+                  </TableHeader>
+                  <TableBody>
+                    {items.map((i) => (
+                      <TableRow key={i.id} className={i.isActive ? "" : "opacity-60"}>
+                        <TableCell className="font-medium">
+                          {i.name} {!i.isActive && <Badge variant="secondary">معطّل</Badge>}
+                        </TableCell>
+                        <TableCell>{i.warehouseName}</TableCell>
+                        <TableCell className="font-medium">{i.balanceText}</TableCell>
+                        <TableCell className="text-muted-foreground">{i.minQty > 0 ? i.minText : "—"}</TableCell>
+                        <TableCell>{i.isActive && <AlertBadge level={i.alert} />}</TableCell>
+                        <TableCell>
+                          <div className="flex justify-end gap-1">
+                            {i.isActive && (
+                              <>
+                                <Button variant="outline" size="sm" onClick={() => onMove("in", i.id)}>
+                                  توريد
+                                </Button>
+                                <Button variant="outline" size="sm" onClick={() => onMove("out", i.id)}>
+                                  صرف
+                                </Button>
+                                <Button variant="outline" size="sm" onClick={() => onMove("transfer", i.id)}>
+                                  تحويل
+                                </Button>
+                                <Button variant="outline" size="sm" onClick={() => onMove("waste", i.id)}>
+                                  تالف
+                                </Button>
+                              </>
+                            )}
+                            <Button variant="ghost" size="sm" onClick={() => setDialog({ open: true, item: i })}>
+                              تعديل
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              )}
+            </div>
+          </Panel>
         </>
       )}
 

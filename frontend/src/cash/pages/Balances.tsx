@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Plus, Minus, CircleDollarSign } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table";
@@ -12,6 +11,7 @@ import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { api, errMsg } from "@/cash/api";
 import type { CustomerBalance } from "@/cash/api";
 import { Money, TimeText } from "@/cash/ui";
+import { Panel, PanelHeader } from "@/components/ui/panel";
 
 export default function BalancesPage() {
   const [rows, setRows] = useState<CustomerBalance[]>([]);
@@ -70,48 +70,55 @@ export default function BalancesPage() {
         </Button>
       </PageHeader>
 
-      <Card className="p-2">
-        {!loaded ? (
-          <PageSkeleton variant="table" />
-        ) : rows.length === 0 ? (
-          <Empty>لا توجد أرصدة باقي مسجلة.</Empty>
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <Th>الزبون</Th>
-                <Th>رقم الهاتف</Th>
-                <Th>الباقي</Th>
-                <Th>آخر تحديث</Th>
-                <Th />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.map((r) => (
-                <TableRow key={r.id}>
-                  <TableCell className="font-medium">{r.customerName}</TableCell>
-                  <TableCell dir="ltr" className="text-end text-muted-foreground">{r.customerPhone || "—"}</TableCell>
-                  <TableCell><span className="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-1 font-semibold text-emerald-800"><Money minor={r.remainingMinor} /></span></TableCell>
-                  <TableCell><TimeText iso={r.updatedAt} /></TableCell>
-                  <TableCell>
-                    <div className="flex justify-end gap-1">
-                      <Button size="sm" variant="outline" className="text-emerald-700" onClick={() => { resetDialog(r, "decrease"); setOpen(true); }}>
-                        <Minus className="size-3.5" /> تسديد
-                      </Button>
-                      <Button size="sm" variant="outline" onClick={() => { resetDialog(r, "increase"); setOpen(true); }}>
-                        <Plus className="size-3.5" /> زيادة
-                      </Button>
-                      <Button size="sm" variant="ghost" onClick={() => { resetDialog(r, "set"); setOpen(true); }}>
-                        <CircleDollarSign className="size-3.5" /> ضبط
-                      </Button>
-                    </div>
-                  </TableCell>
+      <Panel>
+        <PanelHeader
+          title="أرصدة الباقي"
+          description="حركات الزبائن المسجلة في الصندوق"
+          trailing={<span className="tabular font-semibold">{rows.length} زبون</span>}
+        />
+        <div className="p-2">
+          {!loaded ? (
+            <PageSkeleton variant="table" />
+          ) : rows.length === 0 ? (
+            <Empty>لا توجد أرصدة باقي مسجلة.</Empty>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <Th>الزبون</Th>
+                  <Th>رقم الهاتف</Th>
+                  <Th>الباقي</Th>
+                  <Th>آخر تحديث</Th>
+                  <Th />
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        )}
-      </Card>
+              </TableHeader>
+              <TableBody>
+                {rows.map((r) => (
+                  <TableRow key={r.id}>
+                    <TableCell className="font-medium">{r.customerName}</TableCell>
+                    <TableCell dir="ltr" className="text-end text-muted-foreground">{r.customerPhone || "—"}</TableCell>
+                    <TableCell><span className="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-1 font-semibold text-emerald-800"><Money minor={r.remainingMinor} /></span></TableCell>
+                    <TableCell><TimeText iso={r.updatedAt} /></TableCell>
+                    <TableCell>
+                      <div className="flex justify-end gap-1">
+                        <Button size="sm" variant="outline" className="text-emerald-700" onClick={() => { resetDialog(r, "decrease"); setOpen(true); }}>
+                          <Minus className="size-3.5" /> تسديد
+                        </Button>
+                        <Button size="sm" variant="outline" onClick={() => { resetDialog(r, "increase"); setOpen(true); }}>
+                          <Plus className="size-3.5" /> زيادة
+                        </Button>
+                        <Button size="sm" variant="ghost" onClick={() => { resetDialog(r, "set"); setOpen(true); }}>
+                          <CircleDollarSign className="size-3.5" /> ضبط
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </div>
+      </Panel>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-md">

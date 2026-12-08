@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { api, errMsg, type Movement, type Named } from "@/lib/api";
 import { dayRange, monthRange } from "@/lib/dates";
@@ -10,6 +9,7 @@ import { useSettings } from "@/lib/settings";
 import { movementsSheet } from "@/lib/sheets";
 import { MovementTable } from "@/components/MovementTable";
 import { ExportButton } from "@/components/ExportButton";
+import { Panel, PanelFooter, PanelHeader, PanelStat } from "@/components/ui/panel";
 
 const PAGE = 50;
 const ALL = "all";
@@ -144,29 +144,24 @@ export default function MovementsPage({ adminActive = false }: { adminActive?: b
 				/>
 			</div>
 
-			<Card className="p-2">
-				<MovementTable rows={rows} adminActive={adminActive} onChanged={load} />
-			</Card>
-
-			<div className="mt-3 flex items-center justify-between text-sm text-muted-foreground">
-				<span className="tabular">إجمالي الحركات: {total}</span>
-				<div className="flex items-center gap-2">
-					<Button
-						variant="outline"
-						size="sm"
-						disabled={offset === 0}
-						onClick={() => setOffset(Math.max(0, offset - PAGE))}
-					>
-						السابق
-					</Button>
-					<span className="tabular">
-						{page} / {pages}
-					</span>
-					<Button variant="outline" size="sm" disabled={page >= pages} onClick={() => setOffset(offset + PAGE)}>
-						التالي
-					</Button>
+			<Panel>
+				<PanelHeader
+					title="سجل الحركات"
+					description="الحركات المطابقة للفلاتر الحالية"
+					trailing={<PanelStat label="عدد النتائج"><span className="tabular">{total}</span></PanelStat>}
+				/>
+				<div className="p-2">
+					<MovementTable rows={rows} adminActive={adminActive} onChanged={load} />
 				</div>
-			</div>
+				<PanelFooter className="flex items-center justify-between text-sm text-muted-foreground">
+					<span className="tabular">إجمالي الحركات: {total}</span>
+					<div className="flex items-center gap-2">
+						<Button variant="outline" size="sm" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - PAGE))}>السابق</Button>
+						<span className="tabular">{page} / {pages}</span>
+						<Button variant="outline" size="sm" disabled={page >= pages} onClick={() => setOffset(offset + PAGE)}>التالي</Button>
+					</div>
+				</PanelFooter>
+			</Panel>
 		</div>
 	);
 }

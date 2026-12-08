@@ -1,32 +1,35 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { AlertTriangle, PackageX } from "lucide-react";
 import { toast } from "sonner";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Empty, PageHeader } from "@/components/common";
+import { Panel, PanelHeader } from "@/components/ui/panel";
 import { api, errMsg, type Dashboard, type Item } from "@/lib/api";
 import { MovementTable } from "@/components/MovementTable";
-import { Empty, PageHeader } from "@/components/common";
 
 function Stat({ label, value }: { label: string; value: number }) {
   return (
-    <Card>
-      <CardContent className="pt-6">
-        <div className="text-sm text-muted-foreground">{label}</div>
-        <div className="tabular mt-1 text-3xl font-bold">{value}</div>
-      </CardContent>
-    </Card>
+    <Panel>
+      <PanelHeader title={label} />
+      <div className="px-4 pb-4 pt-2">
+        <div className="tabular text-3xl font-bold">{value}</div>
+      </div>
+    </Panel>
   );
 }
 
 function AlertList({ title, icon, tone, items }: { title: string; icon: ReactNode; tone: string; items: Item[] }) {
   return (
-    <Card>
-      <CardHeader className="flex-row items-center gap-2 space-y-0">
-        <span className={tone}>{icon}</span>
-        <CardTitle className="text-base">
-          {title} <span className="tabular text-muted-foreground">({items.length})</span>
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
+    <Panel>
+      <PanelHeader
+        title={
+          <>
+            {title}{" "}
+            <span className="tabular text-muted-foreground">({items.length})</span>
+          </>
+        }
+        icon={<span className={tone}>{icon}</span>}
+      />
+      <div className="px-4 pb-4">
         {items.length === 0 ? (
           <Empty>لا توجد تنبيهات</Empty>
         ) : (
@@ -45,8 +48,8 @@ function AlertList({ title, icon, tone, items }: { title: string; icon: ReactNod
             ))}
           </ul>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </Panel>
   );
 }
 
@@ -81,14 +84,12 @@ export default function DashboardPage() {
         />
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">آخر الحركات</CardTitle>
-        </CardHeader>
-        <CardContent>
+      <Panel>
+        <PanelHeader title="آخر الحركات" trailing={<span className="tabular text-muted-foreground">{d.recent.length} حركة</span>} />
+        <div className="p-2">
           <MovementTable rows={d.recent} compact />
-        </CardContent>
-      </Card>
+        </div>
+      </Panel>
     </div>
   );
 }

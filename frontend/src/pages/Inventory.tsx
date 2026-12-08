@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table";
+import { Panel, PanelHeader, PanelStat } from "@/components/ui/panel";
 import { api, errMsg, type Item, type Named } from "@/lib/api";
 import { Empty, FilterSelect, PageHeader, QtyField, Th, defaultUnitId } from "@/components/common";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
@@ -129,43 +130,55 @@ export default function InventoryPage() {
             الفروق كحركة «جرد» دون حذف أي سجل.
           </p>
 
-          <Card className="p-2">
-            {shown.length === 0 ? (
-              <Empty>لا توجد أصناف في هذا المستودع.</Empty>
-            ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <Th>الصنف</Th>
-                    <Th>الرصيد الحالي</Th>
-                    <Th>الكمية الفعلية</Th>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {shown.map((i) => {
-                    const l = lines[i.id] ?? { qty: "", unitId: defaultUnitId(i.units, "large") };
-                    return (
-                      <TableRow key={i.id}>
-                        <TableCell className="font-medium">{i.name}</TableCell>
-                        <TableCell>{i.balanceText}</TableCell>
-                        <TableCell>
-                          <QtyField
-                            units={i.units}
-                            baseUnit={i.baseUnit}
-                            qty={l.qty}
-                            unitId={l.unitId}
-                            placeholder="لم يتغير"
-                            onQty={(v) => patch(i, { qty: v })}
-                            onUnit={(u) => patch(i, { unitId: u })}
-                          />
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            )}
-          </Card>
+          <Panel>
+            <PanelHeader
+              title={warehouses.find((w) => String(w.id) === wh)?.name ?? "تسوية المستودع"}
+              description="الكميات الفعلية للأصناف المتغيرة فقط"
+              trailing={
+                <div className="flex items-end gap-5">
+                  <PanelStat label="الأصناف"><span className="tabular">{shown.length}</span></PanelStat>
+                  <PanelStat label="المعدّلة"><span className="tabular">{filled.length}</span></PanelStat>
+                </div>
+              }
+            />
+            <div className="p-2">
+              {shown.length === 0 ? (
+                <Empty>لا توجد أصناف في هذا المستودع.</Empty>
+              ) : (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <Th>الصنف</Th>
+                      <Th>الرصيد الحالي</Th>
+                      <Th>الكمية الفعلية</Th>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {shown.map((i) => {
+                      const l = lines[i.id] ?? { qty: "", unitId: defaultUnitId(i.units, "large") };
+                      return (
+                        <TableRow key={i.id}>
+                          <TableCell className="font-medium">{i.name}</TableCell>
+                          <TableCell>{i.balanceText}</TableCell>
+                          <TableCell>
+                            <QtyField
+                              units={i.units}
+                              baseUnit={i.baseUnit}
+                              qty={l.qty}
+                              unitId={l.unitId}
+                              placeholder="لم يتغير"
+                              onQty={(v) => patch(i, { qty: v })}
+                              onUnit={(u) => patch(i, { unitId: u })}
+                            />
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              )}
+            </div>
+          </Panel>
         </>
       )}
 

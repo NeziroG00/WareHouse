@@ -13,6 +13,7 @@ import { useMoneyText } from "@/cash/ui";
 import { CorrectionChanges } from "@/cash/components/CorrectionView";
 import { ExportButton } from "@/components/ExportButton";
 import { sessionTitle } from "@/cash/components/SessionCard";
+import { Panel, PanelHeader } from "@/components/ui/panel";
 
 const PAGE = 30;
 const ALL = "all";
@@ -100,24 +101,24 @@ export default function CorrectionsPage() {
       ) : (
         <div className="space-y-2">
           {rows.map((c) => (
-            <Card key={c.id} className="gap-2 p-4">
-              <div className="flex flex-wrap items-center gap-3 text-sm">
-                <Badge variant="outline" className="border-orange-300 bg-orange-50 text-orange-800">
-                  {c.entity === "expense" ? "تصحيح مصروف" : "تصحيح إغلاق"}
-                </Badge>
-                <span className="font-medium">
-                  {sessionTitle({ id: c.sessionId, label: c.sessionLabel })}
-                </span>
-                <span className="text-muted-foreground">
-                  <DateText iso={c.createdAt} />
-                </span>
+            <Panel key={c.id}>
+              <PanelHeader
+                title={
+                  <Badge variant="outline" className="border-orange-300 bg-orange-50 text-orange-800">
+                    {c.entity === "expense" ? "تصحيح مصروف" : "تصحيح إغلاق"}
+                  </Badge>
+                }
+                description={sessionTitle({ id: c.sessionId, label: c.sessionLabel })}
+                trailing={<DateText iso={c.createdAt} />}
+              />
+              <div className="space-y-2 p-4">
+                <CorrectionChanges c={c} />
+                <div className="text-sm">
+                  <span className="text-muted-foreground">السبب: </span>
+                  {c.reason}
+                </div>
               </div>
-              <CorrectionChanges c={c} />
-              <div className="text-sm">
-                <span className="text-muted-foreground">السبب: </span>
-                {c.reason}
-              </div>
-            </Card>
+            </Panel>
           ))}
         </div>
       )}

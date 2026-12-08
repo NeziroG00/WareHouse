@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table";
 import { api, errMsg, type Named, type Report } from "@/lib/api";
@@ -8,6 +7,7 @@ import { dayRange, monthRange } from "@/lib/dates";
 import { Empty, FilterSelect, PageHeader, PrintButton, Th, TYPE_LABEL } from "@/components/common";
 import { reportSheet } from "@/lib/sheets";
 import { ExportButton } from "@/components/ExportButton";
+import { Panel, PanelHeader, PanelStat } from "@/components/ui/panel";
 
 const ALL = "all";
 
@@ -115,22 +115,20 @@ export default function ReportsPage() {
         <div className="text-muted-foreground">جارٍ التحميل…</div>
       ) : (
         <div className="space-y-5">
-          <div className="grid grid-cols-5 gap-3">
-            {counts.map((c) => (
-              <Card key={c.type}>
-                <CardContent className="pt-5">
-                  <div className="text-sm text-muted-foreground">{COUNT_LABEL[c.type]}</div>
-                  <div className="tabular mt-1 text-2xl font-bold">{c.count}</div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+          <Panel>
+            <PanelHeader title="ملخص التقرير" description="عدد الحركات حسب النوع" />
+            <div className="grid grid-cols-5 gap-3 p-4">
+              {counts.map((c) => (
+                <PanelStat key={c.type} label={COUNT_LABEL[c.type]}>
+                  <span className="tabular text-2xl">{c.count}</span>
+                </PanelStat>
+              ))}
+            </div>
+          </Panel>
 
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">الاستهلاك حسب القسم</CardTitle>
-            </CardHeader>
-            <CardContent>
+          <Panel>
+            <PanelHeader title="الاستهلاك حسب القسم" />
+            <div className="p-2">
               {report.consumption.length === 0 ? (
                 <Empty>لا يوجد صرف في هذه الفترة</Empty>
               ) : (
@@ -155,14 +153,12 @@ export default function ReportsPage() {
                   </TableBody>
                 </Table>
               )}
-            </CardContent>
-          </Card>
+            </div>
+          </Panel>
 
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">التالف والهالك</CardTitle>
-            </CardHeader>
-            <CardContent>
+          <Panel>
+            <PanelHeader title="التالف والهالك" />
+            <div className="p-2">
               {report.waste.length === 0 ? (
                 <Empty>لا يوجد تالف في هذه الفترة</Empty>
               ) : (
@@ -185,8 +181,8 @@ export default function ReportsPage() {
                   </TableBody>
                 </Table>
               )}
-            </CardContent>
-          </Card>
+            </div>
+          </Panel>
         </div>
       )}
     </div>
