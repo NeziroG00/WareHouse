@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { ChevronDown, ChevronLeft } from "lucide-react";
+import { CalendarDays, ChevronDown, ChevronLeft } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -12,6 +12,7 @@ import { Empty, PageHeader, PageSkeleton, PrintButton } from "@/components/commo
 import { DiffBadge, Money, useMoneyText } from "@/cash/ui";
 import { ExportButton } from "@/components/ExportButton";
 import { SessionCard } from "@/cash/components/SessionCard";
+import { useAppActions } from "@/lib/appActions";
 
 export default function DaysPage() {
   const { settings } = useCashSettings();
@@ -21,6 +22,7 @@ export default function DaysPage() {
   const [open, setOpen] = useState<string | null>(null);
   const [sessions, setSessions] = useState<Session[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const { openCashExpense } = useAppActions();
   const range = useMemo(() => monthRange(month), [month]);
 
   const loadDays = useCallback(async () => {
@@ -71,7 +73,7 @@ export default function DaysPage() {
         <PageSkeleton variant="table" />
       ) : days.length === 0 ? (
         <Card>
-          <Empty>لا توجد جلسات في هذا الشهر</Empty>
+          <Empty icon={CalendarDays} action={{ label: "تسجيل مصروف", onClick: openCashExpense }}>لا توجد جلسات في هذا الشهر</Empty>
         </Card>
       ) : (
         <div className="space-y-2">

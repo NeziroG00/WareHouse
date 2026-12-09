@@ -24,6 +24,7 @@ import { MovementDialog } from "@/components/MovementDialog";
 import { StartupAlert } from "@/components/StartupAlert";
 import { SettingsProvider } from "@/lib/settings";
 import { TemplateProvider } from "@/lib/template";
+import { AppActionsProvider, type PageKey } from "@/lib/appActions";
 import type { MoveKind } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import DashboardPage from "@/pages/Dashboard";
@@ -44,44 +45,6 @@ import CashCurrentPage from "@/cash/pages/Current";
 import CashDaysPage from "@/cash/pages/Days";
 import CashReportsPage from "@/cash/pages/Reports";
 import CashBalancesPage from "@/cash/pages/Balances";
-
-type PageKey =
-  | "dashboard"
-  | "items"
-  | "movements"
-  | "inventory"
-  | "reports"
-  | "lookups"
-  | "template"
-  | "settings"
-  | "cashCurrent"
-  | "cashDays"
-  | "cashReports"
-  | "cashCorrections"
-  | "cashBalances";
-
-const NAV: { key: PageKey; label: string; icon: typeof Package }[] = [
-  { key: "dashboard", label: "لوحة التحكم", icon: LayoutDashboard },
-  { key: "items", label: "الأصناف والأرصدة", icon: Package },
-  { key: "movements", label: "سجل الحركات", icon: ArrowLeftRight },
-  { key: "inventory", label: "الجرد", icon: ClipboardCheck },
-  { key: "reports", label: "التقارير", icon: BarChart3 },
-  { key: "lookups", label: "المستودعات والأقسام", icon: Warehouse },
-  { key: "template", label: "قالب الطباعة", icon: FileText },
-  { key: "settings", label: "الإعدادات", icon: Settings },
-];
-
-// أقسام الصندوق في الشريط الجانبي (بلا اختصارات أرقام: Ctrl+1…8 محجوزة للمخزن).
-const CASH_NAV: { key: PageKey; label: string; icon: typeof Package }[] = [
-  { key: "cashCurrent", label: "الجلسة الحالية", icon: Wallet },
-  { key: "cashDays", label: "سجل الأيام", icon: CalendarDays },
-  { key: "cashReports", label: "تقارير الصندوق", icon: BarChart3 },
-  { key: "cashCorrections", label: "سجل التصحيحات", icon: History },
-  { key: "cashBalances", label: "أرصدة الباقي", icon: CircleDollarSign },
-];
-
-// وضع «النافذة العائمة» على لينكس: خلفية شفافة وغلاف بحواف مستديرة (انظر app.css و main.go)
-// const IS_LINUX = /Linux/i.test(navigator.userAgent) && !/Android/i.test(navigator.userAgent);
 
 type AppModule = "stock" | "cash";
 
@@ -216,160 +179,191 @@ export default function App() {
     document.documentElement.dataset.module = activeModule;
   }, [activeModule]);
 
+  const NAV: { key: PageKey; label: string; icon: typeof Package }[] = [
+    { key: "dashboard", label: "لوحة التحكم", icon: LayoutDashboard },
+    { key: "items", label: "الأصناف والأرصدة", icon: Package },
+    { key: "movements", label: "سجل الحركات", icon: ArrowLeftRight },
+    { key: "inventory", label: "الجرد", icon: ClipboardCheck },
+    { key: "reports", label: "التقارير", icon: BarChart3 },
+    { key: "lookups", label: "المستودعات والأقسام", icon: Warehouse },
+    { key: "template", label: "قالب الطباعة", icon: FileText },
+    { key: "settings", label: "الإعدادات", icon: Settings },
+  ];
+
+  const CASH_NAV: { key: PageKey; label: string; icon: typeof Package }[] = [
+    { key: "cashCurrent", label: "الجلسة الحالية", icon: Wallet },
+    { key: "cashDays", label: "سجل الأيام", icon: CalendarDays },
+    { key: "cashReports", label: "تقارير الصندوق", icon: BarChart3 },
+    { key: "cashCorrections", label: "سجل التصحيحات", icon: History },
+    { key: "cashBalances", label: "أرصدة الباقي", icon: CircleDollarSign },
+  ];
+
   return (
     <DirectionProvider dir="rtl">
       <SettingsProvider>
         <CashSettingsProvider>
           <TemplateProvider>
-            <div className="window-shell flex flex-col bg-muted/30 text-foreground">
-              {!fullscreen && (
-                <header
-                  className="titlebar flex h-10 shrink-0 items-center border-b border-border bg-background"
-                  onDoubleClick={onTitlebarDoubleClick}
-                >
-                  <div className="ms-3 flex min-w-0 items-center gap-2 text-sm font-semibold">
-                    <img src="/appicon.ico" alt="" className="size-5 shrink-0 rounded-[5px] object-contain" draggable={false} />
-                    <span className="truncate">إدارة مخازن المطعم</span>
-                  </div>
+            <AppActionsProvider
+              value={{
+                openMovement: () => openMove(),
+                openCashExpense: () => setCashExpenseOpen(true),
+                openCashClose: () => setCashCloseOpen(true),
+                goTo: (nextPage) => {
+                  setActiveModule(isCashPage(nextPage) ? "cash" : "stock");
+                  setPage(nextPage);
+                },
+              }}
+            >
+              <div className="window-shell flex flex-col bg-muted/30 text-foreground">
+                {!fullscreen && (
+                  <header
+                    className="titlebar flex h-10 shrink-0 items-center border-b border-border bg-background"
+                    onDoubleClick={onTitlebarDoubleClick}
+                  >
+                    <div className="ms-3 flex min-w-0 items-center gap-2 text-sm font-semibold">
+                      <img src="/appicon.ico" alt="" className="size-5 shrink-0 rounded-[5px] object-contain" draggable={false} />
+                      <span className="truncate">إدارة مخازن المطعم</span>
+                    </div>
 
-                  <nav className="module-switch ms-4 flex h-8 items-center rounded-lg border border-border bg-muted/60 p-1" aria-label="الوحدات">
-                    <button
-                      type="button"
-                      className={cn("titlebar-module", activeModule === "stock" && "active")}
-                      onClick={() => switchModule("stock")}
-                    >
+                    <nav className="module-switch ms-4 flex h-8 items-center rounded-lg border border-border bg-muted/60 p-1" aria-label="الوحدات">
+                      <button
+                        type="button"
+                        className={cn("titlebar-module", activeModule === "stock" && "active")}
+                        onClick={() => switchModule("stock")}
+                      >
+                        <Warehouse className="size-4" />
+                        المخزن
+                      </button>
+                      <button
+                        type="button"
+                        className={cn("titlebar-module", activeModule === "cash" && "active")}
+                        onClick={() => switchModule("cash")}
+                      >
+                        <Wallet className="size-4" />
+                        الصندوق
+                      </button>
+                    </nav>
+
+                    <div className="titlebar-controls ms-auto flex h-full items-center">
+                      <button type="button" className="titlebar-control" title="تصغير" onClick={() => Window.Minimise()}>
+                        <span className="titlebar-minimize" />
+                      </button>
+                      <button type="button" className="titlebar-control" title={maximized ? "استعادة" : "تكبير"} onClick={toggleMaximize}>
+                        {maximized ? <span className="titlebar-restore" /> : <span className="titlebar-maximize" />}
+                      </button>
+                      <button type="button" className="titlebar-control titlebar-close" title="إغلاق" onClick={() => Window.Close()}>
+                        <span className="titlebar-close-icon" />
+                      </button>
+                    </div>
+                  </header>
+                )}
+
+                {fullscreen && (
+                  <div className="fullscreen-module-switch" aria-label="الوحدات">
+                    <button type="button" className={cn(activeModule === "stock" && "active")} onClick={() => switchModule("stock")}>
                       <Warehouse className="size-4" />
                       المخزن
                     </button>
-                    <button
-                      type="button"
-                      className={cn("titlebar-module", activeModule === "cash" && "active")}
-                      onClick={() => switchModule("cash")}
-                    >
+                    <button type="button" className={cn(activeModule === "cash" && "active")} onClick={() => switchModule("cash")}>
                       <Wallet className="size-4" />
                       الصندوق
                     </button>
-                  </nav>
-
-                  <div className="titlebar-controls ms-auto flex h-full items-center">
-                    <button type="button" className="titlebar-control" title="تصغير" onClick={() => Window.Minimise()}>
-                      <span className="titlebar-minimize" />
-                    </button>
-                    <button type="button" className="titlebar-control" title={maximized ? "استعادة" : "تكبير"} onClick={toggleMaximize}>
-                      {maximized ? <span className="titlebar-restore" /> : <span className="titlebar-maximize" />}
-                    </button>
-                    <button type="button" className="titlebar-control titlebar-close" title="إغلاق" onClick={() => Window.Close()}>
-                      <span className="titlebar-close-icon" />
-                    </button>
                   </div>
-                </header>
-              )}
+                )}
 
-              {fullscreen && (
-                <div className="fullscreen-module-switch" aria-label="الوحدات">
-                  <button type="button" className={cn(activeModule === "stock" && "active")} onClick={() => switchModule("stock")}>
-                    <Warehouse className="size-4" />
-                    المخزن
-                  </button>
-                  <button type="button" className={cn(activeModule === "cash" && "active")} onClick={() => switchModule("cash")}>
-                    <Wallet className="size-4" />
-                    الصندوق
-                  </button>
+                <div className="flex min-h-0 flex-1 bg-muted/30 text-foreground">
+                  <aside className="sidebar flex w-60 shrink-0 flex-col gap-1 overflow-y-auto border-e p-3">
+                    {activeModule === "stock" ? (
+                      <>
+                        <div className="sidebar-brand mb-2 flex items-center gap-3 rounded-xl px-2 py-2">
+                          <div className="grid size-10 place-items-center overflow-hidden rounded-xl border border-amber-200 bg-blue-800">
+                          <img src="/warehouse-mark.png" alt="" className="size-10 object-contain" draggable={false} />
+                          </div>
+                          <div className="min-w-0">
+                            <div className="text-sm font-bold">المخزن</div>
+                            <div className="text-xs text-muted-foreground">إدارة الأصناف والحركات</div>
+                          </div>
+                        </div>
+                        <Button className="mb-1" onClick={() => openMove()} title="Ctrl+N">
+                          <Plus className="size-4" /> حركة
+                          <span dir="ltr" className="ms-auto text-xs opacity-70">Ctrl+N</span>
+                        </Button>
+                        {NAV.slice(0, 6).map(({ key, label, icon }) => navItem(key, label, icon))}
+                        <div className="mt-auto border-t pt-2" />
+                        {NAV.slice(6).map(({ key, label, icon }) => navItem(key, label, icon))}
+                      </>
+                    ) : (
+                      <>
+                        <div className="sidebar-brand mb-2 flex items-center gap-3 rounded-xl px-2 py-2">
+                          <div className="grid size-10 place-items-center overflow-hidden rounded-xl border border-amber-200 bg-orange-400">
+                            <img src="/cash-mark.png" alt="" className="size-9 object-contain" draggable={false} />
+                          </div>
+                          <div className="min-w-0">
+                            <div className="text-sm font-bold">الصندوق</div>
+                            <div className="text-xs text-muted-foreground">الجلسات والمصروفات</div>
+                          </div>
+                        </div>
+                        <Button variant="outline" onClick={() => setCashExpenseOpen(true)} title="Ctrl+M">
+                          <Plus className="size-4" /> مصروف صندوق
+                          <span dir="ltr" className="ms-auto text-xs opacity-60">Ctrl+M</span>
+                        </Button>
+                        <Button className="mb-1" variant="outline" onClick={() => setCashCloseOpen(true)} title="Ctrl+E">
+                          <Lock className="size-4" /> إغلاق الجلسة
+                          <span dir="ltr" className="ms-auto text-xs opacity-60">Ctrl+E</span>
+                        </Button>
+                        {CASH_NAV.map(({ key, label, icon }) => navItem(key, label, icon))}
+                      </>
+                    )}
+                  </aside>
+
+                  <main className="flex-1 overflow-auto p-6">
+                    <div key={page} className="page-enter mx-auto w-full max-w-[1280px]">
+                    {page === "dashboard" && <DashboardPage key={nonce} />}
+                    {page === "items" && <ItemsPage key={nonce} onMove={openMove} />}
+                    {page === "movements" && <MovementsPage key={nonce} adminActive={adminActive} />}
+                    {page === "inventory" && <InventoryPage key={nonce} />}
+                    {page === "reports" && <ReportsPage key={nonce} />}
+                    {page === "lookups" && <LookupsPage key={nonce} />}
+                    {page === "template" && <PrintTemplatePage />}
+                    {page === "settings" && <SettingsPage />}
+                    {page === "cashCurrent" && (
+                      <CashCurrentPage
+                        version={cashVersion}
+                        onAdd={() => setCashExpenseOpen(true)}
+                        onClose={() => setCashCloseOpen(true)}
+                        onBalances={() => setPage("cashBalances")}
+                      />
+                    )}
+                    {page === "cashDays" && <CashDaysPage key={cashVersion} />}
+                    {page === "cashReports" && <CashReportsPage key={cashVersion} />}
+                    {page === "cashCorrections" && <CashCorrectionsPage key={cashVersion} />}
+                    {page === "cashBalances" && <CashBalancesPage key={cashVersion} />}
+                    </div>
+                  </main>
                 </div>
-              )}
-
-              <div className="flex min-h-0 flex-1 bg-muted/30 text-foreground">
-                <aside className="sidebar flex w-60 shrink-0 flex-col gap-1 overflow-y-auto border-e p-3">
-                  {activeModule === "stock" ? (
-                    <>
-                      <div className="sidebar-brand mb-2 flex items-center gap-3 rounded-xl px-2 py-2">
-                        <div className="grid size-10 place-items-center overflow-hidden rounded-xl border border-amber-200 bg-blue-800">
-                        <img src="/warehouse-mark.png" alt="" className="size-10 object-contain" draggable={false} />
-                        </div>
-                        <div className="min-w-0">
-                          <div className="text-sm font-bold">المخزن</div>
-                          <div className="text-xs text-muted-foreground">إدارة الأصناف والحركات</div>
-                        </div>
-                      </div>
-                      <Button className="mb-1" onClick={() => openMove()} title="Ctrl+N">
-                        <Plus className="size-4" /> حركة
-                        <span dir="ltr" className="ms-auto text-xs opacity-70">Ctrl+N</span>
-                      </Button>
-                      {NAV.slice(0, 6).map(({ key, label, icon }) => navItem(key, label, icon))}
-                      <div className="mt-auto border-t pt-2" />
-                      {NAV.slice(6).map(({ key, label, icon }) => navItem(key, label, icon))}
-                    </>
-                  ) : (
-                    <>
-                      <div className="sidebar-brand mb-2 flex items-center gap-3 rounded-xl px-2 py-2">
-                        <div className="grid size-10 place-items-center overflow-hidden rounded-xl border border-amber-200 bg-orange-400">
-                          <img src="/cash-mark.png" alt="" className="size-9 object-contain" draggable={false} />
-                        </div>
-                        <div className="min-w-0">
-                          <div className="text-sm font-bold">الصندوق</div>
-                          <div className="text-xs text-muted-foreground">الجلسات والمصروفات</div>
-                        </div>
-                      </div>
-                      <Button variant="outline" onClick={() => setCashExpenseOpen(true)} title="Ctrl+M">
-                        <Plus className="size-4" /> مصروف صندوق
-                        <span dir="ltr" className="ms-auto text-xs opacity-60">Ctrl+M</span>
-                      </Button>
-                      <Button className="mb-1" variant="outline" onClick={() => setCashCloseOpen(true)} title="Ctrl+E">
-                        <Lock className="size-4" /> إغلاق الجلسة
-                        <span dir="ltr" className="ms-auto text-xs opacity-60">Ctrl+E</span>
-                      </Button>
-                      {CASH_NAV.map(({ key, label, icon }) => navItem(key, label, icon))}
-                    </>
-                  )}
-                </aside>
-
-                <main className="flex-1 overflow-auto p-6">
-                  <div key={page} className="page-enter">
-                  {page === "dashboard" && <DashboardPage key={nonce} />}
-                  {page === "items" && <ItemsPage key={nonce} onMove={openMove} />}
-                  {page === "movements" && <MovementsPage key={nonce} adminActive={adminActive} />}
-                  {page === "inventory" && <InventoryPage key={nonce} />}
-                  {page === "reports" && <ReportsPage key={nonce} />}
-                  {page === "lookups" && <LookupsPage key={nonce} />}
-                  {page === "template" && <PrintTemplatePage />}
-                  {page === "settings" && <SettingsPage />}
-                  {page === "cashCurrent" && (
-                    <CashCurrentPage
-                      version={cashVersion}
-                      onAdd={() => setCashExpenseOpen(true)}
-                      onClose={() => setCashCloseOpen(true)}
-                      onBalances={() => setPage("cashBalances")}
-                    />
-                  )}
-                  {page === "cashDays" && <CashDaysPage key={cashVersion} />}
-                  {page === "cashReports" && <CashReportsPage key={cashVersion} />}
-                  {page === "cashCorrections" && <CashCorrectionsPage key={cashVersion} />}
-                  {page === "cashBalances" && <CashBalancesPage key={cashVersion} />}
-                  </div>
-                </main>
               </div>
-            </div>
 
-            <MovementDialog
-              open={move.open}
-              onOpenChange={(open) => setMove((m) => ({ ...m, open }))}
-              kind={move.kind}
-              itemId={move.itemId}
-              onDone={() => setNonce((n) => n + 1)}
-            />
-            <CashExpenseDialog
-              open={cashExpenseOpen}
-              onOpenChange={setCashExpenseOpen}
-              onDone={() => setCashVersion((v) => v + 1)}
-            />
-            <CashCloseDialog
-              open={cashCloseOpen}
-              onOpenChange={setCashCloseOpen}
-              onDone={() => setCashVersion((v) => v + 1)}
-            />
-            <StartupAlert />
-            <AdminMode onStatus={setAdminActive} />
-            <Toaster position="top-center" dir="rtl" richColors />
+              <MovementDialog
+                open={move.open}
+                onOpenChange={(open) => setMove((m) => ({ ...m, open }))}
+                kind={move.kind}
+                itemId={move.itemId}
+                onDone={() => setNonce((n) => n + 1)}
+              />
+              <CashExpenseDialog
+                open={cashExpenseOpen}
+                onOpenChange={setCashExpenseOpen}
+                onDone={() => setCashVersion((v) => v + 1)}
+              />
+              <CashCloseDialog
+                open={cashCloseOpen}
+                onOpenChange={setCashCloseOpen}
+                onDone={() => setCashVersion((v) => v + 1)}
+              />
+              <StartupAlert />
+              <AdminMode onStatus={setAdminActive} />
+              <Toaster position="top-center" dir="rtl" richColors />
+            </AppActionsProvider>
           </TemplateProvider>
         </CashSettingsProvider>
       </SettingsProvider>

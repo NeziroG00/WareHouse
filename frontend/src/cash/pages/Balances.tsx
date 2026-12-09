@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Plus, Minus, CircleDollarSign } from "lucide-react";
+import { Plus, Minus, CircleDollarSign, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -80,7 +80,9 @@ export default function BalancesPage() {
           {!loaded ? (
             <PageSkeleton variant="table" />
           ) : rows.length === 0 ? (
-            <Empty>لا توجد أرصدة باقي مسجلة.</Empty>
+            <Empty icon={Wallet}>
+              لا توجد أرصدة باقي مسجلة.
+            </Empty>
           ) : (
             <Table>
               <TableHeader>

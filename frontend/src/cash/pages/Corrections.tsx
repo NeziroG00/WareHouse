@@ -14,6 +14,7 @@ import { CorrectionChanges } from "@/cash/components/CorrectionView";
 import { ExportButton } from "@/components/ExportButton";
 import { sessionTitle } from "@/cash/components/SessionCard";
 import { Panel, PanelHeader } from "@/components/ui/panel";
+import { History } from "lucide-react";
 
 const PAGE = 30;
 const ALL = "all";
@@ -96,7 +97,7 @@ export default function CorrectionsPage() {
         <PageSkeleton variant="table" />
       ) : rows.length === 0 ? (
         <Card>
-          <Empty>لا توجد تصحيحات</Empty>
+          <Empty icon={History}>لا توجد تصحيحات</Empty>
         </Card>
       ) : (
         <div className="space-y-2">

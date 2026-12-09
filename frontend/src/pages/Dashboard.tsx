@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { AlertTriangle, PackageX } from "lucide-react";
+import { AlertTriangle, Bell, PackageX } from "lucide-react";
 import { toast } from "sonner";
 import { Empty, PageHeader } from "@/components/common";
 import { Panel, PanelHeader } from "@/components/ui/panel";
@@ -31,7 +31,7 @@ function AlertList({ title, icon, tone, items }: { title: string; icon: ReactNod
       />
       <div className="px-4 pb-4">
         {items.length === 0 ? (
-          <Empty>لا توجد تنبيهات</Empty>
+          <Empty icon={Bell}>لا توجد تنبيهات</Empty>
         ) : (
           <ul className="max-h-72 divide-y overflow-auto">
             {items.map((i) => (

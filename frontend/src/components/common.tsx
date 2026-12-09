@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { toast } from "sonner";
-import { ArrowDown, ArrowUp, Minus, Printer } from "lucide-react";
+import { ArrowDown, ArrowUp, Inbox, Minus, Printer, type LucideIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -63,8 +63,28 @@ export function Th({ children, className }: { children?: ReactNode; className?: 
   return <TableHead className={cn("text-start", className)}>{children}</TableHead>;
 }
 
-export function Empty({ children }: { children: ReactNode }) {
-  return <p className="py-10 text-center text-sm text-muted-foreground">{children}</p>;
+export function Empty({
+  children,
+  icon: Icon = Inbox,
+  action,
+}: {
+  children: ReactNode;
+  icon?: LucideIcon;
+  action?: { label: string; onClick: () => void };
+}) {
+  return (
+    <div className="flex flex-col items-center gap-3 py-12 text-center">
+      <div className="grid size-12 place-items-center rounded-full bg-[var(--module-accent-soft)] text-[var(--module-accent)]">
+        <Icon className="size-6" />
+      </div>
+      <p className="max-w-sm text-sm text-muted-foreground">{children}</p>
+      {action && (
+        <Button size="sm" onClick={action.onClick}>
+          {action.label}
+        </Button>
+      )}
+    </div>
+  );
 }
 
 /* ---------- التاريخ ---------- */

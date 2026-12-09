@@ -8,6 +8,8 @@ import { Panel, PanelHeader, PanelStat } from "@/components/ui/panel";
 import { api, errMsg, type Item, type Named } from "@/lib/api";
 import { Empty, FilterSelect, PageHeader, QtyField, Th, defaultUnitId } from "@/components/common";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { Warehouse } from "lucide-react";
+import { useAppActions } from "@/lib/appActions";
 
 interface Line {
   qty: string;
@@ -24,6 +26,7 @@ export default function InventoryPage() {
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const { goTo } = useAppActions();
 
   useEffect(() => {
     api.warehouses
@@ -101,7 +104,12 @@ export default function InventoryPage() {
 
       {warehouses.length === 0 ? (
         <Card>
-          <Empty>لا توجد مستودعات بعد.</Empty>
+          <Empty
+            icon={Warehouse}
+            action={{ label: "إدارة المستودعات", onClick: () => goTo("lookups") }}
+          >
+            لا توجد مستودعات بعد.
+          </Empty>
         </Card>
       ) : (
         <>

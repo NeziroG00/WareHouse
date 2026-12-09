@@ -8,6 +8,7 @@ import { Empty, FilterSelect, PageHeader, PrintButton, Th, TYPE_LABEL } from "@/
 import { reportSheet } from "@/lib/sheets";
 import { ExportButton } from "@/components/ExportButton";
 import { Panel, PanelHeader, PanelStat } from "@/components/ui/panel";
+import { BarChart3 } from "lucide-react";
 
 const ALL = "all";
 
@@ -130,7 +131,7 @@ export default function ReportsPage() {
             <PanelHeader title="الاستهلاك حسب القسم" />
             <div className="p-2">
               {report.consumption.length === 0 ? (
-                <Empty>لا يوجد صرف في هذه الفترة</Empty>
+                <Empty icon={BarChart3}>لا يوجد صرف في هذه الفترة</Empty>
               ) : (
                 <Table>
                   <TableHeader>
@@ -160,7 +161,7 @@ export default function ReportsPage() {
             <PanelHeader title="التالف والهالك" />
             <div className="p-2">
               {report.waste.length === 0 ? (
-                <Empty>لا يوجد تالف في هذه الفترة</Empty>
+                <Empty icon={BarChart3}>لا يوجد تالف في هذه الفترة</Empty>
               ) : (
                 <Table>
                   <TableHeader>

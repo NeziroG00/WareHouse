@@ -4,6 +4,8 @@ import { DateText, DeltaCell, Empty, Th, TypeBadge } from "./common";
 import { api, errMsg } from "@/lib/api";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { ArrowLeftRight } from "lucide-react";
+import { useAppActions } from "@/lib/appActions";
 
 function target(m: Movement): string {
   if (m.type === "out") return m.department || "—";
@@ -13,7 +15,13 @@ function target(m: Movement): string {
 }
 
 export function MovementTable({ rows, compact, adminActive = false, onChanged }: { rows: Movement[]; compact?: boolean; adminActive?: boolean; onChanged?: () => void }) {
-  if (rows.length === 0) return <Empty>لا توجد حركات</Empty>;
+  const { openMovement } = useAppActions();
+  if (rows.length === 0) return (
+    <Empty
+      icon={ArrowLeftRight}
+      action={!compact ? { label: "تسجيل حركة", onClick: openMovement } : undefined}
+    >لا توجد حركات</Empty>
+  );
   return (
     <Table stickyHeader={!compact}>
       <TableHeader>

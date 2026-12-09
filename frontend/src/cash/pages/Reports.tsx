@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { BarChart3 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table";
@@ -98,7 +99,7 @@ export default function ReportsPage() {
           <Card className="p-2">
             <h2 className="px-2 pt-2 font-semibold">ملخص الأيام</h2>
             {data.days.length === 0 ? (
-              <Empty>لا توجد جلسات في هذه الفترة</Empty>
+              <Empty icon={BarChart3}>لا توجد جلسات في هذه الفترة</Empty>
             ) : (
               <Table>
                 <TableHeader>
@@ -133,7 +134,7 @@ export default function ReportsPage() {
             <Card className="p-2">
               <h2 className="px-2 pt-2 font-semibold">المصروفات حسب الغرض</h2>
               {data.purposes.length === 0 ? (
-                <Empty>لا توجد مصروفات</Empty>
+                <Empty icon={BarChart3}>لا توجد مصروفات</Empty>
               ) : (
                 <Table>
                   <TableHeader>
@@ -161,7 +162,7 @@ export default function ReportsPage() {
             <Card className="p-2">
               <h2 className="px-2 pt-2 font-semibold">فروقات الإغلاق وأسبابها</h2>
               {data.diffs.length === 0 ? (
-                <Empty>لا توجد فروقات في هذه الفترة</Empty>
+                <Empty icon={BarChart3}>لا توجد فروقات في هذه الفترة</Empty>
               ) : (
                 <Table>
                   <TableHeader>

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Plus } from "lucide-react";
+import { Package, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,7 @@ import { stockSheet } from "@/lib/sheets";
 import { ItemDialog } from "@/components/ItemDialog";
 import { ExportButton } from "@/components/ExportButton";
 import { Panel, PanelHeader, PanelStat } from "@/components/ui/panel";
+import { useAppActions } from "@/lib/appActions";
 
 export default function ItemsPage({ onMove }: { onMove: (kind: MoveKind, itemId?: number) => void }) {
   const [warehouses, setWarehouses] = useState<Named[]>([]);
@@ -21,6 +22,7 @@ export default function ItemsPage({ onMove }: { onMove: (kind: MoveKind, itemId?
   const [showInactive, setShowInactive] = useState(false);
   const [items, setItems] = useState<Item[] | null>(null);
   const [dialog, setDialog] = useState<{ open: boolean; item?: Item }>({ open: false });
+  const { goTo } = useAppActions();
 
   useEffect(() => {
     api.warehouses
@@ -74,7 +76,12 @@ export default function ItemsPage({ onMove }: { onMove: (kind: MoveKind, itemId?
 
       {warehouses.length === 0 ? (
         <Card>
-          <Empty>ابدأ بإضافة مستودع من صفحة «المستودعات والأقسام»، ثم أضف أصنافك.</Empty>
+          <Empty
+            icon={Package}
+            action={{ label: "إدارة المستودعات", onClick: () => goTo("lookups") }}
+          >
+            ابدأ بإضافة مستودع من صفحة «المستودعات والأقسام»، ثم أضف أصنافك.
+          </Empty>
         </Card>
       ) : (
         <>
