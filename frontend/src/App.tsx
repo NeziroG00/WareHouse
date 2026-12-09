@@ -14,6 +14,12 @@ import {
   BookOpenText,
   ClipboardList,
   Users,
+  Package,
+  Warehouse,
+  Settings,
+  Wallet,
+  Plus,
+  Lock,
 } from "lucide-react";
 import { Toaster } from "@/components/ui/sonner";
 import { Button } from "@/components/ui/button";

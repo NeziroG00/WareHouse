@@ -1,0 +1,21 @@
+# Git
+.git/
+
+# Dependencies and build outputs
+node_modules/
+frontend/node_modules/
+dist/
+frontend/dist/
+frontend/.vite/
+bin/
+.task/
+.vscode/
+
+# Build artifacts
+build/linux/appimage/build/
+build/windows/nsis/MicrosoftEdgeWebview2Setup.exe
+build/ios/xcode/gen/
+build/android/gen/
+
+# Auto-generated bindings
+frontend/bindings/

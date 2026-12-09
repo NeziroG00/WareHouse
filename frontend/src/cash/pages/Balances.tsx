@@ -38,7 +38,7 @@ export default function BalancesPage() {
   const [amount, setAmount] = useState("");
   const [kind, setKind] = useState<"increase" | "decrease" | "set">("increase");
   const [reason, setReason] = useState("");
-  const [method, setMethod] = useState<"drawer" | "outside">("drawer");
+  const [_method, setMethod] = useState<"drawer" | "outside">("drawer");
 
   const load = useCallback(async () => {
     try {
