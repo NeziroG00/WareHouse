@@ -9,7 +9,17 @@ import { DiffBadge, Money, StatCard } from "@/cash/ui";
 import { SessionCard, sessionTitle } from "@/cash/components/SessionCard";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 
-export default function CurrentPage({ onAdd, onClose, onBalances, version }: { onAdd: () => void; onClose: () => void; onBalances: () => void; version: number }) {
+export default function CurrentPage({
+  onAdd,
+  onClose,
+  onBalances,
+  version,
+}: {
+  onAdd: () => void;
+  onClose: () => void;
+  onBalances: () => void;
+  version: number;
+}) {
   const [session, setSession] = useState<Session | null>(null);
   const [last, setLast] = useState<Session | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -17,7 +27,10 @@ export default function CurrentPage({ onAdd, onClose, onBalances, version }: { o
 
   const load = useCallback(async () => {
     try {
-      const [cur, lc] = await Promise.all([api.sessions.current(), api.sessions.lastClosed()]);
+      const [cur, lc] = await Promise.all([
+        api.sessions.current(),
+        api.sessions.lastClosed(),
+      ]);
       setSession(cur);
       setLast(lc);
     } catch (e) {
@@ -53,7 +66,10 @@ export default function CurrentPage({ onAdd, onClose, onBalances, version }: { o
           <Lock className="size-4" />
           إغلاق الجلسة
         </Button>
-        <Button className="bg-emerald-700 text-white hover:bg-emerald-800" onClick={onBalances}>
+        <Button
+          className="bg-emerald-700 text-white hover:bg-emerald-800"
+          onClick={onBalances}
+        >
           <CircleDollarSign className="size-4" />
           أرصدة الباقي
         </Button>
@@ -84,7 +100,7 @@ export default function CurrentPage({ onAdd, onClose, onBalances, version }: { o
           <p className="max-w-md text-sm text-muted-foreground">
             تبدأ الجلسة تلقائياً عند تسجيل أول مصروف، ويمكنك أيضاً بدؤها الآن.
           </p>
-          <div className="flex gap-2">
+          <div className="flex gap-2 px-8 pt-4">
             <Button onClick={onAdd}>
               <Plus className="size-4" />
               تسجيل مصروف
@@ -107,9 +123,16 @@ export default function CurrentPage({ onAdd, onClose, onBalances, version }: { o
             <span>
               المصروفات: <Money minor={last.expensesMinor} />
             </span>
-            {last.closing && <DiffBadge status={last.closing.status} minor={last.closing.diffMinor} />}
+            {last.closing && (
+              <DiffBadge
+                status={last.closing.status}
+                minor={last.closing.diffMinor}
+              />
+            )}
             {last.closing?.shortageReason && (
-              <span className="text-muted-foreground">السبب: {last.closing.shortageReason}</span>
+              <span className="text-muted-foreground">
+                السبب: {last.closing.shortageReason}
+              </span>
             )}
           </div>
         </Card>
@@ -121,7 +144,9 @@ export default function CurrentPage({ onAdd, onClose, onBalances, version }: { o
         title="تأكيد بدء الجلسة"
         description="هل تريد بدء جلسة صندوق فارغة؟"
         confirmLabel="تأكيد وبدء الجلسة"
-        onConfirm={() => { void start(); }}
+        onConfirm={() => {
+          void start();
+        }}
       />
     </div>
   );

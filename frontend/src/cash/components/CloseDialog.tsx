@@ -1,7 +1,14 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { api, errMsg, type Preview } from "@/cash/api";
@@ -10,7 +17,13 @@ import { useCashSettings } from "@/cash/settings";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 
 /** ملخص الحساب الحي: المصروفات، المتوقع، الفعلي، الفرق. */
-export function PreviewPanel({ preview, counted }: { preview: Preview | null; counted: boolean }) {
+export function PreviewPanel({
+  preview,
+  counted,
+}: {
+  preview: Preview | null;
+  counted: boolean;
+}) {
   if (!preview) return null;
   const row = (label: string, value: ReactNode) => (
     <div className="flex items-center justify-between py-1">
@@ -20,17 +33,30 @@ export function PreviewPanel({ preview, counted }: { preview: Preview | null; co
   );
   return (
     <div className="rounded-md border bg-muted/40 p-3 text-sm">
-      {row("مصروفات الصندوق في الجلسة", <Money minor={preview.expensesMinor} />)}
+      {row(
+        "مصروفات الصندوق في الجلسة",
+        <Money minor={preview.expensesMinor} />,
+      )}
+      {preview.payoutsMinor > 0 &&
+        row("تسليم باقي زبائن (نقداً)", <Money minor={preview.payoutsMinor} />)}
       {preview.valid ? (
         <>
           {row(
-            preview.sheetIncludesExpenses ? "المتوقع في الدرج (= الكشف)" : "المتوقع في الدرج (= الكشف − المصروفات)",
+            `المتوقع في الدرج (= ${preview.sheetIncludesExpenses ? "الكشف" : "الكشف − المصروفات"}${
+              preview.payoutsMinor > 0 ? " − تسليمات الباقي" : ""
+            })`,
             <Money minor={preview.expectedMinor} />,
           )}
-          {counted && row("الفرق", <DiffBadge status={preview.status} minor={preview.diffMinor} />)}
+          {counted &&
+            row(
+              "الفرق",
+              <DiffBadge status={preview.status} minor={preview.diffMinor} />,
+            )}
         </>
       ) : (
-        preview.message && <div className="pt-1 text-xs text-red-600">{preview.message}</div>
+        preview.message && (
+          <div className="pt-1 text-xs text-red-600">{preview.message}</div>
+        )
       )}
     </div>
   );
@@ -85,9 +111,19 @@ export function CloseDialog({
   const submit = async () => {
     setBusy(true);
     try {
-      const s = await api.sessions.close({ label, paper, counted, shortageReason: reason, note });
+      const s = await api.sessions.close({
+        label,
+        paper,
+        counted,
+        shortageReason: reason,
+        note,
+      });
       const st = s.closing?.status;
-      toast.success(st === "shortage" ? "أُغلقت الجلسة مع تسجيل العجز" : "أُغلقت الجلسة وبدأ سجل صرف جديد");
+      toast.success(
+        st === "shortage"
+          ? "أُغلقت الجلسة مع تسجيل العجز"
+          : "أُغلقت الجلسة وبدأ سجل صرف جديد",
+      );
       onOpenChange(false);
       onDone();
     } catch (e) {
@@ -103,7 +139,8 @@ export function CloseDialog({
         <DialogHeader>
           <DialogTitle>إغلاق الجلسة</DialogTitle>
           <DialogDescription>
-            أدخل مبلغ الكشف الورقي والمبلغ الفعلي في الدرج. تُحفظ الجلسة بمصروفاتها ويبدأ سجل صرف جديد فارغ.
+            أدخل مبلغ الكشف الورقي والمبلغ الفعلي في الدرج. تُحفظ الجلسة
+            بمصروفاتها ويبدأ سجل صرف جديد فارغ.
           </DialogDescription>
         </DialogHeader>
 
@@ -116,7 +153,9 @@ export function CloseDialog({
         >
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-2">
-              <Label htmlFor="cl-paper">المبلغ في الكشف الورقي ({settings.currencyLabel})</Label>
+              <Label htmlFor="cl-paper">
+                المبلغ في الكشف الورقي ({settings.currencyLabel})
+              </Label>
               <Input
                 id="cl-paper"
                 autoFocus
@@ -128,7 +167,9 @@ export function CloseDialog({
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="cl-counted">المبلغ الفعلي في الدرج ({settings.currencyLabel})</Label>
+              <Label htmlFor="cl-counted">
+                المبلغ الفعلي في الدرج ({settings.currencyLabel})
+              </Label>
               <Input
                 id="cl-counted"
                 dir="ltr"
@@ -144,19 +185,36 @@ export function CloseDialog({
 
           {preview?.valid && status !== "balanced" && (
             <div className="space-y-2">
-              <Label htmlFor="cl-reason">{status === "shortage" ? "سبب العجز (مطلوب)" : "سبب الزيادة (اختياري)"}</Label>
-              <Input id="cl-reason" value={reason} onChange={(e) => setReason(e.target.value)} />
+              <Label htmlFor="cl-reason">
+                {status === "shortage"
+                  ? "سبب العجز (مطلوب)"
+                  : "سبب الزيادة (اختياري)"}
+              </Label>
+              <Input
+                id="cl-reason"
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+              />
             </div>
           )}
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-2">
               <Label htmlFor="cl-label">اسم الجلسة (اختياري)</Label>
-              <Input id="cl-label" value={label} placeholder="مثال: الفترة المسائية" onChange={(e) => setLabel(e.target.value)} />
+              <Input
+                id="cl-label"
+                value={label}
+                placeholder="مثال: الفترة المسائية"
+                onChange={(e) => setLabel(e.target.value)}
+              />
             </div>
             <div className="space-y-2">
               <Label htmlFor="cl-note">ملاحظات (اختياري)</Label>
-              <Input id="cl-note" value={note} onChange={(e) => setNote(e.target.value)} />
+              <Input
+                id="cl-note"
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+              />
             </div>
           </div>
 
@@ -164,7 +222,11 @@ export function CloseDialog({
             <Button type="submit" disabled={busy || !preview?.valid}>
               إغلاق الجلسة
             </Button>
-            <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => onOpenChange(false)}
+            >
               إلغاء
             </Button>
           </DialogFooter>

@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import { api, type CashSettings } from "@/cash/api";
 
 const DEFAULTS: CashSettings = {
-  currencyLabel: "د.ل",
+  currencyLabel: "ريال",
   minorDigits: 3,
   dateDisplay: "gregorian",
   timeFormat: "24",

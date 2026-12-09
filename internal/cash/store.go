@@ -17,7 +17,7 @@ func loadSessions(q Q, where string, order string, args ...any) ([]SessionDTO, e
 	}
 	out := []SessionDTO{}
 	for rows.Next() {
-		s := SessionDTO{Expenses: []ExpenseDTO{}}
+		s := SessionDTO{Expenses: []ExpenseDTO{}, Payouts: []PayoutDTO{}}
 		if err := rows.Scan(&s.ID, &s.Label, &s.Status, &s.OpenedAt, &s.ClosedAt); err != nil {
 			rows.Close()
 			return nil, err
@@ -128,6 +128,9 @@ func loadSessions(q Q, where string, order string, args ...any) ([]SessionDTO, e
 	// المشتقات
 	for i := range out {
 		s := &out[i]
+		for _, p := range s.Payouts {
+			s.PayoutsMinor += p.PaidMinor
+		}
 		for j := range s.Expenses {
 			e := &s.Expenses[j]
 			if len(e.History) > 0 {
@@ -142,8 +145,9 @@ func loadSessions(q Q, where string, order string, args ...any) ([]SessionDTO, e
 		}
 		if c := s.Closing; c != nil {
 			c.Corrected = len(c.History) > 0
-			r := calc.Compute(c.PaperMinor, s.ExpensesMinor, c.CountedMinor, c.SheetIncludesExpenses)
+			r := calc.Compute(c.PaperMinor, s.ExpensesMinor, s.PayoutsMinor, c.CountedMinor, c.SheetIncludesExpenses)
 			c.ExpensesMinor = r.ExpensesMinor
+			c.PayoutsMinor = r.PayoutsMinor
 			c.ExpectedMinor = r.ExpectedMinor
 			c.DiffMinor = r.DiffMinor
 			c.Status = string(r.Status)
@@ -195,6 +199,12 @@ func sessionExpensesTotal(q Q, sessionID int64) (int64, error) {
 	return total, err
 }
 
+func sessionPayoutsTotal(q Q, sessionID int64) (int64, error) {
+	var total int64
+	err := q.QueryRow(`SELECT COALESCE(-SUM(drawer_effect_minor), 0) FROM cash_customer_balance_entries WHERE session_id = ?`, sessionID).Scan(&total)
+	return total, err
+}
+
 func insertCorrection(q Q, entity string, entityID, sessionID int64, before, after Snapshot, reason string) error {
 	bj, err := json.Marshal(before)
 	if err != nil {
@@ -215,8 +225,9 @@ type aggRow struct {
 	id         int64
 	label      string
 	status     string
-	at         string // وقت الإغلاق أو وقت الفتح إن كانت مفتوحة
+	at         string
 	expTotal   int64
+	payTotal   int64
 	hasClosing bool
 	paper      int64
 	counted    int64
@@ -232,6 +243,7 @@ type aggRow struct {
 func loadAggs(q Q, from, to string) ([]aggRow, error) {
 	rows, err := q.Query(`SELECT s.id, s.label, s.status, COALESCE(s.closed_at, s.opened_at),
 		COALESCE((SELECT SUM(e.amount_minor) FROM cash_expenses e WHERE e.session_id = s.id), 0),
+		COALESCE((SELECT -SUM(b.drawer_effect_minor) FROM cash_customer_balance_entries b WHERE b.session_id = s.id), 0),
 		CASE WHEN c.id IS NULL THEN 0 ELSE 1 END,
 		COALESCE(c.paper_minor, 0), COALESCE(c.counted_minor, 0), COALESCE(c.sheet_includes_expenses, 0),
 		COALESCE(c.shortage_reason, ''), COALESCE(c.note, ''),
@@ -247,14 +259,14 @@ func loadAggs(q Q, from, to string) ([]aggRow, error) {
 	for rows.Next() {
 		var a aggRow
 		var hc, inc int
-		if err := rows.Scan(&a.id, &a.label, &a.status, &a.at, &a.expTotal, &hc, &a.paper, &a.counted, &inc,
+		if err := rows.Scan(&a.id, &a.label, &a.status, &a.at, &a.expTotal, &a.payTotal, &hc, &a.paper, &a.counted, &inc,
 			&a.reason, &a.note, &a.corrCount); err != nil {
 			return nil, err
 		}
 		a.hasClosing = hc == 1
 		a.includes = inc == 1
 		if a.hasClosing {
-			r := calc.Compute(a.paper, a.expTotal, a.counted, a.includes)
+			r := calc.Compute(a.paper, a.expTotal, a.payTotal, a.counted, a.includes)
 			a.diff = r.DiffMinor
 			a.diffStatus = r.Status
 		}

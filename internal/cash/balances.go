@@ -23,6 +23,12 @@ type CustomerBalanceEntryDTO struct {
 	RemainingAfterMinor int64  `json:"remainingAfterMinor"`
 	Reason              string `json:"reason"`
 	CreatedAt           string `json:"createdAt"`
+	Kind                string `json:"kind"`
+	SessionID           int64  `json:"sessionId"`
+	DrawerEffectMinor   int64  `json:"drawerEffectMinor"`
+	CorrectsEntryID     int64  `json:"correctsEntryId"`
+	PaidMinor           int64  `json:"paidMinor"`
+	Corrected           bool   `json:"corrected"`
 }
 
 type CustomerBalanceDTO struct {
@@ -39,7 +45,8 @@ type BalanceAdjustInput struct {
 	CustomerName  string `json:"customerName"`
 	CustomerPhone string `json:"customerPhone"`
 	Amount        string `json:"amount"`
-	Kind          string `json:"kind"` // increase | decrease | set
+	Kind          string `json:"kind"`   // increase | decrease | set
+	Method        string `json:"method"` // drawer | outside
 	Reason        string `json:"reason"`
 }
 
@@ -66,22 +73,43 @@ func (s *CashCustomerBalanceService) List() ([]CustomerBalanceDTO, error) {
 	rows.Close()
 
 	for i := range out {
-		rows, err = s.m.DB().Query(`SELECT id, balance_id, COALESCE(expense_id, 0), delta_minor, remaining_after_minor, reason, created_at
+		rows, err = s.m.DB().Query(`SELECT id, balance_id, COALESCE(expense_id, 0), delta_minor, remaining_after_minor, reason, created_at,
+			kind, COALESCE(session_id, 0), drawer_effect_minor, COALESCE(corrects_entry_id, 0)
 			FROM cash_customer_balance_entries WHERE balance_id = ? ORDER BY id DESC`, out[i].ID)
 		if err != nil {
 			return nil, err
 		}
 		for rows.Next() {
 			var e CustomerBalanceEntryDTO
-			if err := rows.Scan(&e.ID, &e.BalanceID, &e.ExpenseID, &e.DeltaMinor, &e.RemainingAfterMinor, &e.Reason, &e.CreatedAt); err != nil {
+			if err := rows.Scan(&e.ID, &e.BalanceID, &e.ExpenseID, &e.DeltaMinor, &e.RemainingAfterMinor, &e.Reason, &e.CreatedAt,
+				&e.Kind, &e.SessionID, &e.DrawerEffectMinor, &e.CorrectsEntryID); err != nil {
 				rows.Close()
 				return nil, err
 			}
 			out[i].Entries = append(out[i].Entries, e)
 		}
 		rows.Close()
+		finishEntries(out[i].Entries)
 	}
 	return out, nil
+}
+
+func finishEntries(list []CustomerBalanceEntryDTO) {
+	sums := map[int64]int64{}
+	counts := map[int64]int{}
+	for _, e := range list {
+		if e.CorrectsEntryID > 0 {
+			sums[e.CorrectsEntryID] += e.DrawerEffectMinor
+			counts[e.CorrectsEntryID]++
+		}
+	}
+	for i := range list {
+		e := &list[i]
+		if e.Kind == "decrease" && e.SessionID > 0 {
+			e.PaidMinor = -(e.DrawerEffectMinor + sums[e.ID])
+			e.Corrected = counts[e.ID] > 0
+		}
+	}
 }
 
 // Adjust يضيف أو ينقص أو يضبط الرصيد ويحفظ حركة بالمبلغ القديم والجديد.
@@ -113,6 +141,13 @@ func (s *CashCustomerBalanceService) Adjust(in BalanceAdjustInput) (*CustomerBal
 	kind := strings.TrimSpace(in.Kind)
 	if kind != "increase" && kind != "decrease" && kind != "set" {
 		return nil, errors.New("نوع تعديل الرصيد غير صالح")
+	}
+	method := strings.TrimSpace(in.Method)
+	if method == "" {
+		method = "drawer"
+	}
+	if method != "drawer" && method != "outside" {
+		return nil, errors.New("طريقة التسديد غير صالحة")
 	}
 
 	var (
@@ -162,19 +197,118 @@ func (s *CashCustomerBalanceService) Adjust(in BalanceAdjustInput) (*CustomerBal
 	}
 	delta := remaining - old
 
+	var sessionArg any
+	var drawerEffect int64
+	if kind == "decrease" && method == "drawer" {
+		if amount == 0 {
+			return nil, errors.New("مبلغ التسديد يجب أن يكون أكبر من صفر")
+		}
+		sid, err := openSessionID(tx)
+		if err != nil {
+			return nil, friendly(err)
+		}
+		sessionArg = sid
+		drawerEffect = -amount
+	}
+
 	now := nowISO()
 	if _, err := tx.Exec(`UPDATE cash_customer_balances SET remaining_minor = ?, customer_name = ?, customer_phone = ?, updated_at = ? WHERE id = ?`,
 		remaining, name, phone, now, id); err != nil {
 		return nil, err
 	}
-	if _, err := tx.Exec(`INSERT INTO cash_customer_balance_entries(balance_id, delta_minor, remaining_after_minor, reason, created_at)
-		VALUES (?, ?, ?, ?, ?)`, id, delta, remaining, reason, now); err != nil {
+	if _, err := tx.Exec(`INSERT INTO cash_customer_balance_entries(balance_id, delta_minor, remaining_after_minor, reason, created_at,
+		kind, session_id, drawer_effect_minor) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+		id, delta, remaining, reason, now, kind, sessionArg, drawerEffect); err != nil {
 		return nil, err
 	}
 	if err := tx.Commit(); err != nil {
 		return nil, err
 	}
 
+	list, err := s.List()
+	if err != nil {
+		return nil, err
+	}
+	for i := range list {
+		if list[i].ID == id {
+			return &list[i], nil
+		}
+	}
+	return nil, errors.New("تعذّر قراءة رصيد الزبون")
+}
+
+// CorrectPayout يصحّح تسديداً نقدياً دون حذفه ويعدّل الرصيد وأثر الدرج.
+type CorrectPayoutInput struct {
+	EntryID int64  `json:"entryId"`
+	Amount  string `json:"amount"`
+	Reason  string `json:"reason"`
+}
+
+func (s *CashCustomerBalanceService) CorrectPayout(in CorrectPayoutInput) (*CustomerBalanceDTO, error) {
+	why, err := cleanText(in.Reason, "سبب التصحيح", 300, true)
+	if err != nil {
+		return nil, err
+	}
+	tx, err := s.m.DB().Begin()
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
+	newAmount, err := parseAmount(in.Amount, readDigits(tx), true, "المبلغ")
+	if err != nil {
+		return nil, err
+	}
+
+	var balanceID, sessionID, effect int64
+	var kind string
+	err = tx.QueryRow(`SELECT balance_id, COALESCE(session_id, 0), kind, drawer_effect_minor
+		FROM cash_customer_balance_entries WHERE id = ?`, in.EntryID).Scan(&balanceID, &sessionID, &kind, &effect)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, errors.New("حركة التسديد غير موجودة")
+	}
+	if err != nil {
+		return nil, err
+	}
+	if kind != "decrease" || sessionID == 0 {
+		return nil, errors.New("يمكن تصحيح التسديدات النقدية المسجلة في جلسة فقط")
+	}
+
+	var corrSum, remaining int64
+	if err := tx.QueryRow(`SELECT COALESCE(SUM(drawer_effect_minor), 0) FROM cash_customer_balance_entries WHERE corrects_entry_id = ?`, in.EntryID).Scan(&corrSum); err != nil {
+		return nil, err
+	}
+	if err := tx.QueryRow(`SELECT remaining_minor FROM cash_customer_balances WHERE id = ?`, balanceID).Scan(&remaining); err != nil {
+		return nil, err
+	}
+
+	paid := -(effect + corrSum)
+	if newAmount == paid {
+		return nil, errors.New("لم يتغيّر مبلغ التسديد")
+	}
+	d := paid - newAmount
+	newRemaining := remaining + d
+	if newRemaining < 0 {
+		return nil, errors.New("مبلغ التسديد أكبر من الرصيد الباقي")
+	}
+
+	now := nowISO()
+	if _, err := tx.Exec(`UPDATE cash_customer_balances SET remaining_minor = ?, updated_at = ? WHERE id = ?`, newRemaining, now, balanceID); err != nil {
+		return nil, err
+	}
+	if _, err := tx.Exec(`INSERT INTO cash_customer_balance_entries(balance_id, delta_minor, remaining_after_minor, reason, created_at,
+		kind, session_id, drawer_effect_minor, corrects_entry_id) VALUES (?, ?, ?, ?, ?, 'correction', ?, ?, ?)`,
+		balanceID, d, newRemaining, why, now, sessionID, d, in.EntryID); err != nil {
+		return nil, friendly(err)
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, err
+	}
+	return s.balanceByID(balanceID)
+}
+
+// balanceByID يعيد رصيداً واحداً بحركاته.
+func (s *CashCustomerBalanceService) balanceByID(id int64) (*CustomerBalanceDTO, error) {
 	list, err := s.List()
 	if err != nil {
 		return nil, err

@@ -11,12 +11,9 @@ import {
   FileText,
   History,
   LayoutDashboard,
-  Lock,
-  Package,
-  Plus,
-  Settings,
-  Wallet,
-  Warehouse,
+  BookOpenText,
+  ClipboardList,
+  Users,
 } from "lucide-react";
 import { Toaster } from "@/components/ui/sonner";
 import { Button } from "@/components/ui/button";
@@ -44,18 +41,26 @@ import CashCorrectionsPage from "@/cash/pages/Corrections";
 import CashCurrentPage from "@/cash/pages/Current";
 import CashDaysPage from "@/cash/pages/Days";
 import CashReportsPage from "@/cash/pages/Reports";
-import CashBalancesPage from "@/cash/pages/Balances";
+// صفحات الحسابات والذمم
+import AccountsCustomersPage from "@/accounts/pages/Customers";
+import AccountsLedgerPage from "@/accounts/pages/Ledger";
+import AccountsReportsPage from "@/accounts/pages/Reports";
 
-type AppModule = "stock" | "cash";
+type AppModule = "stock" | "cash" | "accounts";
 
 // يعتمد التنقل بين الوحدتين على الصفحة النشطة، ويمنع اختلاط أقسام المخزن والصندوق.
 const isCashPage = (key: PageKey) => key.startsWith("cash");
+const isAccountsPage = (key: PageKey) => key.startsWith("accounts");
 
 export default function App() {
   const [page, setPage] = useState<PageKey>("dashboard");
   const [activeModule, setActiveModule] = useState<AppModule>("stock");
   const [nonce, setNonce] = useState(0); // يعيد تحميل الصفحة الحالية بعد أي حركة
-  const [move, setMove] = useState<{ open: boolean; kind: MoveKind; itemId?: number }>({ open: false, kind: "in" });
+  const [move, setMove] = useState<{
+    open: boolean;
+    kind: MoveKind;
+    itemId?: number;
+  }>({ open: false, kind: "in" });
   const [adminActive, setAdminActive] = useState(false);
   const [maximized, setMaximized] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
@@ -64,11 +69,14 @@ export default function App() {
   const [cashCloseOpen, setCashCloseOpen] = useState(false);
   const [cashVersion, setCashVersion] = useState(0); // يتغيّر بعد أي تسجيل أو إغلاق في الصندوق
 
-  const openMove = (kind: MoveKind = "in", itemId?: number) => setMove({ open: true, kind, itemId });
+  const openMove = (kind: MoveKind = "in", itemId?: number) =>
+    setMove({ open: true, kind, itemId });
 
   const switchModule = (module: AppModule) => {
     setActiveModule(module);
-    setPage(module === "stock" ? "dashboard" : "cashCurrent");
+    if (module === "stock") setPage("dashboard");
+    else if (module === "cash") setPage("cashCurrent");
+    else setPage("accountsCustomers");
   };
 
   // اختصارات لوحة المفاتيح: نستخدم e.code لتعمل مع لوحة المفاتيح العربية.
@@ -77,10 +85,19 @@ export default function App() {
       if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
 
       // تبديل الوحدات باختصار منفصل لا يتعارض مع تنقل الصفحات.
-      if (e.shiftKey && (e.code === "Digit1" || e.code === "Digit2")) {
+      if (
+        e.shiftKey &&
+        (e.code === "Digit1" || e.code === "Digit2" || e.code === "Digit3")
+      ) {
         e.preventDefault();
         if (document.querySelector('[role="dialog"]')) return;
-        switchModule(e.code === "Digit1" ? "stock" : "cash");
+        switchModule(
+          e.code === "Digit1"
+            ? "stock"
+            : e.code === "Digit2"
+              ? "cash"
+              : "accounts",
+        );
         return;
       }
 
@@ -114,10 +131,18 @@ export default function App() {
       })
       .catch(() => undefined);
 
-    const unsubMaximized = Events.On("common:WindowMaximise", () => setMaximized(true));
-    const unsubUnmaximized = Events.On("common:WindowUnMaximise", () => setMaximized(false));
-    const unsubFullscreen = Events.On("common:WindowFullscreen", () => setFullscreen(true));
-    const unsubUnfullscreen = Events.On("common:WindowUnFullscreen", () => setFullscreen(false));
+    const unsubMaximized = Events.On("common:WindowMaximise", () =>
+      setMaximized(true),
+    );
+    const unsubUnmaximized = Events.On("common:WindowUnMaximise", () =>
+      setMaximized(false),
+    );
+    const unsubFullscreen = Events.On("common:WindowFullscreen", () =>
+      setFullscreen(true),
+    );
+    const unsubUnfullscreen = Events.On("common:WindowUnFullscreen", () =>
+      setFullscreen(false),
+    );
 
     return () => {
       unsubMaximized();
@@ -129,7 +154,8 @@ export default function App() {
 
   // عند دخول ملء الشاشة يختفي الشريط، فننبّه مرة واحدة إلى طريقة الخروج.
   useEffect(() => {
-    if (fullscreen && !fullscreenRef.current) toast.info("ملء الشاشة: اضغط F11 أو Esc للخروج");
+    if (fullscreen && !fullscreenRef.current)
+      toast.info("ملء الشاشة: اضغط F11 أو Esc للخروج");
     fullscreenRef.current = fullscreen;
   }, [fullscreen]);
 
@@ -137,7 +163,8 @@ export default function App() {
   useEffect(() => {
     if (!fullscreen) return;
     const onEsc = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || document.querySelector('[role="dialog"]')) return;
+      if (e.key !== "Escape" || document.querySelector('[role="dialog"]'))
+        return;
       void Window.UnFullscreen();
     };
     window.addEventListener("keydown", onEsc);
@@ -152,7 +179,8 @@ export default function App() {
   // احتياط للنقر المزدوج: السحب والتكبير الأصليان يتولاهما النظام (app-region)،
   // وهذا المعالج يعمل فقط إن وصل الحدث إلى الواجهة (لينكس).
   const onTitlebarDoubleClick = (e: MouseEvent<HTMLElement>) => {
-    if ((e.target as HTMLElement).closest(".titlebar-control, .titlebar-menu")) return;
+    if ((e.target as HTMLElement).closest(".titlebar-control, .titlebar-menu"))
+      return;
     void toggleMaximize();
   };
 
@@ -161,12 +189,22 @@ export default function App() {
       key={key}
       type="button"
       onClick={() => {
-        setActiveModule(isCashPage(key) ? "cash" : "stock");
+        if (key !== "template" && key !== "settings") {
+          setActiveModule(
+            isAccountsPage(key)
+              ? "accounts"
+              : isCashPage(key)
+                ? "cash"
+                : "stock",
+          );
+        }
         setPage(key);
       }}
       className={cn(
         "flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors",
-        page === key ? "bg-accent font-semibold" : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
+        page === key
+          ? "bg-accent font-semibold"
+          : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
       )}
       data-active={page === key}
     >
@@ -195,8 +233,14 @@ export default function App() {
     { key: "cashDays", label: "سجل الأيام", icon: CalendarDays },
     { key: "cashReports", label: "تقارير الصندوق", icon: BarChart3 },
     { key: "cashCorrections", label: "سجل التصحيحات", icon: History },
-    { key: "cashBalances", label: "أرصدة الباقي", icon: CircleDollarSign },
   ];
+
+  const ACCOUNTS_NAV: { key: PageKey; label: string; icon: typeof Package }[] =
+    [
+      { key: "accountsCustomers", label: "الزبائن والأرصدة", icon: Users },
+      { key: "accountsLedger", label: "سجل الحركات", icon: BookOpenText },
+      { key: "accountsReports", label: "التقارير", icon: ClipboardList },
+    ];
 
   return (
     <DirectionProvider dir="rtl">
@@ -209,7 +253,13 @@ export default function App() {
                 openCashExpense: () => setCashExpenseOpen(true),
                 openCashClose: () => setCashCloseOpen(true),
                 goTo: (nextPage) => {
-                  setActiveModule(isCashPage(nextPage) ? "cash" : "stock");
+                  setActiveModule(
+                    isAccountsPage(nextPage)
+                      ? "accounts"
+                      : isCashPage(nextPage)
+                        ? "cash"
+                        : "stock",
+                  );
                   setPage(nextPage);
                 },
               }}
@@ -221,14 +271,25 @@ export default function App() {
                     onDoubleClick={onTitlebarDoubleClick}
                   >
                     <div className="ms-3 flex min-w-0 items-center gap-2 text-sm font-semibold">
-                      <img src="/appicon.ico" alt="" className="size-5 shrink-0 rounded-[5px] object-contain" draggable={false} />
+                      <img
+                        src="/appicon.ico"
+                        alt=""
+                        className="size-5 shrink-0 rounded-[5px] object-contain"
+                        draggable={false}
+                      />
                       <span className="truncate">إدارة مخازن المطعم</span>
                     </div>
 
-                    <nav className="module-switch ms-4 flex h-8 items-center rounded-lg border border-border bg-muted/60 p-1" aria-label="الوحدات">
+                    <nav
+                      className="module-switch ms-4 flex h-8 items-center rounded-lg border border-border bg-muted/60 p-1"
+                      aria-label="الوحدات"
+                    >
                       <button
                         type="button"
-                        className={cn("titlebar-module", activeModule === "stock" && "active")}
+                        className={cn(
+                          "titlebar-module",
+                          activeModule === "stock" && "active",
+                        )}
                         onClick={() => switchModule("stock")}
                       >
                         <Warehouse className="size-4" />
@@ -236,22 +297,55 @@ export default function App() {
                       </button>
                       <button
                         type="button"
-                        className={cn("titlebar-module", activeModule === "cash" && "active")}
+                        className={cn(
+                          "titlebar-module",
+                          activeModule === "cash" && "active",
+                        )}
                         onClick={() => switchModule("cash")}
                       >
                         <Wallet className="size-4" />
                         الصندوق
                       </button>
+                      <button
+                        type="button"
+                        className={cn(
+                          "titlebar-module",
+                          activeModule === "accounts" && "active",
+                        )}
+                        onClick={() => switchModule("accounts")}
+                      >
+                        <CircleDollarSign className="size-4" />
+                        الحسابات
+                      </button>
                     </nav>
 
                     <div className="titlebar-controls ms-auto flex h-full items-center">
-                      <button type="button" className="titlebar-control" title="تصغير" onClick={() => Window.Minimise()}>
+                      <button
+                        type="button"
+                        className="titlebar-control"
+                        title="تصغير"
+                        onClick={() => Window.Minimise()}
+                      >
                         <span className="titlebar-minimize" />
                       </button>
-                      <button type="button" className="titlebar-control" title={maximized ? "استعادة" : "تكبير"} onClick={toggleMaximize}>
-                        {maximized ? <span className="titlebar-restore" /> : <span className="titlebar-maximize" />}
+                      <button
+                        type="button"
+                        className="titlebar-control"
+                        title={maximized ? "استعادة" : "تكبير"}
+                        onClick={toggleMaximize}
+                      >
+                        {maximized ? (
+                          <span className="titlebar-restore" />
+                        ) : (
+                          <span className="titlebar-maximize" />
+                        )}
                       </button>
-                      <button type="button" className="titlebar-control titlebar-close" title="إغلاق" onClick={() => Window.Close()}>
+                      <button
+                        type="button"
+                        className="titlebar-control titlebar-close"
+                        title="إغلاق"
+                        onClick={() => Window.Close()}
+                      >
                         <span className="titlebar-close-icon" />
                       </button>
                     </div>
@@ -259,14 +353,33 @@ export default function App() {
                 )}
 
                 {fullscreen && (
-                  <div className="fullscreen-module-switch" aria-label="الوحدات">
-                    <button type="button" className={cn(activeModule === "stock" && "active")} onClick={() => switchModule("stock")}>
+                  <div
+                    className="fullscreen-module-switch"
+                    aria-label="الوحدات"
+                  >
+                    <button
+                      type="button"
+                      className={cn(activeModule === "stock" && "active")}
+                      onClick={() => switchModule("stock")}
+                    >
                       <Warehouse className="size-4" />
                       المخزن
                     </button>
-                    <button type="button" className={cn(activeModule === "cash" && "active")} onClick={() => switchModule("cash")}>
+                    <button
+                      type="button"
+                      className={cn(activeModule === "cash" && "active")}
+                      onClick={() => switchModule("cash")}
+                    >
                       <Wallet className="size-4" />
                       الصندوق
+                    </button>
+                    <button
+                      type="button"
+                      className={cn(activeModule === "accounts" && "active")}
+                      onClick={() => switchModule("accounts")}
+                    >
+                      <CircleDollarSign className="size-4" />
+                      الحسابات
                     </button>
                   </div>
                 )}
@@ -277,67 +390,152 @@ export default function App() {
                       <>
                         <div className="sidebar-brand mb-2 flex items-center gap-3 rounded-xl px-2 py-2">
                           <div className="grid size-10 place-items-center overflow-hidden rounded-xl border border-amber-200 bg-blue-800">
-                          <img src="/warehouse-mark.png" alt="" className="size-10 object-contain" draggable={false} />
+                            <img
+                              src="/warehouse-mark.png"
+                              alt=""
+                              className="size-10 object-contain"
+                              draggable={false}
+                            />
                           </div>
                           <div className="min-w-0">
                             <div className="text-sm font-bold">المخزن</div>
-                            <div className="text-xs text-muted-foreground">إدارة الأصناف والحركات</div>
+                            <div className="text-xs text-muted-foreground">
+                              إدارة الأصناف والحركات
+                            </div>
                           </div>
                         </div>
-                        <Button className="mb-1" onClick={() => openMove()} title="Ctrl+N">
+                        <Button
+                          className="mb-1"
+                          onClick={() => openMove()}
+                          title="Ctrl+N"
+                        >
                           <Plus className="size-4" /> حركة
-                          <span dir="ltr" className="ms-auto text-xs opacity-70">Ctrl+N</span>
+                          <span
+                            dir="ltr"
+                            className="ms-auto text-xs opacity-70"
+                          >
+                            Ctrl+N
+                          </span>
                         </Button>
-                        {NAV.slice(0, 6).map(({ key, label, icon }) => navItem(key, label, icon))}
-                        <div className="mt-auto border-t pt-2" />
-                        {NAV.slice(6).map(({ key, label, icon }) => navItem(key, label, icon))}
+                        {NAV.slice(0, 6).map(({ key, label, icon }) =>
+                          navItem(key, label, icon),
+                        )}
+                      </>
+                    ) : activeModule === "cash" ? (
+                      <>
+                        <div className="sidebar-brand mb-2 flex items-center gap-3 rounded-xl px-2 py-2">
+                          <div className="grid size-10 place-items-center overflow-hidden rounded-xl border border-amber-200 bg-orange-400">
+                            <img
+                              src="/cash-mark.png"
+                              alt=""
+                              className="size-9 object-contain"
+                              draggable={false}
+                            />
+                          </div>
+                          <div className="min-w-0">
+                            <div className="text-sm font-bold">الصندوق</div>
+                            <div className="text-xs text-muted-foreground">
+                              الجلسات والمصروفات
+                            </div>
+                          </div>
+                        </div>
+                        <Button
+                          variant="outline"
+                          onClick={() => setCashExpenseOpen(true)}
+                          title="Ctrl+M"
+                        >
+                          <Plus className="size-4" /> مصروف صندوق
+                          <span
+                            dir="ltr"
+                            className="ms-auto text-xs opacity-60"
+                          >
+                            Ctrl+M
+                          </span>
+                        </Button>
+                        <Button
+                          className="mb-1"
+                          variant="outline"
+                          onClick={() => setCashCloseOpen(true)}
+                          title="Ctrl+E"
+                        >
+                          <Lock className="size-4" /> إغلاق الجلسة
+                          <span
+                            dir="ltr"
+                            className="ms-auto text-xs opacity-60"
+                          >
+                            Ctrl+E
+                          </span>
+                        </Button>
+                        {CASH_NAV.map(({ key, label, icon }) =>
+                          navItem(key, label, icon),
+                        )}
                       </>
                     ) : (
                       <>
                         <div className="sidebar-brand mb-2 flex items-center gap-3 rounded-xl px-2 py-2">
-                          <div className="grid size-10 place-items-center overflow-hidden rounded-xl border border-amber-200 bg-orange-400">
-                            <img src="/cash-mark.png" alt="" className="size-9 object-contain" draggable={false} />
+                          <div className="grid size-10 place-items-center overflow-hidden rounded-xl border border-amber-200 bg-green-400">
+                            <img
+                              src="/accounts-mark.png"
+                              alt=""
+                              className="size-9 object-contain"
+                              draggable={false}
+                            />
                           </div>
                           <div className="min-w-0">
-                            <div className="text-sm font-bold">الصندوق</div>
-                            <div className="text-xs text-muted-foreground">الجلسات والمصروفات</div>
+                            <div className="text-sm font-bold">الحسابات</div>
+                            <div className="text-xs text-muted-foreground">
+                              العملاء والدفاتر
+                            </div>
                           </div>
                         </div>
-                        <Button variant="outline" onClick={() => setCashExpenseOpen(true)} title="Ctrl+M">
-                          <Plus className="size-4" /> مصروف صندوق
-                          <span dir="ltr" className="ms-auto text-xs opacity-60">Ctrl+M</span>
-                        </Button>
-                        <Button className="mb-1" variant="outline" onClick={() => setCashCloseOpen(true)} title="Ctrl+E">
-                          <Lock className="size-4" /> إغلاق الجلسة
-                          <span dir="ltr" className="ms-auto text-xs opacity-60">Ctrl+E</span>
-                        </Button>
-                        {CASH_NAV.map(({ key, label, icon }) => navItem(key, label, icon))}
+                        {ACCOUNTS_NAV.map(({ key, label, icon }) =>
+                          navItem(key, label, icon),
+                        )}
                       </>
+                    )}
+                    <div className="mt-auto border-t pt-2" />
+                    {NAV.slice(6).map(({ key, label, icon }) =>
+                      navItem(key, label, icon),
                     )}
                   </aside>
 
                   <main className="flex-1 overflow-auto p-6">
-                    <div key={page} className="page-enter mx-auto w-full max-w-[1280px]">
-                    {page === "dashboard" && <DashboardPage key={nonce} />}
-                    {page === "items" && <ItemsPage key={nonce} onMove={openMove} />}
-                    {page === "movements" && <MovementsPage key={nonce} adminActive={adminActive} />}
-                    {page === "inventory" && <InventoryPage key={nonce} />}
-                    {page === "reports" && <ReportsPage key={nonce} />}
-                    {page === "lookups" && <LookupsPage key={nonce} />}
-                    {page === "template" && <PrintTemplatePage />}
-                    {page === "settings" && <SettingsPage />}
-                    {page === "cashCurrent" && (
-                      <CashCurrentPage
-                        version={cashVersion}
-                        onAdd={() => setCashExpenseOpen(true)}
-                        onClose={() => setCashCloseOpen(true)}
-                        onBalances={() => setPage("cashBalances")}
-                      />
-                    )}
-                    {page === "cashDays" && <CashDaysPage key={cashVersion} />}
-                    {page === "cashReports" && <CashReportsPage key={cashVersion} />}
-                    {page === "cashCorrections" && <CashCorrectionsPage key={cashVersion} />}
-                    {page === "cashBalances" && <CashBalancesPage key={cashVersion} />}
+                    <div
+                      key={page}
+                      className="page-enter mx-auto w-full max-w-[1280px]"
+                    >
+                      {page === "dashboard" && <DashboardPage key={nonce} />}
+                      {page === "items" && (
+                        <ItemsPage key={nonce} onMove={openMove} />
+                      )}
+                      {page === "movements" && (
+                        <MovementsPage key={nonce} adminActive={adminActive} />
+                      )}
+                      {page === "inventory" && <InventoryPage key={nonce} />}
+                      {page === "reports" && <ReportsPage key={nonce} />}
+                      {page === "lookups" && <LookupsPage key={nonce} />}
+                      {page === "template" && <PrintTemplatePage />}
+                      {page === "settings" && <SettingsPage />}
+                      {page === "cashCurrent" && (
+                        <CashCurrentPage
+                          version={cashVersion}
+                          onAdd={() => setCashExpenseOpen(true)}
+                          onClose={() => setCashCloseOpen(true)}
+                          onBalances={() => {
+                            setActiveModule("accounts");
+                            setPage("accountsCustomers");
+                          }}
+                        />
+                      )}
+                      {page === "cashDays" && (
+                        <CashDaysPage key={cashVersion} />
+                      )}
+                      {page === "cashReports" && (
+                        <CashReportsPage key={cashVersion} />
+                      )}
+                      {page === "cashCorrections" && (
+                        <CashCorrectionsPage key={cashVersion} />
+                      )}
                     </div>
                   </main>
                 </div>

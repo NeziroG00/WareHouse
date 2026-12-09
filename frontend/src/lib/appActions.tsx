@@ -13,7 +13,9 @@ export type PageKey =
   | "cashDays"
   | "cashReports"
   | "cashCorrections"
-  | "cashBalances";
+  | "accountsCustomers"
+  | "accountsLedger"
+  | "accountsReports";
 
 export interface AppActions {
   openMovement: () => void;
@@ -24,12 +26,23 @@ export interface AppActions {
 
 const AppActionsContext = createContext<AppActions | null>(null);
 
-export function AppActionsProvider({ value, children }: { value: AppActions; children: ReactNode }) {
-  return <AppActionsContext.Provider value={value}>{children}</AppActionsContext.Provider>;
+export function AppActionsProvider({
+  value,
+  children,
+}: {
+  value: AppActions;
+  children: ReactNode;
+}) {
+  return (
+    <AppActionsContext.Provider value={value}>
+      {children}
+    </AppActionsContext.Provider>
+  );
 }
 
 export function useAppActions(): AppActions {
   const value = useContext(AppActionsContext);
-  if (!value) throw new Error("useAppActions يجب استخدامه داخل AppActionsProvider");
+  if (!value)
+    throw new Error("useAppActions يجب استخدامه داخل AppActionsProvider");
   return value;
 }

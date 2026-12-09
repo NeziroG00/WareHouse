@@ -4,8 +4,8 @@ import (
 	"database/sql"
 	"errors"
 
-	"warehouse-app/internal/db"
 	"warehouse-app/internal/cash/calc"
+	"warehouse-app/internal/db"
 )
 
 type CashSessionService struct{ base }
@@ -99,6 +99,7 @@ type PreviewDTO struct {
 	Valid                 bool   `json:"valid"`
 	Message               string `json:"message"`
 	ExpensesMinor         int64  `json:"expensesMinor"`
+	PayoutsMinor          int64  `json:"payoutsMinor"`
 	ExpectedMinor         int64  `json:"expectedMinor"`
 	DiffMinor             int64  `json:"diffMinor"`
 	Status                string `json:"status"`
@@ -125,12 +126,18 @@ func (s *CashSessionService) Preview(in PreviewInput) (*PreviewDTO, error) {
 		if out.ExpensesMinor, err = sessionExpensesTotal(d, sid); err != nil {
 			return nil, err
 		}
+		if out.PayoutsMinor, err = sessionPayoutsTotal(d, sid); err != nil {
+			return nil, err
+		}
 	} else {
 		var sid int64
 		err := d.QueryRow(`SELECT id FROM cash_sessions WHERE status = 'open'`).Scan(&sid)
 		switch {
 		case err == nil:
 			if out.ExpensesMinor, err = sessionExpensesTotal(d, sid); err != nil {
+				return nil, err
+			}
+			if out.PayoutsMinor, err = sessionPayoutsTotal(d, sid); err != nil {
 				return nil, err
 			}
 		case errors.Is(err, sql.ErrNoRows):
@@ -150,7 +157,7 @@ func (s *CashSessionService) Preview(in PreviewInput) (*PreviewDTO, error) {
 		}
 		return out, nil
 	}
-	r := calc.Compute(paper, out.ExpensesMinor, counted, out.SheetIncludesExpenses)
+	r := calc.Compute(paper, out.ExpensesMinor, out.PayoutsMinor, counted, out.SheetIncludesExpenses)
 	out.Valid = true
 	out.ExpectedMinor = r.ExpectedMinor
 	out.DiffMinor = r.DiffMinor
@@ -209,7 +216,11 @@ func (s *CashSessionService) Close(in CloseInput) (*SessionDTO, error) {
 	if err != nil {
 		return nil, err
 	}
-	r := calc.Compute(paper, exp, counted, includes)
+	pay, err := sessionPayoutsTotal(tx, sid)
+	if err != nil {
+		return nil, err
+	}
+	r := calc.Compute(paper, exp, pay, counted, includes)
 	if r.Status == calc.Shortage && reason == "" {
 		return nil, errors.New("سبب العجز مطلوب عند وجود نقص في الدرج")
 	}
@@ -223,9 +234,9 @@ func (s *CashSessionService) Close(in CloseInput) (*SessionDTO, error) {
 		inc = 1
 	}
 	if _, err := tx.Exec(`INSERT INTO cash_closings(session_id, paper_minor, counted_minor, sheet_includes_expenses,
-		expenses_minor, expected_minor, diff_minor, shortage_reason, note, created_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		sid, paper, counted, inc, r.ExpensesMinor, r.ExpectedMinor, r.DiffMinor, reason, note, now); err != nil {
+		expenses_minor, payouts_minor, expected_minor, diff_minor, shortage_reason, note, created_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		sid, paper, counted, inc, r.ExpensesMinor, r.PayoutsMinor, r.ExpectedMinor, r.DiffMinor, reason, note, now); err != nil {
 		return nil, friendly(err)
 	}
 	if _, err := tx.Exec(`UPDATE cash_sessions SET status = 'closed', closed_at = ?,
@@ -298,7 +309,11 @@ func (s *CashSessionService) CorrectClosing(in CorrectClosingInput) (*SessionDTO
 	if err != nil {
 		return nil, err
 	}
-	r := calc.Compute(paper, exp, counted, inc == 1)
+	pay, err := sessionPayoutsTotal(tx, sid)
+	if err != nil {
+		return nil, err
+	}
+	r := calc.Compute(paper, exp, pay, counted, inc == 1)
 	if r.Status == calc.Shortage && newReason == "" {
 		return nil, errors.New("سبب العجز مطلوب عند وجود نقص في الدرج")
 	}
@@ -313,8 +328,8 @@ func (s *CashSessionService) CorrectClosing(in CorrectClosingInput) (*SessionDTO
 	after := Snapshot{PaperMinor: paper, CountedMinor: counted, DiffMinor: r.DiffMinor, ShortageReason: newReason, Note: newNote}
 
 	if _, err := tx.Exec(`UPDATE cash_closings SET paper_minor = ?, counted_minor = ?, expenses_minor = ?,
-		expected_minor = ?, diff_minor = ?, shortage_reason = ?, note = ? WHERE id = ?`,
-		paper, counted, r.ExpensesMinor, r.ExpectedMinor, r.DiffMinor, newReason, newNote, in.ClosingID); err != nil {
+		payouts_minor = ?, expected_minor = ?, diff_minor = ?, shortage_reason = ?, note = ? WHERE id = ?`,
+		paper, counted, r.ExpensesMinor, r.PayoutsMinor, r.ExpectedMinor, r.DiffMinor, newReason, newNote, in.ClosingID); err != nil {
 		return nil, friendly(err)
 	}
 	if err := insertCorrection(tx, "closing", in.ClosingID, sid, before, after, why); err != nil {

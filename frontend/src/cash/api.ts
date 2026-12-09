@@ -66,6 +66,7 @@ export interface Closing {
   countedMinor: number;
   sheetIncludesExpenses: boolean;
   expensesMinor: number;
+  payoutsMinor: number;
   expectedMinor: number;
   diffMinor: number;
   recordedDiffMinor: number;
@@ -87,6 +88,8 @@ export interface Session {
   expensesMinor: number;
   expenseCount: number;
   expenses: Expense[];
+  payoutsMinor: number;
+  payouts: Payout[];
   closing: Closing | null;
 }
 
@@ -105,6 +108,7 @@ export interface Preview {
   valid: boolean;
   message: string;
   expensesMinor: number;
+  payoutsMinor: number;
   expectedMinor: number;
   diffMinor: number;
   status: DiffStatus;
@@ -125,7 +129,13 @@ export interface RangeFilter {
 }
 
 export interface ReportData {
-  totals: { sessions: number; expensesMinor: number; shortageMinor: number; surplusMinor: number; corrections: number };
+  totals: {
+    sessions: number;
+    expensesMinor: number;
+    shortageMinor: number;
+    surplusMinor: number;
+    corrections: number;
+  };
   days: DaySummary[];
   purposes: { purpose: string; count: number; totalMinor: number }[];
   diffs: {
@@ -143,11 +153,17 @@ const call = <T>(p: unknown) => p as Promise<T>;
 const list = <T>(p: unknown) => (p as Promise<T[] | null>).then((r) => r ?? []);
 
 // Go يعيد null بدل المصفوفة الفارغة أحياناً؛ نطبّع ذلك هنا مرة واحدة.
-const fixExpense = (e: Expense): Expense => ({ ...e, history: e.history ?? [] });
+const fixExpense = (e: Expense): Expense => ({
+  ...e,
+  history: e.history ?? [],
+});
 const fixSession = (s: Session): Session => ({
   ...s,
   expenses: (s.expenses ?? []).map(fixExpense),
-  closing: s.closing ? { ...s.closing, history: s.closing.history ?? [] } : null,
+  payouts: s.payouts ?? [],
+  closing: s.closing
+    ? { ...s.closing, history: s.closing.history ?? [] }
+    : null,
 });
 const fixSessionOrNull = (s: Session | null) => (s ? fixSession(s) : null);
 
@@ -187,6 +203,12 @@ export interface CustomerBalanceEntry {
   remainingAfterMinor: number;
   reason: string;
   createdAt: string;
+  kind: "increase" | "decrease" | "set" | "correction" | "";
+  sessionId: number;
+  drawerEffectMinor: number;
+  correctsEntryId: number;
+  paidMinor: number;
+  corrected: boolean;
 }
 
 export interface CustomerBalance {
@@ -204,30 +226,80 @@ export interface BalanceAdjustInput {
   customerPhone: string;
   amount: string;
   kind: "increase" | "decrease" | "set";
+  method?: "drawer" | "outside";
   reason: string;
+}
+
+export interface CorrectPayoutInput {
+  entryId: number;
+  amount: string;
+  reason: string;
+}
+
+export interface Payout {
+  entryId: number;
+  balanceId: number;
+  customerName: string;
+  customerPhone: string;
+  paidMinor: number;
+  originalMinor: number;
+  corrected: boolean;
+  voided: boolean;
+  correctionReason: string;
+  reason: string;
+  createdAt: string;
 }
 
 export const api = {
   sessions: {
-    current: () => call<Session | null>(CashSessionService.Current()).then(fixSessionOrNull),
-    lastClosed: () => call<Session | null>(CashSessionService.LastClosed()).then(fixSessionOrNull),
-    start: (label: string) => call<Session>(CashSessionService.Start(label)).then(fixSession),
-    day: (r: RangeFilter) => list<Session>(CashSessionService.Day(r.from, r.to)).then((l) => l.map(fixSession)),
-    days: (r: RangeFilter) => list<DaySummary>(CashSessionService.Days(r.from, r.to)),
+    current: () =>
+      call<Session | null>(CashSessionService.Current()).then(fixSessionOrNull),
+    lastClosed: () =>
+      call<Session | null>(CashSessionService.LastClosed()).then(
+        fixSessionOrNull,
+      ),
+    start: (label: string) =>
+      call<Session>(CashSessionService.Start(label)).then(fixSession),
+    day: (r: RangeFilter) =>
+      list<Session>(CashSessionService.Day(r.from, r.to)).then((l) =>
+        l.map(fixSession),
+      ),
+    days: (r: RangeFilter) =>
+      list<DaySummary>(CashSessionService.Days(r.from, r.to)),
     preview: (v: { paper: string; counted: string; closingId?: number }) =>
-      call<Preview>(CashSessionService.Preview({ closingId: 0, ...v } as never)),
-    close: (v: CloseInput) => call<Session>(CashSessionService.Close(v as never)).then(fixSession),
-    correctClosing: (v: CorrectClosingInput) => call<Session>(CashSessionService.CorrectClosing(v as never)).then(fixSession),
+      call<Preview>(
+        CashSessionService.Preview({ closingId: 0, ...v } as never),
+      ),
+    close: (v: CloseInput) =>
+      call<Session>(CashSessionService.Close(v as never)).then(fixSession),
+    correctClosing: (v: CorrectClosingInput) =>
+      call<Session>(CashSessionService.CorrectClosing(v as never)).then(
+        fixSession,
+      ),
   },
   expenses: {
     add: (v: ExpenseInput) => call<Expense>(CashExpenseService.Add(v as never)),
-    correct: (v: CorrectExpenseInput) => call<Expense>(CashExpenseService.Correct(v as never)).then(fixExpense),
+    correct: (v: CorrectExpenseInput) =>
+      call<Expense>(CashExpenseService.Correct(v as never)).then(fixExpense),
     purposes: () => list<string>(CashExpenseService.Purposes()),
   },
   corrections: {
-    list: (f: { from?: string; to?: string; entity?: string; limit?: number; offset?: number }) =>
+    list: (f: {
+      from?: string;
+      to?: string;
+      entity?: string;
+      limit?: number;
+      offset?: number;
+    }) =>
       call<{ rows: Correction[] | null; total: number }>(
-        CashCorrectionService.List({ from: "", to: "", entity: "", limit: 50, offset: 0, ...f } as never),
+        CashCorrectionService.List({
+          from: "",
+          to: "",
+          entity: "",
+          limit: 50,
+          offset: 0,
+          ...f,
+        } as never),
       ).then((p) => ({ rows: p.rows ?? [], total: p.total })),
   },
   reports: {
@@ -240,9 +312,12 @@ export const api = {
       })),
   },
   exports: {
-    report: (r: RangeFilter) => call<string>(CashExportService.Report(r as never)),
-    expenses: (r: RangeFilter) => call<string>(CashExportService.Expenses(r as never)),
-    corrections: (r: RangeFilter) => call<string>(CashExportService.Corrections(r as never)),
+    report: (r: RangeFilter) =>
+      call<string>(CashExportService.Report(r as never)),
+    expenses: (r: RangeFilter) =>
+      call<string>(CashExportService.Expenses(r as never)),
+    corrections: (r: RangeFilter) =>
+      call<string>(CashExportService.Corrections(r as never)),
   },
   settings: {
     get: () => call<CashSettings>(CashSettingsService.Get()),
@@ -250,6 +325,11 @@ export const api = {
   },
   customerBalances: {
     list: () => list<CustomerBalance>(CashCustomerBalanceService.List()),
-    adjust: (v: BalanceAdjustInput) => call<CustomerBalance>(CashCustomerBalanceService.Adjust(v as never)),
+    adjust: (v: BalanceAdjustInput) =>
+      call<CustomerBalance>(CashCustomerBalanceService.Adjust(v as never)),
+    correctPayout: (v: CorrectPayoutInput) =>
+      call<CustomerBalance>(
+        CashCustomerBalanceService.CorrectPayout(v as never),
+      ),
   },
 };

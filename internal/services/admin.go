@@ -1,7 +1,6 @@
 package services
 
 import (
-	"errors"
 	"sync"
 	"time"
 
@@ -60,7 +59,7 @@ func (s *AdminService) Enter(digits string) (bool, error) {
 		s.lockMinutes *= 2
 		s.failed = 0
 	}
-	return false, errors.New("")
+	return false, nil
 }
 
 func (s *AdminService) Exit() { s.mu.Lock(); s.active = false; s.mu.Unlock() }
