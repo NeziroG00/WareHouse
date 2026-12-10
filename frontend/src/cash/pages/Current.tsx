@@ -66,13 +66,6 @@ export default function CurrentPage({
           <Lock className="size-4" />
           إغلاق الجلسة
         </Button>
-        <Button
-          className="bg-emerald-700 text-white hover:bg-emerald-800"
-          onClick={onBalances}
-        >
-          <CircleDollarSign className="size-4" />
-          أرصدة الباقي
-        </Button>
       </PageHeader>
 
       {!loaded ? (

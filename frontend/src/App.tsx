@@ -19,7 +19,7 @@ import {
   Settings,
   Wallet,
   Plus,
-  Lock,
+  Lock as LockIcon,
 } from "lucide-react";
 import { Toaster } from "@/components/ui/sonner";
 import { Button } from "@/components/ui/button";
@@ -464,7 +464,7 @@ export default function App() {
                           onClick={() => setCashCloseOpen(true)}
                           title="Ctrl+E"
                         >
-                          <Lock className="size-4" /> إغلاق الجلسة
+                        <LockIcon className="size-4" /> إغلاق الجلسة
                           <span
                             dir="ltr"
                             className="ms-auto text-xs opacity-60"
@@ -481,14 +481,14 @@ export default function App() {
                         <div className="sidebar-brand mb-2 flex items-center gap-3 rounded-xl px-2 py-2">
                           <div className="grid size-10 place-items-center overflow-hidden rounded-xl border border-amber-200 bg-green-400">
                             <img
-                              src="/accounts-mark.png"
+                              src="/debts-mark.png"
                               alt=""
                               className="size-9 object-contain"
                               draggable={false}
                             />
                           </div>
                           <div className="min-w-0">
-                            <div className="text-sm font-bold">الحسابات</div>
+                            <div className="text-sm font-bold">الذمئم</div>
                             <div className="text-xs text-muted-foreground">
                               العملاء والدفاتر
                             </div>
@@ -508,7 +508,7 @@ export default function App() {
                   <main className="flex-1 overflow-auto p-6">
                     <div
                       key={page}
-                      className="page-enter mx-auto w-full max-w-[1280px]"
+                      className="page-enter mx-auto w-full max-w-7xl"
                     >
                       {page === "dashboard" && <DashboardPage key={nonce} />}
                       {page === "items" && (
@@ -541,6 +541,15 @@ export default function App() {
                       )}
                       {page === "cashCorrections" && (
                         <CashCorrectionsPage key={cashVersion} />
+                      )}
+                      {page === "accountsCustomers" && (
+                        <AccountsCustomersPage key={nonce} />
+                      )}
+                      {page === "accountsLedger" && (
+                        <AccountsLedgerPage key={nonce} />
+                      )}
+                      {page === "accountsReports" && (
+                        <AccountsReportsPage key={nonce} />
                       )}
                     </div>
                   </main>

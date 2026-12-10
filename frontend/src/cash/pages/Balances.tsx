@@ -38,7 +38,6 @@ export default function BalancesPage() {
   const [amount, setAmount] = useState("");
   const [kind, setKind] = useState<"increase" | "decrease" | "set">("increase");
   const [reason, setReason] = useState("");
-  const [_method, setMethod] = useState<"drawer" | "outside">("drawer");
 
   const load = useCallback(async () => {
     try {
@@ -98,7 +97,7 @@ export default function BalancesPage() {
     <div>
       <PageHeader title="أرصدة الباقي">
         <Button
-          className="bg-emerald-700 hover:bg-emerald-800"
+          className="bg-emerald-700  hover:bg-emerald-800"
           onClick={() => {
             resetDialog();
             setOpen(true);
