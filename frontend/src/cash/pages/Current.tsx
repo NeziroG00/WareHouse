@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Lock, Plus, CircleDollarSign } from "lucide-react";
+import { Lock, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { api, errMsg, type Session } from "@/cash/api";
@@ -12,7 +12,6 @@ import { ConfirmDialog } from "@/components/ConfirmDialog";
 export default function CurrentPage({
   onAdd,
   onClose,
-  onBalances,
   version,
 }: {
   onAdd: () => void;
