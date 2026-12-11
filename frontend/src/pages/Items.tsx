@@ -1,19 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { Package, Plus } from "lucide-react";
 import { toast } from "sonner";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table";
+import { Badge, Button, Card, Input, Panel, PanelHeader, PanelStat, Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui";
 import { api, errMsg, type Item, type MoveKind, type Named } from "@/lib/api";
-import { cn } from "@/lib/utils";
-import { AlertBadge, Empty, PageHeader, PrintButton, Th } from "@/components/common";
-import { stockSheet } from "@/lib/sheets";
+import { cn, stockSheet } from "@/lib/shared";
+import { AlertBadge, Empty, ExportButton, PageHeader, PrintButton, Th } from "@/components/common";
 import { ItemDialog } from "@/components/ItemDialog";
-import { ExportButton } from "@/components/ExportButton";
-import { Panel, PanelHeader, PanelStat } from "@/components/ui/panel";
-import { useAppActions } from "@/lib/appActions";
+import { useAppActions } from "@/lib/context";
 
 export default function ItemsPage({ onMove }: { onMove: (kind: MoveKind, itemId?: number) => void }) {
   const [warehouses, setWarehouses] = useState<Named[]>([]);

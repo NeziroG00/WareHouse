@@ -6,12 +6,31 @@ import (
 	"strings"
 	"time"
 
+	"github.com/wailsapp/wails/v3/pkg/application"
+
 	"warehouse-app/internal/db"
 	"warehouse-app/internal/stock"
 	"warehouse-app/internal/units"
 )
 
 type base struct{ m *db.Manager }
+
+// pickSaveFile يفتح نافذة «حفظ باسم». يعيد "" إذا ألغى المستخدم.
+func pickSaveFile(title, defaultName, filterName, pattern string) (string, error) {
+	return application.Get().Dialog.SaveFile().
+		SetMessage(title).
+		SetFilename(defaultName).
+		AddFilter(filterName, pattern).
+		PromptForSingleSelection()
+}
+
+// pickOpenFile يفتح نافذة اختيار ملف. يعيد "" إذا ألغى المستخدم.
+func pickOpenFile(title string) (string, error) {
+	return application.Get().Dialog.OpenFile().
+		SetTitle(title).
+		AddFilter("نسخة احتياطية (*.db)", "*.db").
+		PromptForSingleSelection()
+}
 
 func friendly(err error) error {
 	if err == nil {

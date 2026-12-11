@@ -1,22 +1,11 @@
 import { useState, type ReactNode } from "react";
 import { AlertTriangle, CircleDollarSign, Pencil } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Panel, PanelFooter, PanelHeader } from "@/components/ui/panel";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Badge, Button, Panel, PanelFooter, PanelHeader, Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui";
 import type { Correction, Expense, Payout, Session } from "@/cash/api";
 import { Th } from "@/components/common";
 import { CorrectedBadge, DiffBadge, Money, TimeText } from "@/cash/ui";
-import { HistoryDialog } from "@/cash/components/CorrectionView";
-import { ExpenseDialog } from "@/cash/components/ExpenseDialog";
-import { CorrectClosingDialog } from "@/cash/components/CorrectClosingDialog";
-import { CorrectPayoutDialog } from "@/cash/components/CorrectPayoutDialog";
+import { ExpenseDialog } from "@/cash/components/SessionDialogs";
+import { CorrectClosingDialog, CorrectPayoutDialog, HistoryDialog } from "@/cash/components/CorrectionDialogs";
 
 export const sessionTitle = (s: Pick<Session, "id" | "label">) =>
   s.label || `جلسة ${s.id}`;

@@ -19,6 +19,9 @@ export interface BalanceAdjustInput {
     "reason": string;
 }
 
+/**
+ * إعدادات الصندوق (جدول settings المشترك بمفاتيح تبدأ بـ cash_).
+ */
 export interface CashSettingsDTO {
     /**
      * مثل: د.ل

@@ -1,13 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Lock, Plus } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Button, Card } from "@/components/ui";
 import { api, errMsg, type Session } from "@/cash/api";
-import { DateText, PageHeader, PageSkeleton } from "@/components/common";
+import { ConfirmDialog, DateText, PageHeader, PageSkeleton } from "@/components/common";
 import { DiffBadge, Money, StatCard } from "@/cash/ui";
 import { SessionCard, sessionTitle } from "@/cash/components/SessionCard";
-import { ConfirmDialog } from "@/components/ConfirmDialog";
 
 export default function CurrentPage({
   onAdd,

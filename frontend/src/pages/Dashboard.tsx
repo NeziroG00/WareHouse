@@ -1,10 +1,9 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { AlertTriangle, Bell, PackageX } from "lucide-react";
 import { toast } from "sonner";
-import { Empty, PageHeader } from "@/components/common";
-import { Panel, PanelHeader } from "@/components/ui/panel";
+import { Empty, MovementTable, PageHeader } from "@/components/common";
+import { Panel, PanelHeader } from "@/components/ui";
 import { api, errMsg, type Dashboard, type Item } from "@/lib/api";
-import { MovementTable } from "@/components/MovementTable";
 
 function Stat({ label, value }: { label: string; value: number }) {
   return (

@@ -21,15 +21,12 @@ import {
   Plus,
   Lock as LockIcon,
 } from "lucide-react";
-import { Toaster } from "@/components/ui/sonner";
-import { Button } from "@/components/ui/button";
+import { Button, Toaster } from "@/components/ui";
+import { AdminMode, StartupAlert } from "@/components/common";
 import { MovementDialog } from "@/components/MovementDialog";
-import { StartupAlert } from "@/components/StartupAlert";
-import { SettingsProvider } from "@/lib/settings";
-import { TemplateProvider } from "@/lib/template";
-import { AppActionsProvider, type PageKey } from "@/lib/appActions";
+import { AppActionsProvider, SettingsProvider, TemplateProvider, type PageKey } from "@/lib/context";
 import type { MoveKind } from "@/lib/api";
-import { cn } from "@/lib/utils";
+import { cn } from "@/lib/shared";
 import DashboardPage from "@/pages/Dashboard";
 import ReportsPage from "@/pages/Reports";
 import InventoryPage from "@/pages/Inventory";
@@ -38,19 +35,16 @@ import LookupsPage from "@/pages/Lookups";
 import MovementsPage from "@/pages/Movements";
 import PrintTemplatePage from "@/pages/PrintTemplate";
 import SettingsPage from "@/pages/Settings";
-import { AdminMode } from "@/components/AdminMode";
 // وحدة الصندوق (BoxMUT سابقاً): كل شيء في src/cash
-import { CashSettingsProvider } from "@/cash/settings";
-import { CloseDialog as CashCloseDialog } from "@/cash/components/CloseDialog";
-import { ExpenseDialog as CashExpenseDialog } from "@/cash/components/ExpenseDialog";
+import { CashSettingsProvider } from "@/cash/ui";
+import { CloseDialog as CashCloseDialog, ExpenseDialog as CashExpenseDialog } from "@/cash/components/SessionDialogs";
 import CashCorrectionsPage from "@/cash/pages/Corrections";
 import CashCurrentPage from "@/cash/pages/Current";
 import CashDaysPage from "@/cash/pages/Days";
 import CashReportsPage from "@/cash/pages/Reports";
+import BalancesPage from "@/cash/pages/Balances";
 // صفحات الحسابات والذمم
-import AccountsCustomersPage from "@/accounts/pages/Customers";
-import AccountsLedgerPage from "@/accounts/pages/Ledger";
-import AccountsReportsPage from "@/accounts/pages/Reports";
+import { AccountsLedgerPage, AccountsReportsPage } from "@/accounts/Pages";
 
 type AppModule = "stock" | "cash" | "accounts";
 
@@ -158,6 +152,7 @@ export default function App() {
     };
   }, []);
 
+
   // عند دخول ملء الشاشة يختفي الشريط، فننبّه مرة واحدة إلى طريقة الخروج.
   useEffect(() => {
     if (fullscreen && !fullscreenRef.current)
@@ -248,6 +243,8 @@ export default function App() {
       { key: "accountsReports", label: "التقارير", icon: ClipboardList },
     ];
 
+
+
   return (
     <DirectionProvider dir="rtl">
       <SettingsProvider>
@@ -283,7 +280,7 @@ export default function App() {
                         className="size-5 shrink-0 rounded-[5px] object-contain"
                         draggable={false}
                       />
-                      <span className="truncate">إدارة مخازن المطعم</span>
+                      <span className="truncate font-bold">WareHouse</span>
                     </div>
 
                     <nav
@@ -385,7 +382,7 @@ export default function App() {
                       onClick={() => switchModule("accounts")}
                     >
                       <CircleDollarSign className="size-4" />
-                      الحسابات
+                      الذمئم
                     </button>
                   </div>
                 )}
@@ -464,7 +461,7 @@ export default function App() {
                           onClick={() => setCashCloseOpen(true)}
                           title="Ctrl+E"
                         >
-                        <LockIcon className="size-4" /> إغلاق الجلسة
+                          <LockIcon className="size-4" /> إغلاق الجلسة
                           <span
                             dir="ltr"
                             className="ms-auto text-xs opacity-60"
@@ -494,6 +491,22 @@ export default function App() {
                             </div>
                           </div>
                         </div>
+                        <Button
+                          className="mb-1"
+                          onClick={() => {
+                            setActiveModule("accounts");
+                            setPage("accountsCustomers");
+                          }}
+                          title="Ctrl+N"
+                        >
+                          <Plus className="size-4" /> حساب جديد
+                          <span
+                            dir="ltr"
+                            className="ms-auto text-xs opacity-70"
+                          >
+                            Ctrl+N
+                          </span>
+                        </Button>
                         {ACCOUNTS_NAV.map(({ key, label, icon }) =>
                           navItem(key, label, icon),
                         )}
@@ -543,7 +556,7 @@ export default function App() {
                         <CashCorrectionsPage key={cashVersion} />
                       )}
                       {page === "accountsCustomers" && (
-                        <AccountsCustomersPage key={nonce} />
+                        <BalancesPage key={nonce} />
                       )}
                       {page === "accountsLedger" && (
                         <AccountsLedgerPage key={nonce} />

@@ -1,26 +1,49 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { PageHeader } from "@/components/common";
-import { ReportSheet, ScaledPaper, type SheetData } from "@/components/report/ReportSheet";
-import { SHEET_CSS } from "@/components/report/sheetCss";
+import { Button, Card, Input } from "@/components/ui";
+import { ConfirmDialog, PageHeader } from "@/components/common";
+import { ReportSheet, ScaledPaper, SHEET_CSS, type SheetData } from "@/components/ReportPrint";
 import { errMsg } from "@/lib/api";
-import { formatDate } from "@/lib/dates";
-import { readImage } from "@/lib/images";
-import { useSettings } from "@/lib/settings";
+import { cn, formatDate } from "@/lib/shared";
 import {
   paperMm,
   SWATCHES,
   TEMPLATE_LABELS,
+  useSettings,
   useTemplate,
   type Orient,
   type PaperSize,
   type PrintTemplate,
-} from "@/lib/template";
-import { cn } from "@/lib/utils";
-import { ConfirmDialog } from "@/components/ConfirmDialog";
+} from "@/lib/context";
+
+/** يصغّر الصورة ويعيدها كنص data: ليبقى القالب المحفوظ خفيفاً. */
+function readImage(file: File, maxW: number, maxH: number, mime: "image/png" | "image/jpeg"): Promise<string> {
+  return new Promise((resolve, reject) => {
+    if (!file.type.startsWith("image/")) return reject(new Error("الملف المختار ليس صورة"));
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("تعذّرت قراءة الصورة"));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error("تعذّر فتح الصورة"));
+      img.onload = () => {
+        const k = Math.min(1, maxW / img.width, maxH / img.height);
+        const cv = document.createElement("canvas");
+        cv.width = Math.max(1, Math.round(img.width * k));
+        cv.height = Math.max(1, Math.round(img.height * k));
+        const ctx = cv.getContext("2d");
+        if (!ctx) return reject(new Error("تعذّر معالجة الصورة"));
+        if (mime === "image/jpeg") {
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, cv.width, cv.height);
+        }
+        ctx.drawImage(img, 0, 0, cv.width, cv.height);
+        resolve(cv.toDataURL(mime, 0.88));
+      };
+      img.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  });
+}
 
 const SAMPLE: SheetData = {
   title: "عنوان التقرير",

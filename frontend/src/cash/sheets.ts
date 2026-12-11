@@ -1,11 +1,6 @@
 import type { Correction, DateMode, ReportData, Session } from "@/cash/api";
-import {
-  formatDateTime,
-  formatDay,
-  formatTime,
-  weekdayName,
-} from "@/cash/dates";
-import type { SheetData } from "@/components/report/ReportSheet";
+import { formatDateTime, formatDay, formatTime, weekdayName } from "@/cash/ui";
+import type { SheetData } from "@/components/ReportPrint";
 
 type Fmt = (minor: number) => string;
 

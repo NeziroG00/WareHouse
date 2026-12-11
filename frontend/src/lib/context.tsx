@@ -1,5 +1,74 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { api } from "@/lib/api";
+import { api, type Settings } from "@/lib/api";
+
+/* ---------- إعدادات المخزن ---------- */
+
+const DEFAULTS: Settings = { dateDisplay: "gregorian", timeFormat: "24", defaultWarnPercent: 20 };
+
+const SettingsCtx = createContext<{ settings: Settings; reload: () => Promise<void> }>({
+  settings: DEFAULTS,
+  reload: async () => {},
+});
+
+export function SettingsProvider({ children }: { children: ReactNode }) {
+  const [settings, setSettings] = useState<Settings>(DEFAULTS);
+
+  const reload = useCallback(async () => {
+    try {
+      setSettings(await api.settings.get());
+    } catch {
+      /* نبقى على القيم الافتراضية */
+    }
+  }, []);
+
+  useEffect(() => {
+    void reload();
+  }, [reload]);
+
+  return <SettingsCtx.Provider value={{ settings, reload }}>{children}</SettingsCtx.Provider>;
+}
+
+export const useSettings = () => useContext(SettingsCtx);
+
+/* ---------- إجراءات التطبيق والتنقل ---------- */
+
+export type PageKey =
+  | "dashboard"
+  | "items"
+  | "movements"
+  | "inventory"
+  | "reports"
+  | "lookups"
+  | "template"
+  | "settings"
+  | "cashCurrent"
+  | "cashDays"
+  | "cashReports"
+  | "cashCorrections"
+  | "accountsCustomers"
+  | "accountsLedger"
+  | "accountsReports";
+
+export interface AppActions {
+  openMovement: () => void;
+  openCashExpense: () => void;
+  openCashClose: () => void;
+  goTo: (page: PageKey) => void;
+}
+
+const AppActionsContext = createContext<AppActions | null>(null);
+
+export function AppActionsProvider({ value, children }: { value: AppActions; children: ReactNode }) {
+  return <AppActionsContext.Provider value={value}>{children}</AppActionsContext.Provider>;
+}
+
+export function useAppActions(): AppActions {
+  const value = useContext(AppActionsContext);
+  if (!value) throw new Error("useAppActions يجب استخدامه داخل AppActionsProvider");
+  return value;
+}
+
+/* ---------- قالب الطباعة ---------- */
 
 export type TplKind = "right" | "center" | "letter";
 export type PaperSize = "A4" | "A5" | "80x82";
@@ -80,14 +149,14 @@ export function normalizeTemplate(raw: unknown): PrintTemplate {
   };
 }
 
-interface Ctx {
+interface TplCtx {
   template: PrintTemplate;
   loaded: boolean;
   save: (t: PrintTemplate) => Promise<void>;
   reset: () => Promise<void>;
 }
 
-const C = createContext<Ctx>({
+const TemplateCtx = createContext<TplCtx>({
   template: DEFAULT_TEMPLATE,
   loaded: false,
   save: async () => {},
@@ -126,7 +195,7 @@ export function TemplateProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(() => ({ template, loaded, save, reset }), [template, loaded, save, reset]);
-  return <C.Provider value={value}>{children}</C.Provider>;
+  return <TemplateCtx.Provider value={value}>{children}</TemplateCtx.Provider>;
 }
 
-export const useTemplate = () => useContext(C);
+export const useTemplate = () => useContext(TemplateCtx);

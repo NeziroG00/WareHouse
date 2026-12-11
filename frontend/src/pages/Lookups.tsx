@@ -1,6 +1,172 @@
-import { api } from "@/lib/api";
-import { PageHeader } from "@/components/common";
-import { NamedManager } from "@/components/NamedManager";
+import { useCallback, useEffect, useState } from "react";
+import { Pencil, Plus } from "lucide-react";
+import { toast } from "sonner";
+import {
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  Input,
+  Label,
+  Table,
+  TableBody,
+  TableCell,
+  TableHeader,
+  TableRow,
+} from "@/components/ui";
+import { Empty, PageHeader, Th } from "@/components/common";
+import { api, errMsg, type Named, type NamedInput } from "@/lib/api";
+
+interface NamedApi {
+  list: (includeInactive: boolean) => Promise<Named[]>;
+  save: (v: NamedInput) => Promise<void>;
+  setActive: (id: number, active: boolean) => Promise<void>;
+}
+
+/** إدارة قائمة مسمّاة (مستودعات أو أقسام): إضافة، تعديل، تعطيل. */
+function NamedManager({
+  title,
+  singular,
+  api: targetApi,
+  showCount,
+  hint,
+}: {
+  title: string;
+  singular: string;
+  api: NamedApi;
+  showCount?: boolean;
+  hint: string;
+}) {
+  const [rows, setRows] = useState<Named[]>([]);
+  const [showInactive, setShowInactive] = useState(false);
+  const [edit, setEdit] = useState<{ open: boolean; row?: Named }>({ open: false });
+  const [name, setName] = useState("");
+  const [notes, setNotes] = useState("");
+
+  const load = useCallback(async () => {
+    try {
+      setRows(await targetApi.list(showInactive));
+    } catch (e) {
+      toast.error(errMsg(e));
+    }
+  }, [targetApi, showInactive]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const openEdit = (row?: Named) => {
+    setName(row?.name ?? "");
+    setNotes(row?.notes ?? "");
+    setEdit({ open: true, row });
+  };
+
+  const save = async () => {
+    try {
+      await targetApi.save({ id: edit.row?.id ?? 0, name, notes });
+      toast.success("تم الحفظ");
+      setEdit({ open: false });
+      await load();
+    } catch (e) {
+      toast.error(errMsg(e));
+    }
+  };
+
+  const toggle = async (row: Named) => {
+    try {
+      await targetApi.setActive(row.id, !row.isActive);
+      await load();
+    } catch (e) {
+      toast.error(errMsg(e));
+    }
+  };
+
+  return (
+    <Card>
+      <CardHeader className="flex-row items-center justify-between space-y-0">
+        <div>
+          <CardTitle>{title}</CardTitle>
+          <p className="mt-1 text-sm text-muted-foreground">{hint}</p>
+        </div>
+        <Button size="sm" onClick={() => openEdit()}>
+          <Plus className="size-4" /> {singular} جديد
+        </Button>
+      </CardHeader>
+      <CardContent>
+        {rows.length === 0 ? (
+          <Empty>لا توجد عناصر بعد. أضف {singular} للبدء.</Empty>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <Th>الاسم</Th>
+                <Th>ملاحظات</Th>
+                {showCount && <Th>الأصناف</Th>}
+                <Th className="w-40" />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rows.map((r) => (
+                <TableRow key={r.id} className={r.isActive ? "" : "opacity-60"}>
+                  <TableCell className="font-medium">
+                    {r.name} {!r.isActive && <Badge variant="secondary">معطّل</Badge>}
+                  </TableCell>
+                  <TableCell className="text-muted-foreground">{r.notes || "—"}</TableCell>
+                  {showCount && <TableCell className="tabular">{r.itemCount}</TableCell>}
+                  <TableCell>
+                    <div className="flex gap-1">
+                      <Button variant="ghost" size="sm" onClick={() => openEdit(r)}>
+                        <Pencil className="size-4" /> تعديل
+                      </Button>
+                      <Button variant="ghost" size="sm" onClick={() => toggle(r)}>
+                        {r.isActive ? "تعطيل" : "تفعيل"}
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+        <label className="mt-3 flex items-center gap-2 text-sm text-muted-foreground">
+          <input type="checkbox" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} />
+          إظهار المعطّلة
+        </label>
+      </CardContent>
+
+      <Dialog open={edit.open} onOpenChange={(o) => setEdit({ ...edit, open: o })}>
+        <DialogContent className="max-w-md">
+          <DialogHeader className="sm:text-start">
+            <DialogTitle>{edit.row ? `تعديل ${singular}` : `${singular} جديد`}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-1.5">
+              <Label>الاسم</Label>
+              <Input value={name} onChange={(e) => setName(e.target.value)} autoFocus />
+            </div>
+            <div className="space-y-1.5">
+              <Label>ملاحظات (اختياري)</Label>
+              <Input value={notes} onChange={(e) => setNotes(e.target.value)} />
+            </div>
+          </div>
+          <DialogFooter className="gap-2 sm:justify-start">
+            <Button onClick={save}>حفظ</Button>
+            <Button variant="outline" onClick={() => setEdit({ open: false })}>
+              إلغاء
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </Card>
+  );
+}
 
 export default function LookupsPage() {
   return (

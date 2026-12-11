@@ -1,23 +1,26 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
   Dialog,
   DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+  Input,
+  Label,
+} from "@/components/ui";
 import { api, errMsg, type BackupStatus, type DateMode } from "@/lib/api";
-import { formatDate } from "@/lib/dates";
-import { useSettings } from "@/lib/settings";
-import { cn } from "@/lib/utils";
+import { cn, formatDate } from "@/lib/shared";
+import { useSettings } from "@/lib/context";
 import { DateText, PageHeader } from "@/components/common";
-import { CashSettingsCard } from "@/cash/components/CashSettingsCard";
+import { CashSettingsCard } from "@/cash/ui";
 
 const MODES: { value: DateMode; label: string }[] = [
   { value: "gregorian", label: "ميلادي" },

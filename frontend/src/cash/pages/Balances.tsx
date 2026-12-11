@@ -1,30 +1,27 @@
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Plus, Minus, CircleDollarSign, Wallet } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import {
+  Button,
   Dialog,
   DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
-import { Empty, PageHeader, PageSkeleton, Th } from "@/components/common";
-import { ConfirmDialog } from "@/components/ConfirmDialog";
-import { api, errMsg } from "@/cash/api";
-import type { CustomerBalance } from "@/cash/api";
+  Input,
+  Label,
+  Panel,
+  PanelHeader,
+  Table,
+  TableBody,
+  TableCell,
+  TableHeader,
+  TableRow,
+} from "@/components/ui";
+import { ConfirmDialog, Empty, PageSkeleton, Th } from "@/components/common";
+import { api, errMsg, type CustomerBalance } from "@/cash/api";
 import { Money, TimeText } from "@/cash/ui";
-import { Panel, PanelHeader } from "@/components/ui/panel";
 
 export default function BalancesPage() {
   const [rows, setRows] = useState<CustomerBalance[]>([]);
@@ -95,17 +92,7 @@ export default function BalancesPage() {
 
   return (
     <div>
-      <PageHeader title="أرصدة الباقي">
-        <Button
-          className="bg-emerald-700  hover:bg-emerald-800"
-          onClick={() => {
-            resetDialog();
-            setOpen(true);
-          }}
-        >
-          <Plus className="size-4" /> زبون / باقي جديد
-        </Button>
-      </PageHeader>
+
 
       <Panel>
         <PanelHeader
@@ -172,7 +159,7 @@ export default function BalancesPage() {
                             setOpen(true);
                           }}
                         >
-                          <Plus className="size-3.5" /> زيادة
+                          <Plus className="size-3.5" /> إضافة دَين
                         </Button>
                         <Button
                           size="sm"
@@ -201,10 +188,10 @@ export default function BalancesPage() {
               {kind === "decrease"
                 ? "تسديد الباقي"
                 : kind === "increase"
-                  ? "زيادة الباقي"
+                  ? "إضافة دَين"
                   : editId
                     ? "ضبط رصيد الزبون"
-                    : "زبون / باقي جديد"}
+                    : "تسجيل زبون جديد"}
             </DialogTitle>
             <DialogDescription>
               تُحفظ كل حركة رصيد ولا يمكن حذفها.
@@ -237,7 +224,7 @@ export default function BalancesPage() {
                   ? "مبلغ التسديد"
                   : kind === "set"
                     ? "الرصيد الجديد"
-                    : "المبلغ المضاف"}
+                    : "قيمة الحركة"}
               </Label>
               <Input
                 dir="ltr"
