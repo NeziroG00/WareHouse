@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Plus, Minus, CircleDollarSign, Wallet, Search, ChevronDown, ChevronUp, ReceiptText } from "lucide-react";
+import { Plus, Minus, CircleDollarSign, Wallet, Search, ChevronDown, ChevronUp, ReceiptText, Pencil } from "lucide-react";
 import {
   Button,
   Dialog,
@@ -22,7 +22,7 @@ import {
 import { ConfirmDialog, Empty, PageHeader, PageSkeleton, PrintButton, Th } from "@/components/common";
 import { api, errMsg, type CustomerBalance, type CustomerBalanceEntry } from "@/cash/api";
 import { customerSheet } from "@/cash/sheets";
-import { Money, StatCard, TimeText, useCashSettings, useMoneyText } from "@/cash/ui";
+import { CorrectedBadge, Money, StatCard, TimeText, toInput, useCashSettings, useMoneyText } from "@/cash/ui";
 
 type AdjustKind = "increase" | "decrease" | "set";
 
@@ -52,6 +52,12 @@ function debtAgeDays(r: CustomerBalance): number | null {
   return Math.floor((Date.now() - since) / 86400000);
 }
 
+/** المبلغ الفعلي للدَين بعد كل تصحيحاته. */
+function effectiveDebt(customer: CustomerBalance, entry: CustomerBalanceEntry): number {
+  const fixes = customer.entries.filter((x) => x.correctsEntryId === entry.id);
+  return entry.deltaMinor + fixes.reduce((sum, x) => sum + x.deltaMinor, 0);
+}
+
 function entryLabel(e: CustomerBalanceEntry): string {
   if (e.kind === "correction") return "تصحيح";
   if (e.deltaMinor > 0) return "دَين";
@@ -74,6 +80,10 @@ export default function BalancesPage() {
   const [query, setQuery] = useState("");
   const [onlyOwing, setOnlyOwing] = useState(false);
   const [expanded, setExpanded] = useState<number | null>(null);
+  const [fix, setFix] = useState<{ customer: CustomerBalance; entry: CustomerBalanceEntry } | null>(null);
+  const [fixAmount, setFixAmount] = useState("");
+  const [fixReason, setFixReason] = useState("");
+  const [fixConfirm, setFixConfirm] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -328,6 +338,21 @@ export default function BalancesPage() {
                                       </span>
                                     )}
                                     {e.reason && <span className="text-muted-foreground">— {e.reason}</span>}
+                                    {e.corrected && <CorrectedBadge />}
+                                    {e.kind === "increase" && (
+                                      <Button
+                                        size="sm"
+                                        variant="ghost"
+                                        className="h-6 px-2 text-xs"
+                                        onClick={() => {
+                                          setFix({ customer: r, entry: e });
+                                          setFixAmount(toInput(effectiveDebt(r, e), settings.minorDigits));
+                                          setFixReason("");
+                                        }}
+                                      >
+                                        <Pencil className="size-3" /> تصحيح
+                                      </Button>
+                                    )}
                                   </div>
                                 ))}
                               </div>
@@ -418,6 +443,76 @@ export default function BalancesPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <Dialog open={!!fix} onOpenChange={(v) => !v && setFix(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>تصحيح دَين الزبون</DialogTitle>
+            <DialogDescription>
+              يُصحَّح مبلغ الدَين دون حذفه، ويظهر التغيير في الذمم وفي الجلسة معاً. الأصل يبقى محفوظاً في السجل.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3">
+            <div className="space-y-1.5">
+              <Label>الزبون</Label>
+              <div className="text-sm">{fix?.customer.customerName}</div>
+            </div>
+            <div className="space-y-1.5">
+              <Label>المبلغ الصحيح ({settings.currencyLabel})</Label>
+              <Input
+                dir="ltr"
+                inputMode="decimal"
+                className="tabular text-start"
+                value={fixAmount}
+                onChange={(e) => setFixAmount(e.target.value)}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label>سبب التصحيح (مطلوب)</Label>
+              <Input value={fixReason} onChange={(e) => setFixReason(e.target.value)} />
+            </div>
+          </div>
+          <DialogFooter className="gap-2 sm:justify-start">
+            <Button
+              disabled={busy || !fixAmount.trim() || !fixReason.trim()}
+              onClick={() => setFixConfirm(true)}
+            >
+              حفظ التصحيح
+            </Button>
+            <Button variant="outline" onClick={() => setFix(null)}>
+              إلغاء
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <ConfirmDialog
+        open={fixConfirm}
+        onOpenChange={setFixConfirm}
+        title="تأكيد تصحيح الدَين"
+        description={`هل تريد تغيير الدَين إلى ${fixAmount || "0"} للزبون «${fix?.customer.customerName ?? ""}»؟`}
+        confirmLabel="تأكيد التصحيح"
+        busy={busy}
+        onConfirm={async () => {
+          if (!fix) return;
+          setBusy(true);
+          try {
+            await api.customerBalances.correctDebt({
+              entryId: fix.entry.id,
+              amount: fixAmount,
+              reason: fixReason,
+            });
+            toast.success("تم تصحيح الدَين");
+            setFixConfirm(false);
+            setFix(null);
+            await load();
+          } catch (e) {
+            toast.error(errMsg(e));
+          } finally {
+            setBusy(false);
+          }
+        }}
+      />
 
       <ConfirmDialog
         open={confirm}

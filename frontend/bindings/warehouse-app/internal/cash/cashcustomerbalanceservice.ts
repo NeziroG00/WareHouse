@@ -21,6 +21,11 @@ export function Adjust($in: $models.BalanceAdjustInput): $CancellablePromise<$mo
     return $Call.ByID(3238866847, $in);
 }
 
+/** CorrectDebt يعدّل مبلغ حركة دَين دون حذفها. */
+export function CorrectDebt($in: { entryId: number; amount: string; reason: string }): $CancellablePromise<$models.CustomerBalanceDTO | null> {
+    return $Call.ByName("warehouse-app/internal/cash.CashCustomerBalanceService.CorrectDebt", $in);
+}
+
 export function CorrectPayout($in: $models.CorrectPayoutInput): $CancellablePromise<$models.CustomerBalanceDTO | null> {
     return $Call.ByID(1204683324, $in);
 }
