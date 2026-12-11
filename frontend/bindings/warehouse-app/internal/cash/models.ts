@@ -11,9 +11,17 @@ export interface BalanceAdjustInput {
      * increase | decrease | set
      */
     "kind": string;
+
+    /**
+     * drawer | outside
+     */
+    "method": string;
     "reason": string;
 }
 
+/**
+ * إعدادات الصندوق (جدول settings المشترك بمفاتيح تبدأ بـ cash_).
+ */
 export interface CashSettingsDTO {
     /**
      * مثل: د.ل
@@ -68,6 +76,11 @@ export interface ClosingDTO {
      * الحالي (بعد أي تصحيح لمصروفات الجلسة)
      */
     "expensesMinor": number;
+
+    /**
+     * تسديدات الباقي النقدية الحالية
+     */
+    "payoutsMinor": number;
     "expectedMinor": number;
     "diffMinor": number;
 
@@ -121,6 +134,15 @@ export interface CorrectExpenseInput {
     /**
      * سبب التصحيح (مطلوب)
      */
+    "reason": string;
+}
+
+/**
+ * CorrectPayout يصحّح تسديداً نقدياً دون حذفه ويعدّل الرصيد وأثر الدرج.
+ */
+export interface CorrectPayoutInput {
+    "entryId": number;
+    "amount": string;
     "reason": string;
 }
 
@@ -182,6 +204,12 @@ export interface CustomerBalanceEntryDTO {
     "remainingAfterMinor": number;
     "reason": string;
     "createdAt": string;
+    "kind": string;
+    "sessionId": number;
+    "drawerEffectMinor": number;
+    "correctsEntryId": number;
+    "paidMinor": number;
+    "corrected": boolean;
 }
 
 export interface DaySummary {
@@ -245,10 +273,28 @@ export interface ExpenseInput {
     "remaining": string;
 }
 
+/**
+ * PayoutDTO تسليم باقي نقدي لزبون من درج الجلسة.
+ */
+export interface PayoutDTO {
+    "entryId": number;
+    "balanceId": number;
+    "customerName": string;
+    "customerPhone": string;
+    "paidMinor": number;
+    "originalMinor": number;
+    "corrected": boolean;
+    "voided": boolean;
+    "correctionReason": string;
+    "reason": string;
+    "createdAt": string;
+}
+
 export interface PreviewDTO {
     "valid": boolean;
     "message": string;
     "expensesMinor": number;
+    "payoutsMinor": number;
     "expectedMinor": number;
     "diffMinor": number;
     "status": string;
@@ -304,6 +350,8 @@ export interface SessionDTO {
     "expensesMinor": number;
     "expenseCount": number;
     "expenses": ExpenseDTO[] | null;
+    "payoutsMinor": number;
+    "payouts": PayoutDTO[] | null;
     "closing": ClosingDTO | null;
 }
 

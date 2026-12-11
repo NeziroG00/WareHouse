@@ -1,19 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { Badge, Button, Card, Input, Panel, PanelHeader } from "@/components/ui";
 import { api, errMsg, type Correction } from "@/cash/api";
-import { localMonth, monthRange } from "@/cash/dates";
 import { correctionsSheet } from "@/cash/sheets";
-import { useCashSettings } from "@/cash/settings";
-import { DateText, Empty, FilterSelect, PageHeader, PageSkeleton, PrintButton } from "@/components/common";
-import { useMoneyText } from "@/cash/ui";
-import { CorrectionChanges } from "@/cash/components/CorrectionView";
-import { ExportButton } from "@/components/ExportButton";
+import { DateText, Empty, ExportButton, FilterSelect, PageHeader, PageSkeleton, PrintButton } from "@/components/common";
+import { localMonth, monthRange, useCashSettings, useMoneyText } from "@/cash/ui";
+import { CorrectionChanges } from "@/cash/components/CorrectionDialogs";
 import { sessionTitle } from "@/cash/components/SessionCard";
-import { Panel, PanelHeader } from "@/components/ui/panel";
 import { History } from "lucide-react";
 
 const PAGE = 30;

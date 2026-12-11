@@ -48,7 +48,7 @@ func main() {
 	}
 
 	app := application.New(application.Options{
-		Name:        "إدارة مخازن المطعم",
+		Name:        "WareHouse",
 		Description: "برنامج بسيط لإدارة المستودعات والأصناف وحركات المخزون",
 		Icon:        appIcon,
 		KeyBindings: map[string]func(application.Window){

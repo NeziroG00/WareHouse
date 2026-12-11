@@ -5,9 +5,16 @@ import (
 	"encoding/json"
 	"errors"
 	"strconv"
+	"sync"
+	"time"
 
+	"golang.org/x/crypto/bcrypt"
+
+	"warehouse-app/internal/backup"
 	"warehouse-app/internal/db"
 )
+
+// ---------- الإعدادات والقالب ----------
 
 const (
 	templateKey      = "report_template"
@@ -112,3 +119,129 @@ func (s *SettingsService) Save(in SettingsDTO) error {
 		ON CONFLICT(key) DO UPDATE SET value = excluded.value`, strconv.FormatInt(in.DefaultWarnPercent, 10))
 	return err
 }
+
+// ---------- النسخ الاحتياطي ----------
+
+type BackupStatus struct {
+	Dir            string        `json:"dir"`
+	LastBackupAt   string        `json:"lastBackupAt"` // ISO UTC أو فارغ
+	Files          []backup.File `json:"files"`
+	SecondaryDir   string        `json:"secondaryDir"`   // فارغ إن لم يُضبط مسار ثانوي
+	SecondaryCount int           `json:"secondaryCount"` // عدد النسخ في المسار الثانوي
+}
+
+type BackupService struct{ base }
+
+func NewBackupService(m *db.Manager) *BackupService { return &BackupService{base{m}} }
+
+func (s *BackupService) Status() (*BackupStatus, error) {
+	files := backup.List(s.m)
+	st := &BackupStatus{Dir: backup.Dir(s.m), Files: files}
+	if len(files) > 0 {
+		st.LastBackupAt = files[0].CreatedAt
+	}
+	st.SecondaryDir = backup.SecondaryDir(s.m)
+	if st.SecondaryDir != "" {
+		st.SecondaryCount = len(backup.ListDir(st.SecondaryDir))
+	}
+	return st, nil
+}
+
+// PickSecondaryDir يفتح نافذة اختيار مجلد للنسخ الثانوي. يعيد "" إن ألغى المستخدم.
+func (s *BackupService) PickSecondaryDir() (string, error) {
+	return pickFolder("اختر مجلداً للنسخ الثانوي (يفضّل أن يكون تخزيناً خارجياً)")
+}
+
+// SetSecondaryDir يحفظ مسار النسخ الثانوي. النص الفارغ يلغيه.
+func (s *BackupService) SetSecondaryDir(dir string) error {
+	return backup.SetSecondaryDir(s.m, dir)
+}
+
+// Export يطلب من المستخدم مكان الحفظ (مثل فلاشة USB) ثم ينسخ القاعدة إليه.
+// يعيد مسار الملف، أو "" إن ألغى المستخدم.
+func (s *BackupService) Export() (string, error) {
+	name := "warehouse-" + time.Now().Format("2006-01-02_1504") + ".db"
+	dest, err := pickSaveFile("تصدير نسخة احتياطية", name, "نسخة احتياطية (*.db)", "*.db")
+	if err != nil || dest == "" {
+		return "", err
+	}
+	if err := s.m.SnapshotTo(dest); err != nil {
+		return "", err
+	}
+	return dest, nil
+}
+
+// Restore يطلب ملف نسخة سابقة ويستبدل بها القاعدة الحالية.
+// تُحفظ نسخة أمان من الوضع الحالي قبل الاستبدال. يعيد مسار الملف المستعاد أو "".
+func (s *BackupService) Restore() (string, error) {
+	src, err := pickOpenFile("اختر نسخة احتياطية للاستعادة")
+	if err != nil || src == "" {
+		return "", err
+	}
+	safety, err := backup.SafetyCopy(s.m)
+	if err != nil {
+		return "", errors.New("تعذّر حفظ نسخة أمان قبل الاستعادة: " + err.Error())
+	}
+	if err := s.m.Replace(src); err != nil {
+		_ = s.m.Replace(safety) // محاولة الرجوع للوضع السابق
+		return "", err
+	}
+	return src, nil
+}
+
+// ---------- الوضع الإداري ----------
+
+const adminPasswordLength = 9
+
+// بصمة bcrypt فقط؛ الكلمة السرية غير مخزنة أو مضمّنة في المستند.
+const adminPasswordHash = "$2a$12$leLTGvhAeia8xW8eAziyj.dmsLx9FcjpEvs4z7N2880A0isuHBkE"
+
+type AdminService struct {
+	base
+	mu          sync.Mutex
+	active      bool
+	activatedAt time.Time
+	failed      int
+	lockedUntil time.Time
+	lockMinutes int
+}
+
+func NewAdminService(m *db.Manager) *AdminService {
+	return &AdminService{base: base{m}, lockMinutes: 1}
+}
+
+func (s *AdminService) Status() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.active && time.Since(s.activatedAt) >= 10*time.Minute {
+		s.active = false
+	}
+	return s.active
+}
+
+func (s *AdminService) Enter(digits string) (bool, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if len(digits) != adminPasswordLength {
+		return false, nil
+	}
+	if time.Now().Before(s.lockedUntil) {
+		return false, nil
+	}
+	if bcrypt.CompareHashAndPassword([]byte(adminPasswordHash), []byte(digits)) == nil {
+		s.active = true
+		s.activatedAt = time.Now()
+		s.failed = 0
+		s.lockMinutes = 1
+		return true, nil
+	}
+	s.failed++
+	if s.failed >= 5 {
+		s.lockedUntil = time.Now().Add(time.Duration(s.lockMinutes) * time.Minute)
+		s.lockMinutes *= 2
+		s.failed = 0
+	}
+	return false, nil
+}
+
+func (s *AdminService) Exit() { s.mu.Lock(); s.active = false; s.mu.Unlock() }

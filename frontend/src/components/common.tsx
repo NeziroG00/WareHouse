@@ -1,19 +1,45 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
-import { ArrowDown, ArrowUp, Inbox, Minus, Printer, type LucideIcon } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { TableHead } from "@/components/ui/table";
-import { cn } from "@/lib/utils";
-import { errMsg, type AlertLevel, type Item, type MoveType, type Unit } from "@/lib/api";
-import { PrintPreview } from "@/components/report/PrintPreview";
-import type { SheetData } from "@/components/report/ReportSheet";
-import { formatDateTime } from "@/lib/dates";
-import { useSettings } from "@/lib/settings";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Card } from "@/components/ui/card";
+import {
+  AlertTriangle,
+  ArrowDown,
+  ArrowLeftRight,
+  ArrowUp,
+  Download,
+  Inbox,
+  Minus,
+  PackageX,
+  Printer,
+  type LucideIcon,
+} from "lucide-react";
+import {
+  Badge,
+  Button,
+  Card,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  Input,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Skeleton,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui";
+import { cn, formatDateTime } from "@/lib/shared";
+import { api, errMsg, type AlertLevel, type Item, type Movement, type MoveType, type Unit } from "@/lib/api";
+import { useAppActions, useSettings } from "@/lib/context";
+import { PrintPreview, type SheetData } from "@/components/ReportPrint";
 
 /* ---------- رأس الصفحة ---------- */
 export function PageHeader({ title, children }: { title: string; children?: ReactNode }) {
@@ -55,6 +81,80 @@ export function PrintButton({
       </Button>
       {data && <PrintPreview data={data} onClose={() => setData(null)} />}
     </>
+  );
+}
+
+/** زر تصدير إلى Excel (CSV): يفتح نافذة الحفظ ويعرض مسار الملف عند النجاح. */
+export function ExportButton({ run, label = "تصدير إلى Excel" }: { run: () => Promise<string>; label?: string }) {
+  const [busy, setBusy] = useState(false);
+
+  const click = async () => {
+    setBusy(true);
+    try {
+      const path = await run();
+      if (path) toast.success(`تم التصدير إلى: ${path}`);
+    } catch (e) {
+      toast.error(errMsg(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Button variant="outline" onClick={click} disabled={busy}>
+      <Download className="size-4" />
+      {busy ? "جارٍ التصدير…" : label}
+    </Button>
+  );
+}
+
+/* ---------- حوار التأكيد ---------- */
+export function ConfirmDialog({
+  open,
+  onOpenChange,
+  title = "تأكيد العملية",
+  description,
+  confirmLabel = "تأكيد وإكمال العملية",
+  cancelLabel = "تراجع",
+  destructive = false,
+  busy = false,
+  onConfirm,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  title?: string;
+  description: string;
+  confirmLabel?: string;
+  cancelLabel?: string;
+  destructive?: boolean;
+  busy?: boolean;
+  onConfirm: () => void | Promise<void>;
+}) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <AlertTriangle className={destructive ? "size-5 text-destructive" : "size-5 text-amber-600"} />
+            {title}
+          </DialogTitle>
+          <DialogDescription className="pt-2 text-start">{description}</DialogDescription>
+        </DialogHeader>
+        <DialogFooter className="gap-2 sm:justify-start">
+          <Button
+            type="button"
+            variant={destructive ? "destructive" : "default"}
+            disabled={busy}
+            onClick={() => void onConfirm()}
+          >
+            {busy ? "جارٍ التنفيذ…" : confirmLabel}
+          </Button>
+          <Button type="button" variant="outline" disabled={busy} onClick={() => onOpenChange(false)}>
+            {cancelLabel}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -153,6 +253,105 @@ export function DeltaCell({ delta, text }: { delta: number; text: string }) {
       {up ? <ArrowUp className="size-4" /> : <ArrowDown className="size-4" />}
       {text}
     </span>
+  );
+}
+
+/* ---------- جدول الحركات ---------- */
+function moveTarget(m: Movement): string {
+  if (m.type === "out") return m.department || "—";
+  if (m.type === "transfer_out") return m.counterpartWarehouse ? `إلى: ${m.counterpartWarehouse}` : "—";
+  if (m.type === "transfer_in") return m.counterpartWarehouse ? `من: ${m.counterpartWarehouse}` : "—";
+  return "—";
+}
+
+export function MovementTable({
+  rows,
+  compact,
+  adminActive = false,
+  onChanged,
+}: {
+  rows: Movement[];
+  compact?: boolean;
+  adminActive?: boolean;
+  onChanged?: () => void;
+}) {
+  const { openMovement } = useAppActions();
+  if (rows.length === 0)
+    return (
+      <Empty icon={ArrowLeftRight} action={!compact ? { label: "تسجيل حركة", onClick: openMovement } : undefined}>
+        لا توجد حركات
+      </Empty>
+    );
+  return (
+    <Table stickyHeader={!compact}>
+      <TableHeader>
+        <TableRow>
+          <Th>التاريخ والوقت</Th>
+          <Th>الصنف</Th>
+          <Th>المستودع</Th>
+          <Th>النوع</Th>
+          <Th>الكمية</Th>
+          <Th>القسم / الجهة</Th>
+          {!compact && <Th>الرصيد بعد الحركة</Th>}
+          {!compact && <Th>ملاحظة</Th>}
+          {!compact && adminActive && <Th>إجراء إداري</Th>}
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {rows.map((m) => (
+          <TableRow key={m.id}>
+            <TableCell>
+              <DateText iso={m.createdAt} />
+            </TableCell>
+            <TableCell className="font-medium">{m.itemName}</TableCell>
+            <TableCell>{m.warehouseName}</TableCell>
+            <TableCell>
+              <TypeBadge type={m.type} />
+            </TableCell>
+            <TableCell>
+              <DeltaCell delta={m.delta} text={m.deltaText} />
+            </TableCell>
+            <TableCell>{moveTarget(m)}</TableCell>
+            {!compact && <TableCell className="text-muted-foreground">{m.balanceAfterText}</TableCell>}
+            {!compact && <TableCell className="max-w-48 truncate text-muted-foreground">{m.note || "—"}</TableCell>}
+            {!compact && adminActive && (
+              <TableCell className="flex gap-1">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={async () => {
+                    try {
+                      await api.movements.correct(m.id);
+                      toast.success("تم التصحيح");
+                      onChanged?.();
+                    } catch (e) {
+                      toast.error(errMsg(e));
+                    }
+                  }}
+                >
+                  تعديل/تصحيح
+                </Button>
+                <Button
+                  size="sm"
+                  variant="destructive"
+                  onClick={async () => {
+                    try {
+                      await api.movements.adminDelete(m.id);
+                      toast.success("تم الحذف");
+                      onChanged?.();
+                    } catch (e) {
+                      toast.error(errMsg(e));
+                    }
+                  }}
+                >
+                  حذف
+                </Button>
+              </TableCell>
+            )}
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
   );
 }
 
@@ -319,9 +518,153 @@ export function PageSkeleton({ variant }: { variant: "cards-table" | "table" | "
       )}
       {(variant === "cards-table" || variant === "table") && (
         <Card className="space-y-3 p-6">
-          {Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="h-8" />)}
+          {Array.from({ length: 8 }, (_, i) => (
+            <Skeleton key={i} className="h-8" />
+          ))}
         </Card>
       )}
     </div>
+  );
+}
+
+/* ---------- الوضع الإداري وتنبيه البدء ---------- */
+export function AdminMode({ onStatus }: { onStatus: (active: boolean) => void }) {
+  const buffer = useRef("");
+  const lastKey = useRef(0);
+  const [active, setActive] = useState(false);
+
+  useEffect(() => {
+    void api.admin.status().then((v) => {
+      setActive(v);
+      onStatus(v);
+    });
+  }, [onStatus]);
+
+  useEffect(() => {
+    const ctrlAlt = (e: KeyboardEvent) => e.ctrlKey && e.altKey;
+    const onKey = async (e: KeyboardEvent) => {
+      if (ctrlAlt(e)) {
+        e.preventDefault();
+        if (e.repeat) return;
+        if (active) {
+          await api.admin.exit();
+          setActive(false);
+          onStatus(false);
+        } else {
+          buffer.current = "";
+          lastKey.current = Date.now();
+        }
+        return;
+      }
+      if (!active && /^\d$/.test(e.key)) {
+        const now = Date.now();
+        if (now - lastKey.current > 5000) buffer.current = "";
+        buffer.current += e.key;
+        lastKey.current = now;
+        if (buffer.current.length === 9) {
+          const entered = buffer.current;
+          buffer.current = "";
+          try {
+            const ok = await api.admin.enter(entered);
+            setActive(ok);
+            onStatus(ok);
+          } catch {
+            /* لا يظهر أي أثر للخطأ */
+          }
+        }
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [active, onStatus]);
+
+  useEffect(() => {
+    if (!active) return;
+    const timer = window.setInterval(async () => {
+      const v = await api.admin.status();
+      if (!v) {
+        setActive(false);
+        onStatus(false);
+      }
+    }, 30000);
+    return () => window.clearInterval(timer);
+  }, [active, onStatus]);
+
+  if (!active) return null;
+  return <span className="fixed top-2 left-2 z-50 size-3 rounded-full bg-red-600 shadow" title="الوضع الإداري" />;
+}
+
+const MAX_SHOWN = 6;
+
+function AlertGroup({ title, tone, icon, items }: { title: string; tone: string; icon: ReactNode; items: Item[] }) {
+  if (items.length === 0) return null;
+  return (
+    <div>
+      <div className={`mb-1.5 flex items-center gap-2 text-sm font-semibold ${tone}`}>
+        {icon}
+        {title} ({items.length})
+      </div>
+      <ul className="divide-y rounded-md border text-sm">
+        {items.slice(0, MAX_SHOWN).map((i) => (
+          <li key={i.id} className="flex items-center justify-between gap-3 px-3 py-2">
+            <span>
+              {i.name} <span className="text-xs text-muted-foreground">— {i.warehouseName}</span>
+            </span>
+            <span className={tone}>{i.balanceText}</span>
+          </li>
+        ))}
+        {items.length > MAX_SHOWN && (
+          <li className="px-3 py-2 text-xs text-muted-foreground">
+            و {items.length - MAX_SHOWN} أصناف أخرى في لوحة التحكم
+          </li>
+        )}
+      </ul>
+    </div>
+  );
+}
+
+/** تنبيه يظهر مرة واحدة عند فتح البرنامج إذا وُجدت أصناف في العجز أو قاربت على النفاد. */
+export function StartupAlert() {
+  const [open, setOpen] = useState(false);
+  const [low, setLow] = useState<Item[]>([]);
+  const [near, setNear] = useState<Item[]>([]);
+  const checked = useRef(false);
+
+  useEffect(() => {
+    if (checked.current) return;
+    checked.current = true;
+    api.dashboard
+      .get()
+      .then((d) => {
+        setLow(d.low);
+        setNear(d.near);
+        if (d.low.length + d.near.length > 0) setOpen(true);
+      })
+      .catch(() => {
+        /* التنبيه اختياري؛ لا نزعج المستخدم بخطأ هنا */
+      });
+  }, []);
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogContent className="max-w-lg">
+        <DialogHeader className="sm:text-start">
+          <DialogTitle>تنبيه المخزون</DialogTitle>
+          <DialogDescription>هناك أصناف تحتاج إلى انتباهك قبل بدء العمل.</DialogDescription>
+        </DialogHeader>
+        <div className="space-y-4">
+          <AlertGroup title="عجز" tone="text-red-600" icon={<PackageX className="size-4" />} items={low} />
+          <AlertGroup
+            title="قارب على النفاد"
+            tone="text-amber-600"
+            icon={<AlertTriangle className="size-4" />}
+            items={near}
+          />
+        </div>
+        <DialogFooter className="sm:justify-start">
+          <Button onClick={() => setOpen(false)}>حسناً</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

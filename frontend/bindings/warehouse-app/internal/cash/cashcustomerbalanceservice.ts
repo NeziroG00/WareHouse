@@ -21,6 +21,10 @@ export function Adjust($in: $models.BalanceAdjustInput): $CancellablePromise<$mo
     return $Call.ByID(3238866847, $in);
 }
 
+export function CorrectPayout($in: $models.CorrectPayoutInput): $CancellablePromise<$models.CustomerBalanceDTO | null> {
+    return $Call.ByID(1204683324, $in);
+}
+
 /**
  * List يعيد أرصدة الزبائن مرتبة بالأحدث.
  */

@@ -1,21 +1,20 @@
 import { useEffect, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
 import {
+  Button,
   Dialog,
   DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+  Input,
+  Label,
+} from "@/components/ui";
 import { api, errMsg, type Item, type Named } from "@/lib/api";
-import { useSettings } from "@/lib/settings";
-import { FilterSelect } from "./common";
-import { ConfirmDialog } from "./ConfirmDialog";
+import { useSettings } from "@/lib/context";
+import { ConfirmDialog, FilterSelect } from "./common";
 
 interface Row {
   name: string;

@@ -18,11 +18,25 @@ export function Export(): $CancellablePromise<string> {
 }
 
 /**
+ * PickSecondaryDir يفتح نافذة اختيار مجلد للنسخ الثانوي. يعيد "" إن ألغى المستخدم.
+ */
+export function PickSecondaryDir(): $CancellablePromise<string> {
+    return $Call.ByID(629031930);
+}
+
+/**
  * Restore يطلب ملف نسخة سابقة ويستبدل بها القاعدة الحالية.
  * تُحفظ نسخة أمان من الوضع الحالي قبل الاستبدال. يعيد مسار الملف المستعاد أو "".
  */
 export function Restore(): $CancellablePromise<string> {
     return $Call.ByID(2888745772);
+}
+
+/**
+ * SetSecondaryDir يحفظ مسار النسخ الثانوي. النص الفارغ يلغيه.
+ */
+export function SetSecondaryDir(dir: string): $CancellablePromise<void> {
+    return $Call.ByID(625974399, dir);
 }
 
 export function Status(): $CancellablePromise<$models.BackupStatus | null> {

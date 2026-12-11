@@ -1,16 +1,26 @@
-import type { Correction, DateMode, ReportData, Session } from "@/cash/api";
-import { formatDateTime, formatDay, formatTime, weekdayName } from "@/cash/dates";
-import type { SheetData } from "@/components/report/ReportSheet";
+import type { Correction, CustomerBalance, DateMode, ReportData, Session } from "@/cash/api";
+import { formatDateTime, formatDay, formatTime, weekdayName } from "@/cash/ui";
+import type { SheetData } from "@/components/ReportPrint";
 
 type Fmt = (minor: number) => string;
 
 const diffLabel = (minor: number, fmt: Fmt) =>
-  minor < 0 ? `عجز ${fmt(-minor)}` : minor > 0 ? `زيادة ${fmt(minor)}` : "مطابق";
+  minor < 0
+    ? `عجز ${fmt(-minor)}`
+    : minor > 0
+      ? `زيادة ${fmt(minor)}`
+      : "مطابق";
 
-const sessionName = (s: Pick<Session, "id" | "label">) => s.label || `جلسة ${s.id}`;
+const sessionName = (s: Pick<Session, "id" | "label">) =>
+  s.label || `جلسة ${s.id}`;
 
 /** ورقة يوم واحد: جدول مصروفات لكل جلسة + ملخص الإغلاق. */
-export function daySheet(day: string, sessions: Session[], fmt: Fmt, mode: DateMode): SheetData {
+export function daySheet(
+  day: string,
+  sessions: Session[],
+  fmt: Fmt,
+  mode: DateMode,
+): SheetData {
   const sections: SheetData["sections"] = [];
   for (const s of sessions) {
     const range = `${formatTime(s.openedAt)}${s.closedAt ? ` – ${formatTime(s.closedAt)}` : ""}`;
@@ -22,12 +32,35 @@ export function daySheet(day: string, sessions: Session[], fmt: Fmt, mode: DateM
         e.purpose,
         e.voided ? `${fmt(e.originalAmountMinor)} (ملغاة)` : fmt(e.amountMinor),
         e.note || "—",
-        e.corrected && !e.voided ? `مصحَّح — كان ${fmt(e.originalAmountMinor)}` : e.voided ? "ملغاة" : "",
+        e.corrected && !e.voided
+          ? `مصحَّح — كان ${fmt(e.originalAmountMinor)}`
+          : e.voided
+            ? "ملغاة"
+            : "",
       ]),
       emptyText: "لا توجد مصروفات",
     });
+    if (s.payouts.length > 0) {
+      sections.push({
+        heading: "تسليم باقي زبائن (نقداً من الدرج)",
+        columns: ["الوقت", "الزبون", "المبلغ", "ملاحظات", "الحالة"],
+        rows: s.payouts.map((p) => [
+          formatTime(p.createdAt),
+          p.customerName,
+          p.voided ? `${fmt(p.originalMinor)} (ملغاة)` : fmt(p.paidMinor),
+          p.reason || "—",
+          p.corrected && !p.voided
+            ? `مصحَّح — كان ${fmt(p.originalMinor)}`
+            : p.voided
+              ? "ملغاة"
+              : "",
+        ]),
+      });
+    }
     const c = s.closing;
     const rows: string[][] = [["مجموع المصروفات", fmt(s.expensesMinor)]];
+    if (s.payouts.length > 0)
+      rows.push(["تسليم باقي زبائن", fmt(s.payoutsMinor)]);
     if (c) {
       rows.push(
         ["المبلغ في الكشف", fmt(c.paperMinor)],
@@ -37,8 +70,13 @@ export function daySheet(day: string, sessions: Session[], fmt: Fmt, mode: DateM
       );
       if (c.shortageReason) rows.push(["سبب الفرق", c.shortageReason]);
       if (c.note) rows.push(["ملاحظات", c.note]);
-      if (c.corrected) rows.push(["تصحيح", "الإغلاق مصحَّح (راجع سجل التصحيحات)"]);
-      if (c.stale) rows.push(["تنبيه", `الفرق عند التدوين كان ${diffLabel(c.recordedDiffMinor, fmt)}`]);
+      if (c.corrected)
+        rows.push(["تصحيح", "الإغلاق مصحَّح (راجع سجل التصحيحات)"]);
+      if (c.stale)
+        rows.push([
+          "تنبيه",
+          `الفرق عند التدوين كان ${diffLabel(c.recordedDiffMinor, fmt)}`,
+        ]);
     }
     sections.push({ columns: ["البند", "القيمة"], rows, numbered: false });
   }
@@ -49,7 +87,12 @@ export function daySheet(day: string, sessions: Session[], fmt: Fmt, mode: DateM
   };
 }
 
-export function reportSheet(r: ReportData, subtitle: string, fmt: Fmt, mode: DateMode): SheetData {
+export function reportSheet(
+  r: ReportData,
+  subtitle: string,
+  fmt: Fmt,
+  mode: DateMode,
+): SheetData {
   return {
     title: "تقرير الصندوق",
     subtitle,
@@ -81,7 +124,11 @@ export function reportSheet(r: ReportData, subtitle: string, fmt: Fmt, mode: Dat
       {
         heading: "المصروفات حسب الغرض",
         columns: ["الغرض", "العدد", "الإجمالي"],
-        rows: r.purposes.map((p) => [p.purpose, String(p.count), fmt(p.totalMinor)]),
+        rows: r.purposes.map((p) => [
+          p.purpose,
+          String(p.count),
+          fmt(p.totalMinor),
+        ]),
         emptyText: "لا توجد مصروفات في هذه الفترة",
       },
       {
@@ -101,11 +148,17 @@ export function reportSheet(r: ReportData, subtitle: string, fmt: Fmt, mode: Dat
 
 function snapText(c: Correction, side: "before" | "after", fmt: Fmt): string {
   const x = c[side];
-  if (c.entity === "expense") return `${x.purpose} — ${x.amountMinor === 0 && side === "after" ? "ملغاة" : fmt(x.amountMinor)}`;
+  if (c.entity === "expense")
+    return `${x.purpose} — ${x.amountMinor === 0 && side === "after" ? "ملغاة" : fmt(x.amountMinor)}`;
   return `كشف ${fmt(x.paperMinor)} / فعلي ${fmt(x.countedMinor)} / ${diffLabel(x.diffMinor, fmt)}`;
 }
 
-export function correctionsSheet(rows: Correction[], subtitle: string, fmt: Fmt, mode: DateMode): SheetData {
+export function correctionsSheet(
+  rows: Correction[],
+  subtitle: string,
+  fmt: Fmt,
+  mode: DateMode,
+): SheetData {
   return {
     title: "سجل التصحيحات",
     subtitle,
@@ -122,6 +175,38 @@ export function correctionsSheet(rows: Correction[], subtitle: string, fmt: Fmt,
           c.reason,
         ]),
         emptyText: "لا توجد تصحيحات",
+      },
+    ],
+  };
+}
+
+const entryKindText = (e: { kind: string; deltaMinor: number; drawerEffectMinor: number }) => {
+  if (e.kind === "correction") return "تصحيح";
+  if (e.deltaMinor > 0) return "دَين";
+  if (e.deltaMinor < 0) return e.drawerEffectMinor < 0 ? "تسليم من الدرج" : "تسديد";
+  return "حركة";
+};
+
+/** كشف حساب زبون واحد: جميع حركاته بالترتيب الزمني مع الرصيد بعد كل حركة. */
+export function customerSheet(r: CustomerBalance, fmt: Fmt, mode: DateMode): SheetData {
+  const chrono = [...r.entries].sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id - b.id);
+  return {
+    title: `كشف حساب: ${r.customerName}`,
+    subtitle: [r.customerPhone, `الباقي الحالي: ${fmt(r.remainingMinor)}`].filter(Boolean).join("  |  "),
+    sections: [
+      {
+        heading: "الحركات",
+        columns: ["التاريخ", "النوع", "المبلغ", "الباقي بعدها", "الجلسة", "ملاحظات"],
+        rows: chrono.map((e) => [
+          formatDateTime(e.createdAt, mode),
+          entryKindText(e),
+          fmt(Math.abs(e.deltaMinor)),
+          fmt(e.remainingAfterMinor),
+          e.sessionId > 0 ? `#${e.sessionId}` : "—",
+          e.reason || "—",
+        ]),
+        emptyText: "لا توجد حركات لهذا الزبون.",
+        numbered: true,
       },
     ],
   };

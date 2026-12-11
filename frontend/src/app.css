@@ -1,3 +1,64 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --radius: 0.625rem;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.21 0.02 265);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.21 0.02 265);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.21 0.02 265);
+  --primary: oklch(0.45 0.16 265);
+  --primary-foreground: oklch(0.98 0 0);
+  --secondary: oklch(0.96 0.005 265);
+  --secondary-foreground: oklch(0.25 0.02 265);
+  --muted: oklch(0.96 0.005 265);
+  --muted-foreground: oklch(0.5 0.02 265);
+  --accent: oklch(0.95 0.015 265);
+  --accent-foreground: oklch(0.25 0.02 265);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.92 0.005 265);
+  --input: oklch(0.9 0.005 265);
+  --ring: oklch(0.6 0.12 265);
+}
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
 /* خط Cairo مضمَّن في التطبيق (يعمل بدون إنترنت) + تعديلات RTL بسيطة */
 html,
 body,
@@ -60,10 +121,27 @@ html[data-module="cash"] {
   --ring: oklch(0.68 0.14 70);
 }
 
+html[data-module="accounts"] {
+  --module-accent: #15803d;
+  --module-accent-soft: #dcfce7;
+  --module-accent-border: #86d6a4;
+  --module-workspace: #f2f7f3;
+
+  --primary: oklch(0.52 0.13 155);
+  --primary-foreground: oklch(0.99 0 0);
+  --accent: oklch(0.955 0.035 155);
+  --accent-foreground: oklch(0.38 0.09 155);
+  --ring: oklch(0.62 0.13 155);
+}
+
 .window-shell {
   height: 100vh;
   background:
-    radial-gradient(circle at 85% 10%, rgba(148, 163, 184, 0.10), transparent 24%),
+    radial-gradient(
+      circle at 85% 10%,
+      rgba(148, 163, 184, 0.1),
+      transparent 24%
+    ),
     var(--app-workspace, #f1f5f9);
 }
 
@@ -96,7 +174,7 @@ html[data-float="true"] .window-shell {
   /* ثلاث طرق تغطي كل المنصات (انظر توثيق Wails: Frameless Windows):
      app-region  ← ويندوز (WebView2 الأصلي، مع NonClientRegionSupport في main.go)
      --wails-draggable ← لينكس (وبديل احتياطي في ويندوز) */
-  app-region: drag;
+  --app-region: drag;
   -webkit-app-region: drag;
   --wails-draggable: drag;
   cursor: default;
@@ -105,7 +183,7 @@ html[data-float="true"] .window-shell {
 
 .titlebar-control {
   /* بدون no-drag تصبح الأزرار جزءاً من منطقة السحب فلا يعمل النقر عليها (خصوصاً في لينكس) */
-  app-region: no-drag;
+  --app-region: no-drag;
   -webkit-app-region: no-drag;
   --wails-draggable: no-drag;
   position: relative;
@@ -130,7 +208,7 @@ html[data-float="true"] .window-shell {
 
 /* قوائم الشريط (ملف / عرض / مساعدة) */
 .titlebar-menu {
-  app-region: no-drag;
+  --app-region: no-drag;
   -webkit-app-region: no-drag;
   --wails-draggable: no-drag;
   height: 100%;
@@ -250,7 +328,7 @@ html[data-float="true"] .window-shell {
 }
 
 .module-switch {
-  app-region: no-drag;
+  --app-region: no-drag;
   -webkit-app-region: no-drag;
   --wails-draggable: no-drag;
 }
@@ -279,13 +357,20 @@ html[data-float="true"] .window-shell {
 .titlebar-module.active {
   color: var(--foreground);
   background: #ffffff;
-  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.10);
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.1);
 }
 
 main.flex-1 {
   background:
-    linear-gradient(color-mix(in oklab, var(--module-workspace) 94%, transparent), color-mix(in oklab, var(--module-workspace) 94%, transparent)),
-    radial-gradient(circle at 50% 0%, var(--module-accent-soft), transparent 28%);
+    linear-gradient(
+      color-mix(in oklab, var(--module-workspace) 94%, transparent),
+      color-mix(in oklab, var(--module-workspace) 94%, transparent)
+    ),
+    radial-gradient(
+      circle at 50% 0%,
+      var(--module-accent-soft),
+      transparent 28%
+    );
   transition: background 180ms ease;
 }
 
@@ -296,7 +381,11 @@ main.flex-1 {
 }
 
 .sidebar-brand {
-  background: linear-gradient(135deg, var(--module-accent-soft), rgba(255, 255, 255, 0.82));
+  background: linear-gradient(
+    135deg,
+    var(--module-accent-soft),
+    rgba(255, 255, 255, 0.82)
+  );
 }
 
 .sidebar button[data-active="true"],
@@ -326,7 +415,7 @@ main.flex-1 {
 }
 
 .fullscreen-module-switch button {
-  app-region: no-drag;
+  --app-region: no-drag;
   -webkit-app-region: no-drag;
   --wails-draggable: no-drag;
   display: inline-flex;
@@ -349,12 +438,22 @@ main.flex-1 {
 
 /* دخول الصفحة: تلاشٍ خفيف مع انزلاق بسيط (يُلغى مع prefers-reduced-motion) */
 @keyframes page-enter {
-  from { opacity: 0; transform: translateY(4px); }
-  to   { opacity: 1; transform: none; }
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
-.page-enter { animation: page-enter 100ms ease-out backwards; }
+.page-enter {
+  animation: page-enter 100ms ease-out backwards;
+}
 @media (prefers-reduced-motion: reduce) {
-  .page-enter { animation: none; }
+  .page-enter {
+    animation: none;
+  }
 }
 
 .skeleton {
@@ -368,23 +467,35 @@ main.flex-1 {
   animation: skeleton-shimmer 1.4s ease-in-out infinite;
 }
 @keyframes skeleton-shimmer {
-  from { background-position: 200% 0; }
-  to   { background-position: -200% 0; }
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .skeleton { animation: none; }
+  .skeleton {
+    animation: none;
+  }
 }
 
 /* أشرطة تمرير رفيعة تتبع لون الوحدة. */
 * {
   scrollbar-width: thin;
-  scrollbar-color: color-mix(in oklab, var(--module-accent) 35%, transparent) transparent;
+  scrollbar-color: color-mix(in oklab, var(--module-accent) 35%, transparent)
+    transparent;
 }
 
 /* احتياط للمحركات القديمة التي لا تعرف scrollbar-width (WebKitGTK القديم) */
 @supports not (scrollbar-width: thin) {
-  ::-webkit-scrollbar { width: 10px; height: 10px; }
-  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
   ::-webkit-scrollbar-thumb {
     background: color-mix(in oklab, var(--module-accent) 35%, transparent);
     border: 2px solid transparent;

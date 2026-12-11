@@ -137,6 +137,8 @@ export interface BackupStatus {
   dir: string;
   lastBackupAt: string;
   files: { name: string; size: number; createdAt: string }[];
+  secondaryDir: string;
+  secondaryCount: number;
 }
 
 export interface ReportFilter {
@@ -263,6 +265,8 @@ export const api = {
     status: () => call<BackupStatus>(BackupService.Status()).then((s) => ({ ...s, files: s.files ?? [] })),
     export: () => call<string>(BackupService.Export()),
     restore: () => call<string>(BackupService.Restore()),
+    pickSecondary: () => call<string>(BackupService.PickSecondaryDir()),
+    setSecondary: (dir: string) => call<void>(BackupService.SetSecondaryDir(dir)),
   },
   admin: {
     status: () => call<boolean>(AdminService.Status()),

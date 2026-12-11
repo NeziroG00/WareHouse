@@ -33,8 +33,11 @@ var schemaV5 string
 //go:embed migration_v6_cash_customer_balances.sql
 var schemaV6 string
 
+//go:embed migration_v7_cash_payouts.sql
+var schemaV7 string
+
 // migrations[i] ترفع القاعدة إلى الإصدار i+1.
-var migrations = []string{schemaV1, schemaV2, schemaV3, schemaV4, schemaV5, schemaV6}
+var migrations = []string{schemaV1, schemaV2, schemaV3, schemaV4, schemaV5, schemaV6, schemaV7}
 
 // LatestVersion أحدث إصدار للمخطط يعرفه هذا البرنامج.
 var LatestVersion = len(migrations)
@@ -114,6 +117,8 @@ func migrate(d *sql.DB) error {
 		var migrationErr error
 		if v == 1 {
 			migrationErr = migrateV2(tx)
+		} else if v == 6 {
+			migrationErr = migrateV7(tx)
 		} else {
 			_, migrationErr = tx.Exec(migrations[v])
 		}
@@ -324,4 +329,38 @@ CREATE TABLE IF NOT EXISTS audit_log (
 CREATE INDEX IF NOT EXISTS idx_audit_movement ON audit_log(movement_id);
 CREATE INDEX IF NOT EXISTS idx_audit_date ON audit_log(created_at);`)
 	return err
+}
+
+func migrateV7(tx *sql.Tx) error {
+	columns := map[string]string{
+		"kind":               "ALTER TABLE cash_customer_balance_entries ADD COLUMN kind TEXT NOT NULL DEFAULT ''",
+		"session_id":         "ALTER TABLE cash_customer_balance_entries ADD COLUMN session_id INTEGER REFERENCES cash_sessions(id)",
+		"drawer_effect_minor": "ALTER TABLE cash_customer_balance_entries ADD COLUMN drawer_effect_minor INTEGER NOT NULL DEFAULT 0",
+		"corrects_entry_id":  "ALTER TABLE cash_customer_balance_entries ADD COLUMN corrects_entry_id INTEGER REFERENCES cash_customer_balance_entries(id)",
+	}
+	for column, statement := range columns {
+		exists, err := tableHasColumn(tx, "cash_customer_balance_entries", column)
+		if err != nil {
+			return err
+		}
+		if !exists {
+			if _, err := tx.Exec(statement); err != nil {
+				return err
+			}
+		}
+	}
+	if _, err := tx.Exec(`CREATE INDEX IF NOT EXISTS idx_cash_balance_entries_session ON cash_customer_balance_entries(session_id);
+CREATE INDEX IF NOT EXISTS idx_cash_balance_entries_corrects ON cash_customer_balance_entries(corrects_entry_id);`); err != nil {
+		return err
+	}
+	exists, err := tableHasColumn(tx, "cash_closings", "payouts_minor")
+	if err != nil {
+		return err
+	}
+	if !exists {
+		if _, err := tx.Exec(`ALTER TABLE cash_closings ADD COLUMN payouts_minor INTEGER NOT NULL DEFAULT 0`); err != nil {
+			return err
+		}
+	}
+	return nil
 }
