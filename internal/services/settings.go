@@ -123,9 +123,11 @@ func (s *SettingsService) Save(in SettingsDTO) error {
 // ---------- النسخ الاحتياطي ----------
 
 type BackupStatus struct {
-	Dir          string        `json:"dir"`
-	LastBackupAt string        `json:"lastBackupAt"` // ISO UTC أو فارغ
-	Files        []backup.File `json:"files"`
+	Dir            string        `json:"dir"`
+	LastBackupAt   string        `json:"lastBackupAt"` // ISO UTC أو فارغ
+	Files          []backup.File `json:"files"`
+	SecondaryDir   string        `json:"secondaryDir"`   // فارغ إن لم يُضبط مسار ثانوي
+	SecondaryCount int           `json:"secondaryCount"` // عدد النسخ في المسار الثانوي
 }
 
 type BackupService struct{ base }
@@ -138,7 +140,21 @@ func (s *BackupService) Status() (*BackupStatus, error) {
 	if len(files) > 0 {
 		st.LastBackupAt = files[0].CreatedAt
 	}
+	st.SecondaryDir = backup.SecondaryDir(s.m)
+	if st.SecondaryDir != "" {
+		st.SecondaryCount = len(backup.ListDir(st.SecondaryDir))
+	}
 	return st, nil
+}
+
+// PickSecondaryDir يفتح نافذة اختيار مجلد للنسخ الثانوي. يعيد "" إن ألغى المستخدم.
+func (s *BackupService) PickSecondaryDir() (string, error) {
+	return pickFolder("اختر مجلداً للنسخ الثانوي (يفضّل أن يكون تخزيناً خارجياً)")
+}
+
+// SetSecondaryDir يحفظ مسار النسخ الثانوي. النص الفارغ يلغيه.
+func (s *BackupService) SetSecondaryDir(dir string) error {
+	return backup.SetSecondaryDir(s.m, dir)
 }
 
 // Export يطلب من المستخدم مكان الحفظ (مثل فلاشة USB) ثم ينسخ القاعدة إليه.

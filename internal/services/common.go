@@ -116,3 +116,12 @@ func loadUnitMap(q stock.Q, ids []int64) (map[int64][]units.Unit, error) {
 	}
 	return out, nil
 }
+
+// pickFolder يفتح نافذة اختيار مجلد. يعيد "" إذا ألغى المستخدم.
+func pickFolder(title string) (string, error) {
+	return application.Get().Dialog.OpenFile().
+		SetTitle(title).
+		CanChooseDirectories(true).
+		CanChooseFiles(false).
+		PromptForSingleSelection()
+}

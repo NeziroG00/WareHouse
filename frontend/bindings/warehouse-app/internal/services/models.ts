@@ -16,6 +16,16 @@ export interface BackupStatus {
      */
     "lastBackupAt": string;
     "files": backup$0.File[] | null;
+
+    /**
+     * فارغ إن لم يُضبط مسار ثانوي
+     */
+    "secondaryDir": string;
+
+    /**
+     * عدد النسخ في المسار الثانوي
+     */
+    "secondaryCount": number;
 }
 
 export interface CountInput {

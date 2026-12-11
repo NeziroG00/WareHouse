@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import {
   Button,
@@ -12,7 +12,7 @@ import {
   Label,
 } from "@/components/ui";
 import { ConfirmDialog } from "@/components/common";
-import { api, errMsg, type Expense, type Preview } from "@/cash/api";
+import { api, errMsg, type CustomerBalance, type Expense, type Preview } from "@/cash/api";
 import { DiffBadge, Money, toInput, useCashSettings } from "@/cash/ui";
 
 /** ملخص الحساب الحي: المصروفات، المتوقع، الفعلي، الفرق. */
@@ -199,6 +199,15 @@ export function CloseDialog({
 }
 
 /** تسجيل مصروف جديد، أو تصحيح مصروف موجود (عند تمرير expense). */
+type MovementKind = "expense" | "debt_add" | "debt_pay";
+
+const KIND_LABEL: Record<MovementKind, string> = {
+  expense: "مصروف",
+  debt_add: "باقي جديد / دَين",
+  debt_pay: "تسليم باقي",
+};
+
+/** تسجيل حركة في الجلسة الحالية: مصروف، أو دَين/تسليم باقي لزبون، أو تصحيح مصروف موجود (عند تمرير expense). */
 export function ExpenseDialog({
   open,
   onOpenChange,
@@ -211,28 +220,51 @@ export function ExpenseDialog({
   onDone: () => void;
 }) {
   const { settings } = useCashSettings();
+  const [kind, setKind] = useState<MovementKind>("expense");
   const [amount, setAmount] = useState("");
   const [purpose, setPurpose] = useState("");
   const [note, setNote] = useState("");
+  const [customerName, setCustomerName] = useState("");
+  const [customerPhone, setCustomerPhone] = useState("");
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [confirmAgain, setConfirmAgain] = useState(false);
   const [purposes, setPurposes] = useState<string[]>([]);
+  const [customers, setCustomers] = useState<CustomerBalance[]>([]);
   const amountRef = useRef<HTMLInputElement>(null);
   const correcting = !!expense;
+  const isDebt = kind !== "expense";
 
   useEffect(() => {
     if (!open) return;
+    setKind("expense");
     setAmount(expense ? toInput(expense.amountMinor, settings.minorDigits) : "");
     setPurpose(expense?.purpose ?? "");
     setNote(expense?.note ?? "");
+    setCustomerName("");
+    setCustomerPhone("");
     setReason("");
     api.expenses
       .purposes()
       .then(setPurposes)
       .catch(() => undefined);
+    api.customerBalances
+      .list()
+      .then(setCustomers)
+      .catch(() => undefined);
   }, [open, expense, settings.minorDigits]);
+
+  // الزبون المطابق إن وُجد رصيد مسجّل باسمه (ورقمه إن كُتب) ليُعرض باقيه قبل الحفظ
+  const matched = useMemo(() => {
+    const n = customerName.trim();
+    const p = customerPhone.trim();
+    return (
+      customers.find((c) => c.customerName.trim() === n && (c.customerPhone || "") === p) ??
+      customers.find((c) => c.customerName.trim() === n) ??
+      null
+    );
+  }, [customers, customerName, customerPhone]);
 
   const submit = async (again: boolean) => {
     setBusy(true);
@@ -241,6 +273,25 @@ export function ExpenseDialog({
         await api.expenses.correct({ id: expense.id, amount, purpose, note, reason });
         toast.success("تم تصحيح المصروف وحُفظ المبلغ السابق");
         onOpenChange(false);
+      } else if (isDebt) {
+        await api.customerBalances.adjust({
+          id: 0,
+          customerName,
+          customerPhone,
+          amount,
+          kind: kind === "debt_pay" ? "decrease" : "increase",
+          // التسليم نقداً من الدرج يُحسب على الجلسة المفتوحة؛ الدَين الجديد لا يمسّ الدرج
+          method: kind === "debt_pay" ? "drawer" : undefined,
+          reason: note,
+        });
+        toast.success(kind === "debt_pay" ? "تم تسجيل تسليم الباقي من الدرج" : "تم تسجيل الدَين");
+        if (again) {
+          setAmount("");
+          setNote("");
+          amountRef.current?.focus();
+        } else {
+          onOpenChange(false);
+        }
       } else {
         await api.expenses.add({ amount, purpose, note });
         toast.success("تم تسجيل المصروف");
@@ -262,17 +313,47 @@ export function ExpenseDialog({
     }
   };
 
+  const confirmText = correcting
+    ? `هل تريد تصحيح المصروف إلى ${amount || "0"} ${settings.currencyLabel}؟ سيُحفظ المبلغ السابق.`
+    : kind === "debt_pay"
+      ? `هل تريد تسليم ${amount || "0"} ${settings.currencyLabel} نقداً من الدرج للزبون «${customerName || "المحدد"}»؟`
+      : kind === "debt_add"
+        ? `هل تريد تسجيل دَين بقيمة ${amount || "0"} ${settings.currencyLabel} على الزبون «${customerName || "المحدد"}»؟`
+        : `هل تريد تسجيل مصروف بقيمة ${amount || "0"} ${settings.currencyLabel}؟`;
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>{correcting ? "تصحيح مصروف" : "تسجيل مصروف من الصندوق"}</DialogTitle>
+          <DialogTitle>{correcting ? "تصحيح مصروف" : `تسجيل حركة في الجلسة: ${KIND_LABEL[kind]}`}</DialogTitle>
           <DialogDescription>
             {correcting
               ? "لا يُحذف المصروف: يبقى ظاهراً مع علامة «مصحَّح» والمبلغ السابق. لإلغائه اجعل المبلغ 0."
-              : "المبلغ الذي خرج من الدرج (مثل شراء مستلزمات بسيطة للمطعم)."}
+              : kind === "expense"
+                ? "المبلغ الذي خرج من الدرج (مثل شراء مستلزمات بسيطة للمطعم)."
+                : kind === "debt_pay"
+                  ? "تسليم نقدي للزبون من الدرج يُسجَّل في الجلسة الحالية ويخصم من الباقي."
+                  : "دَين جديد على الزبون يُضاف إلى رصيده ولا يمسّ الدرج."}
           </DialogDescription>
         </DialogHeader>
+
+        {!correcting && (
+          <div role="group" aria-label="نوع الحركة" className="grid grid-cols-3 gap-1 rounded-lg border bg-muted/40 p-1">
+            {(Object.keys(KIND_LABEL) as MovementKind[]).map((k) => (
+              <button
+                key={k}
+                type="button"
+                aria-pressed={kind === k}
+                onClick={() => setKind(k)}
+                className={`rounded-md px-2 py-1.5 text-sm transition-colors ${
+                  kind === k ? "bg-background font-semibold shadow-sm" : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {KIND_LABEL[k]}
+              </button>
+            ))}
+          </div>
+        )}
 
         <form
           className="space-y-4"
@@ -282,8 +363,50 @@ export function ExpenseDialog({
             setConfirmOpen(true);
           }}
         >
+          {isDebt && (
+            <>
+              <div className="space-y-2">
+                <Label htmlFor="debt-name">اسم الزبون</Label>
+                <Input
+                  id="debt-name"
+                  list="debt-customers"
+                  value={customerName}
+                  placeholder="اكتب الاسم أو اختره من القائمة"
+                  onChange={(e) => setCustomerName(e.target.value)}
+                  required
+                />
+                <datalist id="debt-customers">
+                  {customers.map((c) => (
+                    <option key={c.id} value={c.customerName}>
+                      {c.customerPhone}
+                    </option>
+                  ))}
+                </datalist>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="debt-phone">رقم الهاتف (اختياري)</Label>
+                <Input
+                  id="debt-phone"
+                  dir="ltr"
+                  inputMode="tel"
+                  value={customerPhone}
+                  placeholder="09..."
+                  onChange={(e) => setCustomerPhone(e.target.value)}
+                />
+              </div>
+              {matched && (
+                <div className="flex items-center justify-between rounded-md border bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
+                  <span>الباقي الحالي للزبون</span>
+                  <Money minor={matched.remainingMinor} />
+                </div>
+              )}
+            </>
+          )}
+
           <div className="space-y-2">
-            <Label htmlFor="exp-amount">المبلغ ({settings.currencyLabel})</Label>
+            <Label htmlFor="exp-amount">
+              {kind === "debt_pay" ? "مبلغ التسليم" : kind === "debt_add" ? "قيمة الدَين" : "المبلغ"} ({settings.currencyLabel})
+            </Label>
             <Input
               id="exp-amount"
               ref={amountRef}
@@ -296,45 +419,56 @@ export function ExpenseDialog({
               onChange={(e) => setAmount(e.target.value)}
             />
           </div>
-          <div className="space-y-2">
-            <Label htmlFor="exp-purpose">الغرض</Label>
-            <Input
-              id="exp-purpose"
-              list="boxmut-purposes"
-              value={purpose}
-              placeholder="مثال: ماء شرب"
-              onChange={(e) => setPurpose(e.target.value)}
-            />
-            <datalist id="boxmut-purposes">
-              {purposes.map((p) => (
-                <option key={p} value={p} />
-              ))}
-            </datalist>
-            {!correcting && purposes.length > 0 && (
-              <div className="flex flex-wrap gap-1.5">
-                {purposes.slice(0, 6).map((p) => (
-                  <button
-                    key={p}
-                    type="button"
-                    onClick={() => setPurpose(p)}
-                    className="rounded-full border px-2.5 py-0.5 text-xs hover:bg-accent"
-                  >
-                    {p}
-                  </button>
+
+          {!isDebt && (
+            <div className="space-y-2">
+              <Label htmlFor="exp-purpose">الغرض</Label>
+              <Input
+                id="exp-purpose"
+                list="boxmut-purposes"
+                value={purpose}
+                placeholder="مثال: ماء شرب"
+                onChange={(e) => setPurpose(e.target.value)}
+              />
+              <datalist id="boxmut-purposes">
+                {purposes.map((p) => (
+                  <option key={p} value={p} />
                 ))}
-              </div>
-            )}
-          </div>
+              </datalist>
+              {!correcting && purposes.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {purposes.slice(0, 6).map((p) => (
+                    <button
+                      key={p}
+                      type="button"
+                      onClick={() => setPurpose(p)}
+                      className="rounded-full border px-2.5 py-0.5 text-xs hover:bg-accent"
+                    >
+                      {p}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
           <div className="space-y-2">
-            <Label htmlFor="exp-note">ملاحظات (اختياري)</Label>
-            <Input id="exp-note" value={note} onChange={(e) => setNote(e.target.value)} />
+            <Label htmlFor="exp-note">{isDebt ? "السبب (اختياري)" : "ملاحظات (اختياري)"}</Label>
+            <Input
+              id="exp-note"
+              value={note}
+              placeholder={isDebt ? "مثال: بضاعة من المطبخ" : undefined}
+              onChange={(e) => setNote(e.target.value)}
+            />
           </div>
+
           {correcting && (
             <div className="space-y-2">
               <Label htmlFor="exp-reason">سبب التصحيح (مطلوب)</Label>
               <Input id="exp-reason" value={reason} onChange={(e) => setReason(e.target.value)} />
             </div>
           )}
+
           <DialogFooter className="gap-2 sm:justify-start">
             <Button type="submit" disabled={busy}>
               {correcting ? "حفظ التصحيح" : "حفظ"}
@@ -361,12 +495,8 @@ export function ExpenseDialog({
       <ConfirmDialog
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
-        title={correcting ? "تأكيد تصحيح المصروف" : "تأكيد تسجيل المصروف"}
-        description={
-          correcting
-            ? `هل تريد تصحيح المصروف إلى ${amount || "0"} ${settings.currencyLabel}؟ سيُحفظ المبلغ السابق.`
-            : `هل تريد تسجيل مصروف بقيمة ${amount || "0"} ${settings.currencyLabel}؟`
-        }
+        title={correcting ? "تأكيد تصحيح المصروف" : "تأكيد تسجيل الحركة"}
+        description={confirmText}
         confirmLabel="تأكيد وإكمال العملية"
         busy={busy}
         onConfirm={() => submit(confirmAgain)}

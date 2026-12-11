@@ -167,6 +167,35 @@ function BackupCard() {
     void load();
   }, []);
 
+  const pickSecondary = async () => {
+    setBusy(true);
+    try {
+      const dir = await api.backup.pickSecondary();
+      if (dir) {
+        await api.backup.setSecondary(dir);
+        toast.success("تم ضبط مسار النسخ الثانوي");
+        await load();
+      }
+    } catch (e) {
+      toast.error(errMsg(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const clearSecondary = async () => {
+    setBusy(true);
+    try {
+      await api.backup.setSecondary("");
+      toast.success("تم إلغاء مسار النسخ الثانوي");
+      await load();
+    } catch (e) {
+      toast.error(errMsg(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const doExport = async () => {
     setBusy(true);
     try {
@@ -220,6 +249,47 @@ function BackupCard() {
             </div>
           </div>
         )}
+        <div className="space-y-3 rounded-lg border p-3">
+          <div className="space-y-0.5">
+            <div className="text-sm font-semibold">مسار نسخ تلقائي ثانوي</div>
+            <div className="text-xs text-muted-foreground">
+              تُنسخ إليه نسخة كل يوم تلقائياً بجانب النسخة الأساسية، لتبقى لديك نسخة إذا تعطّل الجهاز.
+            </div>
+          </div>
+          <div className="rounded-md border border-amber-300 bg-amber-50 p-2.5 text-xs leading-relaxed text-amber-900">
+            <strong>تنبيه:</strong> يُفضّل بشدة أن يكون هذا المسار مرتبطاً بتخزين خارجي، مثل فلاشة USB أو قرص خارجي،
+            أو مجلد تزامن سحابي (Google Drive أو OneDrive أو Dropbox). المجلد الموجود على نفس الجهاز لا يحمي من
+            تلف الجهاز نفسه.
+          </div>
+          {st?.secondaryDir ? (
+            <div className="space-y-2 text-sm">
+              <div>
+                <span className="text-muted-foreground">المسار الحالي: </span>
+                <span dir="ltr" className="select-text break-all">{st.secondaryDir}</span>
+              </div>
+              <div>
+                <span className="text-muted-foreground">النسخ في المسار الثانوي: </span>
+                <span className="tabular">{st.secondaryCount}</span>
+              </div>
+              <div className="flex gap-2">
+                <Button variant="outline" size="sm" onClick={pickSecondary} disabled={busy}>
+                  تغيير المجلد…
+                </Button>
+                <Button variant="ghost" size="sm" onClick={clearSecondary} disabled={busy}>
+                  إلغاء المسار الثانوي
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              <div className="text-sm text-muted-foreground">لم يُضبط مسار ثانوي بعد.</div>
+              <Button size="sm" onClick={pickSecondary} disabled={busy}>
+                اختيار مجلد التخزين الخارجي…
+              </Button>
+            </div>
+          )}
+        </div>
+
         <div className="flex gap-2">
           <Button onClick={doExport} disabled={busy}>
             تصدير نسخة احتياطية…

@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Lock, Plus } from "lucide-react";
 import { Button, Card } from "@/components/ui";
-import { api, errMsg, type Session } from "@/cash/api";
+import { api, errMsg, type CustomerBalance, type Session } from "@/cash/api";
 import { ConfirmDialog, DateText, PageHeader, PageSkeleton } from "@/components/common";
 import { DiffBadge, Money, StatCard } from "@/cash/ui";
 import { SessionCard, sessionTitle } from "@/cash/components/SessionCard";
@@ -21,15 +21,18 @@ export default function CurrentPage({
   const [last, setLast] = useState<Session | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [startConfirm, setStartConfirm] = useState(false);
+  const [balances, setBalances] = useState<CustomerBalance[]>([]);
 
   const load = useCallback(async () => {
     try {
-      const [cur, lc] = await Promise.all([
+      const [cur, lc, bal] = await Promise.all([
         api.sessions.current(),
         api.sessions.lastClosed(),
+        api.customerBalances.list().catch(() => [] as CustomerBalance[]),
       ]);
       setSession(cur);
       setLast(lc);
+      setBalances(bal);
     } catch (e) {
       toast.error(errMsg(e));
     } finally {
@@ -52,6 +55,21 @@ export default function CurrentPage({
     }
   };
 
+  // حركات الباقي المسجّلة داخل هذه الجلسة فقط
+  const debt = useMemo(() => {
+    let moves = 0;
+    let paidOut = 0;
+    if (!session) return { moves, paidOut };
+    for (const b of balances) {
+      for (const e of b.entries) {
+        if (e.sessionId !== session.id) continue;
+        moves++;
+        if (e.drawerEffectMinor < 0) paidOut -= e.drawerEffectMinor;
+      }
+    }
+    return { moves, paidOut };
+  }, [balances, session]);
+
   return (
     <div>
       <PageHeader title="الجلسة الحالية">
@@ -69,17 +87,18 @@ export default function CurrentPage({
         <PageSkeleton variant="cards-table" />
       ) : session ? (
         <div className="space-y-4">
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
             <StatCard label="مجموع مصروفات الجلسة">
               <Money minor={session.expensesMinor} />
             </StatCard>
-            <StatCard label="عدد العمليات">
+            <StatCard label="عدد المصروفات">
               <span className="tabular">{session.expenseCount}</span>
             </StatCard>
-            <StatCard label="بدأت">
-              <span className="text-base">
-                <DateText iso={session.openedAt} />
-              </span>
+            <StatCard label="حركات الباقي في الجلسة">
+              <span className="tabular">{debt.moves}</span>
+            </StatCard>
+            <StatCard label="تسليم باقي من الدرج">
+              <Money minor={debt.paidOut} />
             </StatCard>
           </div>
           <SessionCard session={session} onChanged={load} />
