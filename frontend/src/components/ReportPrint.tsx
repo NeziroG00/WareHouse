@@ -382,7 +382,7 @@ export function PrintPreview({ data, onClose }: { data: SheetData; onClose: () =
       : "");
 
   return createPortal(
-    <div role="dialog" aria-label="معاينة الطباعة" dir="rtl" className="rs-overlay fixed inset-0 z-[100] flex flex-col bg-muted">
+    <div role="dialog" aria-label="معاينة الطباعة" dir="rtl" className="rs-overlay fixed inset-0 z-100 flex flex-col bg-muted">
       <style>{SHEET_CSS + PRINT_CSS + page}</style>
       <div className="rs-noprint flex flex-wrap items-center gap-2 border-b bg-background px-4 py-2">
         <div className="me-auto font-semibold">معاينة الطباعة</div>

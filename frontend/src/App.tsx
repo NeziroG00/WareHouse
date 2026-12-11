@@ -24,7 +24,12 @@ import {
 import { Button, Toaster } from "@/components/ui";
 import { AdminMode, StartupAlert } from "@/components/common";
 import { MovementDialog } from "@/components/MovementDialog";
-import { AppActionsProvider, SettingsProvider, TemplateProvider, type PageKey } from "@/lib/context";
+import {
+  AppActionsProvider,
+  SettingsProvider,
+  TemplateProvider,
+  type PageKey,
+} from "@/lib/context";
 import type { MoveKind } from "@/lib/api";
 import { cn } from "@/lib/shared";
 import DashboardPage from "@/pages/Dashboard";
@@ -37,7 +42,10 @@ import PrintTemplatePage from "@/pages/PrintTemplate";
 import SettingsPage from "@/pages/Settings";
 // وحدة الصندوق (BoxMUT سابقاً): كل شيء في src/cash
 import { CashSettingsProvider } from "@/cash/ui";
-import { CloseDialog as CashCloseDialog, ExpenseDialog as CashExpenseDialog } from "@/cash/components/SessionDialogs";
+import {
+  CloseDialog as CashCloseDialog,
+  ExpenseDialog as CashExpenseDialog,
+} from "@/cash/components/SessionDialogs";
 import CashCorrectionsPage from "@/cash/pages/Corrections";
 import CashCurrentPage from "@/cash/pages/Current";
 import CashDaysPage from "@/cash/pages/Days";
@@ -48,6 +56,16 @@ import { AccountsLedgerPage, AccountsReportsPage } from "@/accounts/Pages";
 
 type AppModule = "stock" | "cash" | "accounts";
 
+// معاينة الجهاز للمطور فقط: عادي ← هاتف ← لوحي ← عادي
+type PreviewSize = "off" | "phone" | "tablet";
+
+const PREVIEW_SIZES: Record<Exclude<PreviewSize, "off">, [number, number]> = {
+  phone: [375, 812], // iPhone تقريباً
+  tablet: [834, 1112], // iPad Air عمودياً
+};
+const DESKTOP_SIZE: [number, number] = [320, 820];
+const DESKTOP_MIN: [number, number] = [224, 660];
+
 // يعتمد التنقل بين الوحدتين على الصفحة النشطة، ويمنع اختلاط أقسام المخزن والصندوق.
 const isCashPage = (key: PageKey) => key.startsWith("cash");
 const isAccountsPage = (key: PageKey) => key.startsWith("accounts");
@@ -55,6 +73,9 @@ const isAccountsPage = (key: PageKey) => key.startsWith("accounts");
 export default function App() {
   const [page, setPage] = useState<PageKey>("dashboard");
   const [activeModule, setActiveModule] = useState<AppModule>("stock");
+  // وضع المعاينة للمطور فقط: يظهر زره في `wails3 dev` ويُحذف من البناء النهائي (import.meta.env.DEV)
+  const [previewSize, setPreviewSize] = useState<PreviewSize>("off");
+  const mobilePreview = previewSize !== "off";
   const [nonce, setNonce] = useState(0); // يعيد تحميل الصفحة الحالية بعد أي حركة
   const [move, setMove] = useState<{
     open: boolean;
@@ -152,7 +173,6 @@ export default function App() {
     };
   }, []);
 
-
   // عند دخول ملء الشاشة يختفي الشريط، فننبّه مرة واحدة إلى طريقة الخروج.
   useEffect(() => {
     if (fullscreen && !fullscreenRef.current)
@@ -171,6 +191,32 @@ export default function App() {
     window.addEventListener("keydown", onEsc);
     return () => window.removeEventListener("keydown", onEsc);
   }, [fullscreen]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.toggle("mobile-mode", previewSize !== "off");
+    root.dataset.preview = previewSize;
+  }, [previewSize]);
+
+  // الدوران بين الأحجام، ويعيد الحدود الأدنى والحجم الأصلي عند العودة للعادي
+  const togglePreview = async () => {
+    // if (!import.meta.env.DEV) return;
+    const order: PreviewSize[] = ["off", "phone", "tablet"];
+    const next = order[(order.indexOf(previewSize) + 1) % order.length];
+    try {
+      if (next === "off") {
+        await Window.SetMinSize(...DESKTOP_MIN);
+        await Window.SetSize(...DESKTOP_SIZE);
+      } else {
+        await Window.UnMaximise().catch(() => undefined);
+        await Window.SetMinSize(0, 0);
+        await Window.SetSize(...PREVIEW_SIZES[next]);
+      }
+    } catch {
+      /* إن فشل تغيير الحجم نُبقي تبديل الصنف المحلي على الأقل */
+    }
+    setPreviewSize(next);
+  };
 
   const toggleMaximize = async () => {
     await Window.ToggleMaximise();
@@ -242,8 +288,6 @@ export default function App() {
       { key: "accountsLedger", label: "سجل الحركات", icon: BookOpenText },
       { key: "accountsReports", label: "التقارير", icon: ClipboardList },
     ];
-
-
 
   return (
     <DirectionProvider dir="rtl">
@@ -323,6 +367,27 @@ export default function App() {
                     </nav>
 
                     <div className="titlebar-controls ms-auto flex h-full items-center">
+                      {import.meta.env.DEV && (
+                        <button
+                          type="button"
+                          className={cn(
+                            "titlebar-control",
+                            mobilePreview && "active",
+                          )}
+                          title={
+                            previewSize === "off"
+                              ? "معاينة هاتف"
+                              : previewSize === "phone"
+                                ? "معاينة لوحي"
+                                : "إيقاف المعاينة"
+                          }
+                          onClick={togglePreview}
+                        >
+                          <span className="text-[10px]">
+                            {previewSize === "tablet" ? "⬜" : "📱"}
+                          </span>
+                        </button>
+                      )}
                       <button
                         type="button"
                         className="titlebar-control"
@@ -387,7 +452,7 @@ export default function App() {
                   </div>
                 )}
 
-                <div className="flex min-h-0 flex-1 bg-muted/30 text-foreground">
+                <div className="app-body flex min-h-0 flex-1 bg-muted/30 text-foreground">
                   <aside className="sidebar flex w-60 shrink-0 flex-col gap-1 overflow-y-auto border-e p-3">
                     {activeModule === "stock" ? (
                       <>
@@ -518,7 +583,7 @@ export default function App() {
                     )}
                   </aside>
 
-                  <main className="flex-1 overflow-auto p-6">
+                  <main className="flex-1 overflow-auto p-6 app-main">
                     <div
                       key={page}
                       className="page-enter mx-auto w-full max-w-7xl"

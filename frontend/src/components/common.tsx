@@ -174,7 +174,7 @@ export function Empty({
 }) {
   return (
     <div className="flex flex-col items-center gap-3 py-12 text-center">
-      <div className="grid size-12 place-items-center rounded-full bg-[var(--module-accent-soft)] text-[var(--module-accent)]">
+      <div className="grid size-12 place-items-center rounded-full bg-(--module-accent-soft) text-(--module-accent)">
         <Icon className="size-6" />
       </div>
       <p className="max-w-sm text-sm text-muted-foreground">{children}</p>
