@@ -13,6 +13,7 @@ import {
 } from "@/components/ui";
 import { ConfirmDialog } from "@/components/common";
 import { api, errMsg, type CustomerBalance, type Expense, type Preview } from "@/cash/api";
+import type { BalanceDirection } from "@/cash/movements";
 import { DiffBadge, Money, toInput, useCashSettings } from "@/cash/ui";
 
 /** ملخص الحساب الحي: المصروفات، المتوقع، الفعلي، الفرق. */
@@ -199,15 +200,10 @@ export function CloseDialog({
 }
 
 /** تسجيل مصروف جديد، أو تصحيح مصروف موجود (عند تمرير expense). */
-type MovementKind = "expense" | "debt_add" | "debt_pay";
+type MovementMode = "expense" | "debt";
+type DebtOp = "add" | "settle";
 
-const KIND_LABEL: Record<MovementKind, string> = {
-  expense: "مصروف",
-  debt_add: "باقي جديد / دَين",
-  debt_pay: "تسليم باقي",
-};
-
-/** تسجيل حركة في الجلسة الحالية: مصروف، أو دَين/تسليم باقي لزبون، أو تصحيح مصروف موجود (عند تمرير expense). */
+/** تسجيل حركة في الجلسة: مصروف، أو حركة حساب زبون (دَين على الزبون أو باقي للزبون)، أو تصحيح مصروف موجود. */
 export function ExpenseDialog({
   open,
   onOpenChange,
@@ -220,7 +216,9 @@ export function ExpenseDialog({
   onDone: () => void;
 }) {
   const { settings } = useCashSettings();
-  const [kind, setKind] = useState<MovementKind>("expense");
+  const [mode, setMode] = useState<MovementMode>("expense");
+  const [dir, setDir] = useState<BalanceDirection>("customer_owes");
+  const [op, setOp] = useState<DebtOp>("add");
   const [amount, setAmount] = useState("");
   const [purpose, setPurpose] = useState("");
   const [note, setNote] = useState("");
@@ -234,11 +232,13 @@ export function ExpenseDialog({
   const [customers, setCustomers] = useState<CustomerBalance[]>([]);
   const amountRef = useRef<HTMLInputElement>(null);
   const correcting = !!expense;
-  const isDebt = kind !== "expense";
+  const isDebt = mode === "debt";
 
   useEffect(() => {
     if (!open) return;
-    setKind("expense");
+    setMode("expense");
+    setDir("customer_owes");
+    setOp("add");
     setAmount(expense ? toInput(expense.amountMinor, settings.minorDigits) : "");
     setPurpose(expense?.purpose ?? "");
     setNote(expense?.note ?? "");
@@ -255,16 +255,15 @@ export function ExpenseDialog({
       .catch(() => undefined);
   }, [open, expense, settings.minorDigits]);
 
-  // الزبون المطابق إن وُجد رصيد مسجّل باسمه (ورقمه إن كُتب) ليُعرض باقيه قبل الحفظ
+  // الحساب المطابق بالاتجاه المختار، ليُعرض رصيده قبل الحفظ
   const matched = useMemo(() => {
     const n = customerName.trim();
     const p = customerPhone.trim();
-    return (
-      customers.find((c) => c.customerName.trim() === n && (c.customerPhone || "") === p) ??
-      customers.find((c) => c.customerName.trim() === n) ??
-      null
-    );
-  }, [customers, customerName, customerPhone]);
+    const sameDir = customers.filter((c) => c.direction === dir && c.customerName.trim() === n);
+    return sameDir.find((c) => (c.customerPhone || "") === p) ?? sameDir[0] ?? null;
+  }, [customers, customerName, customerPhone, dir]);
+
+  const debtWord = dir === "customer_owes" ? "الدَين على الزبون" : "الباقي للزبون";
 
   const submit = async (again: boolean) => {
     setBusy(true);
@@ -274,17 +273,25 @@ export function ExpenseDialog({
         toast.success("تم تصحيح المصروف وحُفظ المبلغ السابق");
         onOpenChange(false);
       } else if (isDebt) {
+        const settling = op === "settle";
         await api.customerBalances.adjust({
           id: 0,
           customerName,
           customerPhone,
           amount,
-          kind: kind === "debt_pay" ? "decrease" : "increase",
-          // التسليم نقداً من الدرج يُحسب على الجلسة المفتوحة؛ الدَين الجديد لا يمسّ الدرج
-          method: kind === "debt_pay" ? "drawer" : undefined,
+          kind: settling ? "decrease" : "increase",
+          direction: dir,
+          // التسديد النقدي يُحسب على الجلسة المفتوحة؛ الإضافة لا تمسّ الدرج
+          method: settling ? "drawer" : undefined,
           reason: note,
         });
-        toast.success(kind === "debt_pay" ? "تم تسجيل تسليم الباقي من الدرج" : "تم تسجيل الدَين");
+        toast.success(
+          settling
+            ? dir === "customer_owes"
+              ? "تم تسجيل استلام التسديد في الجلسة"
+              : "تم تسجيل تسليم الباقي من الدرج"
+            : `تم تسجيل ${debtWord} في الجلسة`,
+        );
         if (again) {
           setAmount("");
           setNote("");
@@ -313,45 +320,96 @@ export function ExpenseDialog({
     }
   };
 
+  const unit = settings.currencyLabel;
   const confirmText = correcting
-    ? `هل تريد تصحيح المصروف إلى ${amount || "0"} ${settings.currencyLabel}؟ سيُحفظ المبلغ السابق.`
-    : kind === "debt_pay"
-      ? `هل تريد تسليم ${amount || "0"} ${settings.currencyLabel} نقداً من الدرج للزبون «${customerName || "المحدد"}»؟`
-      : kind === "debt_add"
-        ? `هل تريد تسجيل دَين بقيمة ${amount || "0"} ${settings.currencyLabel} على الزبون «${customerName || "المحدد"}»؟`
-        : `هل تريد تسجيل مصروف بقيمة ${amount || "0"} ${settings.currencyLabel}؟`;
+    ? `هل تريد تصحيح المصروف إلى ${amount || "0"} ${unit}؟ سيُحفظ المبلغ السابق.`
+    : isDebt
+      ? op === "settle"
+        ? dir === "customer_owes"
+          ? `هل تريد استلام ${amount || "0"} ${unit} نقداً من الزبون «${customerName || "المحدد"}» لتسديد دَينه؟`
+          : `هل تريد تسليم ${amount || "0"} ${unit} نقداً من الدرج للزبون «${customerName || "المحدد"}»؟`
+        : `هل تريد تسجيل ${amount || "0"} ${unit} كـ${debtWord} للزبون «${customerName || "المحدد"}»؟`
+      : `هل تريد تسجيل مصروف بقيمة ${amount || "0"} ${unit}؟`;
+
+  const amountLabel = !isDebt
+    ? "المبلغ"
+    : op === "settle"
+      ? dir === "customer_owes"
+        ? "المبلغ المستلم"
+        : "مبلغ التسليم"
+      : "القيمة";
+
+  const modeButtons: [MovementMode | "debt_owed" | "debt_owes", string][] = [
+    ["expense", "مصروف"],
+    ["debt_owes", "دَين على زبون"],
+    ["debt_owed", "باقي للزبون"],
+  ];
+  const activeMode = mode === "expense" ? "expense" : dir === "customer_owes" ? "debt_owes" : "debt_owed";
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>{correcting ? "تصحيح مصروف" : `تسجيل حركة في الجلسة: ${KIND_LABEL[kind]}`}</DialogTitle>
+          <DialogTitle>
+            {correcting ? "تصحيح مصروف" : isDebt ? `حركة ${debtWord} في الجلسة` : "تسجيل مصروف من الصندوق"}
+          </DialogTitle>
           <DialogDescription>
             {correcting
               ? "لا يُحذف المصروف: يبقى ظاهراً مع علامة «مصحَّح» والمبلغ السابق. لإلغائه اجعل المبلغ 0."
-              : kind === "expense"
+              : mode === "expense"
                 ? "المبلغ الذي خرج من الدرج (مثل شراء مستلزمات بسيطة للمطعم)."
-                : kind === "debt_pay"
-                  ? "تسليم نقدي للزبون من الدرج يُسجَّل في الجلسة الحالية ويخصم من الباقي."
-                  : "دَين جديد على الزبون يُضاف إلى رصيده ولا يمسّ الدرج."}
+                : dir === "customer_owes"
+                  ? "دَين على الزبون يُسجَّل بقيمة مستحقة له لدينا. الاستلام النقدي يدخل الدرج."
+                  : "باقي للزبون: مبلغ مستحق له عندنا. التسليم النقدي يخرج من الدرج."}
           </DialogDescription>
         </DialogHeader>
 
         {!correcting && (
-          <div role="group" aria-label="نوع الحركة" className="grid grid-cols-3 gap-1 rounded-lg border bg-muted/40 p-1">
-            {(Object.keys(KIND_LABEL) as MovementKind[]).map((k) => (
-              <button
-                key={k}
-                type="button"
-                aria-pressed={kind === k}
-                onClick={() => setKind(k)}
-                className={`rounded-md px-2 py-1.5 text-sm transition-colors ${
-                  kind === k ? "bg-background font-semibold shadow-sm" : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                {KIND_LABEL[k]}
-              </button>
-            ))}
+          <div className="space-y-2">
+            <div role="group" aria-label="نوع الحركة" className="grid grid-cols-3 gap-1 rounded-lg border bg-muted/40 p-1">
+              {modeButtons.map(([key, text]) => (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={activeMode === key}
+                  onClick={() => {
+                    if (key === "expense") setMode("expense");
+                    else {
+                      setMode("debt");
+                      setDir(key === "debt_owes" ? "customer_owes" : "owed_to_customer");
+                      setOp("add");
+                    }
+                  }}
+                  className={`rounded-md px-2 py-1.5 text-sm transition-colors ${
+                    activeMode === key ? "bg-background font-semibold shadow-sm" : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {text}
+                </button>
+              ))}
+            </div>
+            {isDebt && (
+              <div role="group" aria-label="العملية" className="grid grid-cols-2 gap-1 rounded-lg border bg-muted/40 p-1">
+                {(
+                  [
+                    ["add", dir === "customer_owes" ? "إضافة دَين" : "إضافة باقي"],
+                    ["settle", dir === "customer_owes" ? "استلام تسديد" : "تسليم نقداً"],
+                  ] as const
+                ).map(([key, text]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    aria-pressed={op === key}
+                    onClick={() => setOp(key)}
+                    className={`rounded-md px-2 py-1 text-sm ${
+                      op === key ? "bg-background font-semibold shadow-sm" : "text-muted-foreground"
+                    }`}
+                  >
+                    {text}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         )}
 
@@ -376,11 +434,13 @@ export function ExpenseDialog({
                   required
                 />
                 <datalist id="debt-customers">
-                  {customers.map((c) => (
-                    <option key={c.id} value={c.customerName}>
-                      {c.customerPhone}
-                    </option>
-                  ))}
+                  {customers
+                    .filter((c) => c.direction === dir)
+                    .map((c) => (
+                      <option key={c.id} value={c.customerName}>
+                        {c.customerPhone}
+                      </option>
+                    ))}
                 </datalist>
               </div>
               <div className="space-y-2">
@@ -395,8 +455,14 @@ export function ExpenseDialog({
                 />
               </div>
               {matched && (
-                <div className="flex items-center justify-between rounded-md border bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
-                  <span>الباقي الحالي للزبون</span>
+                <div
+                  className={`flex items-center justify-between rounded-md border px-3 py-2 text-sm ${
+                    dir === "customer_owes"
+                      ? "border-amber-200 bg-amber-50 text-amber-900"
+                      : "border-emerald-200 bg-emerald-50 text-emerald-900"
+                  }`}
+                >
+                  <span>الرصيد الحالي لهذا الحساب</span>
                   <Money minor={matched.remainingMinor} />
                 </div>
               )}
@@ -405,7 +471,7 @@ export function ExpenseDialog({
 
           <div className="space-y-2">
             <Label htmlFor="exp-amount">
-              {kind === "debt_pay" ? "مبلغ التسليم" : kind === "debt_add" ? "قيمة الدَين" : "المبلغ"} ({settings.currencyLabel})
+              {amountLabel} ({unit})
             </Label>
             <Input
               id="exp-amount"

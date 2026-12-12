@@ -1,6 +1,16 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Plus, Minus, CircleDollarSign, Wallet, Search, ChevronDown, ChevronUp, ReceiptText, Pencil } from "lucide-react";
+import {
+  Plus,
+  Minus,
+  CircleDollarSign,
+  Wallet,
+  Search,
+  ChevronDown,
+  ChevronUp,
+  ReceiptText,
+  Pencil,
+} from "lucide-react";
 import {
   Button,
   Dialog,
@@ -22,15 +32,36 @@ import {
 import { ConfirmDialog, Empty, PageHeader, PageSkeleton, PrintButton, Th } from "@/components/common";
 import { api, errMsg, type CustomerBalance, type CustomerBalanceEntry } from "@/cash/api";
 import { customerSheet } from "@/cash/sheets";
+import { directionLabel, movementLabel, type BalanceDirection } from "@/cash/movements";
 import { CorrectedBadge, Money, StatCard, TimeText, toInput, useCashSettings, useMoneyText } from "@/cash/ui";
 
 type AdjustKind = "increase" | "decrease" | "set";
 
-const KIND_TEXT: Record<AdjustKind, { title: string; amountLabel: string; verb: string; done: string }> = {
-  increase: { title: "إضافة دَين", amountLabel: "قيمة الدَين", verb: "إضافة دَين", done: "تمت إضافة الدَين" },
-  decrease: { title: "تسديد الباقي", amountLabel: "مبلغ التسديد", verb: "تسديد", done: "تم تسجيل تسديد الباقي" },
-  set: { title: "ضبط رصيد الزبون", amountLabel: "الرصيد الجديد", verb: "ضبط", done: "تم ضبط رصيد الزبون" },
-};
+/** نصوص الإجراء تختلف حسب الاتجاه: الدَين على الزبون عكس الباقي للزبون. */
+function actionText(dir: BalanceDirection, kind: AdjustKind) {
+  if (dir === "customer_owes") {
+    return {
+      increase: { title: "إضافة دَين على الزبون", amountLabel: "قيمة الدَين", verb: "إضافة دَين", done: "تمت إضافة الدَين" },
+      decrease: {
+        title: "استلام تسديد من الزبون",
+        amountLabel: "المبلغ المستلم",
+        verb: "استلام تسديد",
+        done: "تم تسجيل استلام التسديد",
+      },
+      set: { title: "ضبط الدَين على الزبون", amountLabel: "الدَين الجديد", verb: "ضبط", done: "تم ضبط الدَين" },
+    }[kind];
+  }
+  return {
+    increase: { title: "زيادة الباقي للزبون", amountLabel: "قيمة الزيادة", verb: "زيادة الباقي", done: "تمت زيادة الباقي" },
+    decrease: {
+      title: "تسليم الباقي للزبون",
+      amountLabel: "مبلغ التسليم",
+      verb: "تسليم الباقي",
+      done: "تم تسجيل تسليم الباقي",
+    },
+    set: { title: "ضبط الباقي للزبون", amountLabel: "الباقي الجديد", verb: "ضبط", done: "تم ضبط الباقي" },
+  }[kind];
+}
 
 const isToday = (iso: string) => {
   const d = new Date(iso);
@@ -38,7 +69,7 @@ const isToday = (iso: string) => {
   return d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth() && d.getDate() === n.getDate();
 };
 
-/** عدد الأيام منذ أن صار الزبون مديناً بعد آخر مرة كان فيها رصيده صفراً؛ null إن لم يكن عليه باقي. */
+/** عدد الأيام منذ أن صار على الزبون مبلغ بعد آخر مرة كان فيها الرصيد صفراً؛ null إن لم يكن هناك رصيد مفتوح. */
 function debtAgeDays(r: CustomerBalance): number | null {
   if (r.remainingMinor <= 0) return null;
   const chrono = [...r.entries].sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id - b.id);
@@ -52,17 +83,11 @@ function debtAgeDays(r: CustomerBalance): number | null {
   return Math.floor((Date.now() - since) / 86400000);
 }
 
-/** المبلغ الفعلي للدَين بعد كل تصحيحاته. */
-function effectiveDebt(customer: CustomerBalance, entry: CustomerBalanceEntry): number {
+/** المبلغ الفعلي للحركة بعد كل تصحيحاتها، موجباً دائماً. */
+function effectiveAmount(customer: CustomerBalance, entry: CustomerBalanceEntry): number {
   const fixes = customer.entries.filter((x) => x.correctsEntryId === entry.id);
-  return entry.deltaMinor + fixes.reduce((sum, x) => sum + x.deltaMinor, 0);
-}
-
-function entryLabel(e: CustomerBalanceEntry): string {
-  if (e.kind === "correction") return "تصحيح";
-  if (e.deltaMinor > 0) return "دَين";
-  if (e.deltaMinor < 0) return e.drawerEffectMinor < 0 ? "تسليم من الدرج" : "تسديد";
-  return "حركة";
+  const total = entry.deltaMinor + fixes.reduce((sum, x) => sum + x.deltaMinor, 0);
+  return entry.deltaMinor < 0 ? -total : total;
 }
 
 export default function BalancesPage() {
@@ -74,8 +99,10 @@ export default function BalancesPage() {
   const [editId, setEditId] = useState(0);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  const [dir, setDir] = useState<BalanceDirection>("owed_to_customer");
   const [amount, setAmount] = useState("");
   const [kind, setKind] = useState<AdjustKind>("increase");
+  const [method, setMethod] = useState<"drawer" | "outside">("drawer");
   const [reason, setReason] = useState("");
   const [query, setQuery] = useState("");
   const [onlyOwing, setOnlyOwing] = useState(false);
@@ -117,18 +144,17 @@ export default function BalancesPage() {
   }, []);
 
   const stats = useMemo(() => {
-    const total = rows.reduce((sum, r) => sum + r.remainingMinor, 0);
-    const owing = rows.filter((r) => r.remainingMinor > 0).length;
-    let todayDebts = 0;
-    let todayPaid = 0;
+    let owedByCustomers = 0;
+    let owedToCustomers = 0;
+    let openAccounts = 0;
+    let todayMoves = 0;
     for (const r of rows) {
-      for (const e of r.entries) {
-        if (!isToday(e.createdAt)) continue;
-        if (e.deltaMinor > 0) todayDebts += e.deltaMinor;
-        if (e.deltaMinor < 0) todayPaid -= e.deltaMinor;
-      }
+      if (r.direction === "customer_owes") owedByCustomers += r.remainingMinor;
+      else owedToCustomers += r.remainingMinor;
+      if (r.remainingMinor > 0) openAccounts++;
+      todayMoves += r.entries.filter((e) => isToday(e.createdAt)).length;
     }
-    return { total, owing, todayDebts, todayPaid };
+    return { owedByCustomers, owedToCustomers, openAccounts, todayMoves };
   }, [rows]);
 
   const visible = useMemo(() => {
@@ -140,15 +166,19 @@ export default function BalancesPage() {
     });
   }, [rows, query, onlyOwing]);
 
-  const openDialog = (row: CustomerBalance | undefined, nextKind: AdjustKind) => {
+  const openDialog = (row: CustomerBalance | undefined, nextKind: AdjustKind, nextDir?: BalanceDirection) => {
     setEditId(row?.id ?? 0);
     setName(row?.customerName ?? "");
     setPhone(row?.customerPhone ?? "");
+    setDir((row?.direction as BalanceDirection) ?? nextDir ?? "owed_to_customer");
     setAmount("");
     setKind(nextKind);
+    setMethod("drawer");
     setReason("");
     setOpen(true);
   };
+
+  const info = actionText(dir, kind);
 
   const submit = async () => {
     setBusy(true);
@@ -159,9 +189,11 @@ export default function BalancesPage() {
         customerPhone: phone,
         amount,
         kind,
+        method: kind === "decrease" ? method : undefined,
+        direction: dir,
         reason,
       });
-      toast.success(KIND_TEXT[kind].done);
+      toast.success(info.done);
       setConfirm(false);
       setOpen(false);
       await load();
@@ -172,37 +204,54 @@ export default function BalancesPage() {
     }
   };
 
-  const info = KIND_TEXT[kind];
+  const submitFix = async () => {
+    if (!fix) return;
+    setBusy(true);
+    try {
+      const payload = { entryId: fix.entry.id, amount: fixAmount, reason: fixReason };
+      // الزيادة تُصحَّح كدَين، والحركة النقدية من جلسة تُصحَّح كتسديد
+      if (fix.entry.kind === "increase") await api.customerBalances.correctDebt(payload);
+      else await api.customerBalances.correctPayout(payload);
+      toast.success("تم تصحيح الحركة وحُفظ المبلغ السابق");
+      setFixConfirm(false);
+      setFix(null);
+      await load();
+    } catch (e) {
+      toast.error(errMsg(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const canFix = (e: CustomerBalanceEntry) => e.kind === "increase" || (e.kind === "decrease" && e.sessionId > 0);
 
   return (
     <div>
-      <PageHeader title="أرصدة الباقي">
+      <PageHeader title="الذمم: دَين الزبائن وباقي الزبائن">
         <Button className="bg-emerald-700 hover:bg-emerald-800" onClick={() => openDialog(undefined, "increase")}>
-          <Plus className="size-4" /> زبون / دَين جديد
+          <Plus className="size-4" /> حساب جديد
         </Button>
       </PageHeader>
 
       <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-4">
-        <StatCard label="إجمالي الباقي عند الزبائن">
-          <Money minor={stats.total} />
+        <StatCard label="دَين على الزبائن (يدفعون لنا)">
+          <Money minor={stats.owedByCustomers} />
         </StatCard>
-        <StatCard label="زبائن عليهم باقي">
-          <span className="tabular">
-            {stats.owing} <span className="text-sm text-muted-foreground">من {rows.length}</span>
-          </span>
+        <StatCard label="باقي للزبائن (ندفع لهم)">
+          <Money minor={stats.owedToCustomers} />
         </StatCard>
-        <StatCard label="دَين مسجّل اليوم">
-          <Money minor={stats.todayDebts} />
+        <StatCard label="حسابات مفتوحة">
+          <span className="tabular">{stats.openAccounts}</span>
         </StatCard>
-        <StatCard label="مُسلَّم اليوم">
-          <Money minor={stats.todayPaid} />
+        <StatCard label="حركات اليوم">
+          <span className="tabular">{stats.todayMoves}</span>
         </StatCard>
       </div>
 
       <Panel>
         <PanelHeader
-          title="أرصدة الباقي"
-          description="كل حركة تُحفظ ولا تُحذف. اضغط على الزبون لعرض سجل حركاته."
+          title="الحسابات"
+          description="كل حركة تُحفظ ولا تُحذف، ويُصحَّح الخطأ بحركة تصحيح. اضغط على الزبون لعرض سجل حركاته."
           trailing={
             <div className="flex flex-wrap items-center gap-2">
               <div className="relative">
@@ -221,7 +270,7 @@ export default function BalancesPage() {
                 aria-pressed={onlyOwing}
                 onClick={() => setOnlyOwing((v) => !v)}
               >
-                عليهم باقي فقط
+                المفتوحة فقط
               </Button>
             </div>
           }
@@ -230,7 +279,7 @@ export default function BalancesPage() {
           {!loaded ? (
             <PageSkeleton variant="table" />
           ) : rows.length === 0 ? (
-            <Empty icon={Wallet}>لا توجد أرصدة باقي مسجلة.</Empty>
+            <Empty icon={Wallet}>لا توجد حسابات مسجلة.</Empty>
           ) : visible.length === 0 ? (
             <Empty icon={Search}>لا يوجد زبون يطابق البحث أو الفلتر.</Empty>
           ) : (
@@ -239,7 +288,7 @@ export default function BalancesPage() {
                 <TableRow>
                   <Th>الزبون</Th>
                   <Th>رقم الهاتف</Th>
-                  <Th>الباقي</Th>
+                  <Th>الرصيد</Th>
                   <Th>آخر تحديث</Th>
                   <Th />
                 </TableRow>
@@ -248,6 +297,7 @@ export default function BalancesPage() {
                 {visible.map((r) => {
                   const isOpen = expanded === r.id;
                   const age = debtAgeDays(r);
+                  const owesUs = r.direction === "customer_owes";
                   return (
                     <Fragment key={r.id}>
                       <TableRow className="cursor-pointer" onClick={() => setExpanded(isOpen ? null : r.id)}>
@@ -259,6 +309,13 @@ export default function BalancesPage() {
                               <ChevronDown className="size-3.5 text-muted-foreground" />
                             )}
                             {r.customerName}
+                            <span
+                              className={`rounded px-1.5 py-0.5 text-[11px] font-normal ${
+                                owesUs ? "bg-amber-50 text-amber-800" : "bg-emerald-50 text-emerald-800"
+                              }`}
+                            >
+                              {directionLabel(r.direction)}
+                            </span>
                           </span>
                         </TableCell>
                         <TableCell dir="ltr" className="text-end text-muted-foreground">
@@ -268,14 +325,18 @@ export default function BalancesPage() {
                           <span
                             className={`rounded-md border px-2 py-1 font-semibold ${
                               r.remainingMinor > 0
-                                ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                                ? owesUs
+                                  ? "border-amber-200 bg-amber-50 text-amber-900"
+                                  : "border-emerald-200 bg-emerald-50 text-emerald-800"
                                 : "border-muted bg-muted/40 text-muted-foreground"
                             }`}
                           >
                             <Money minor={r.remainingMinor} />
                           </span>
                           {age !== null && (
-                            <span className={`ms-2 text-xs ${age > 30 ? "font-semibold text-amber-700" : "text-muted-foreground"}`}>
+                            <span
+                              className={`ms-2 text-xs ${age > 30 ? "font-semibold text-amber-700" : "text-muted-foreground"}`}
+                            >
                               منذ {age} يوم
                             </span>
                           )}
@@ -285,17 +346,29 @@ export default function BalancesPage() {
                         </TableCell>
                         <TableCell onClick={(e) => e.stopPropagation()}>
                           <div className="flex justify-end gap-1">
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              className="text-emerald-700"
-                              disabled={r.remainingMinor <= 0}
-                              onClick={() => openDialog(r, "decrease")}
-                            >
-                              <Minus className="size-3.5" /> تسديد
-                            </Button>
+                            {owesUs ? (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="text-emerald-700"
+                                disabled={r.remainingMinor <= 0}
+                                onClick={() => openDialog(r, "decrease")}
+                              >
+                                <Minus className="size-3.5" /> استلام تسديد
+                              </Button>
+                            ) : (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="text-emerald-700"
+                                disabled={r.remainingMinor <= 0}
+                                onClick={() => openDialog(r, "decrease")}
+                              >
+                                <Minus className="size-3.5" /> تسليم الباقي
+                              </Button>
+                            )}
                             <Button size="sm" variant="outline" onClick={() => openDialog(r, "increase")}>
-                              <Plus className="size-3.5" /> إضافة دَين
+                              <Plus className="size-3.5" /> {owesUs ? "إضافة دَين" : "زيادة الباقي"}
                             </Button>
                             <Button size="sm" variant="ghost" onClick={() => openDialog(r, "set")}>
                               <CircleDollarSign className="size-3.5" /> ضبط
@@ -316,21 +389,20 @@ export default function BalancesPage() {
                               <div className="py-2 text-sm text-muted-foreground">لا توجد حركات بعد.</div>
                             ) : (
                               <div className="max-h-64 space-y-1 overflow-y-auto py-1">
-                                {r.entries.map((e) => (
+                                {r.entries.filter((e) => e.kind !== "correction").map((e) => (
                                   <div
                                     key={e.id}
                                     className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-md bg-background px-3 py-1.5 text-sm"
                                   >
                                     <TimeText iso={e.createdAt} />
-                                    <span
-                                      className={`font-semibold tabular ${
-                                        e.deltaMinor < 0 ? "text-emerald-700" : e.deltaMinor > 0 ? "text-amber-700" : ""
-                                      }`}
-                                    >
-                                      {entryLabel(e)} <Money minor={Math.abs(e.deltaMinor)} />
+                                    <span className="font-semibold">
+                                      {movementLabel(e.kind, r.direction, e.drawerEffectMinor)}
+                                    </span>
+                                    <span className="tabular">
+                                      <Money minor={effectiveAmount(r, e)} />
                                     </span>
                                     <span className="text-muted-foreground">
-                                      الباقي بعدها: <Money minor={e.remainingAfterMinor} />
+                                      الرصيد بعدها: <Money minor={e.remainingAfterMinor} />
                                     </span>
                                     {e.sessionId > 0 && (
                                       <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
@@ -339,14 +411,14 @@ export default function BalancesPage() {
                                     )}
                                     {e.reason && <span className="text-muted-foreground">— {e.reason}</span>}
                                     {e.corrected && <CorrectedBadge />}
-                                    {e.kind === "increase" && (
+                                    {canFix(e) && (
                                       <Button
                                         size="sm"
                                         variant="ghost"
                                         className="h-6 px-2 text-xs"
                                         onClick={() => {
                                           setFix({ customer: r, entry: e });
-                                          setFixAmount(toInput(effectiveDebt(r, e), settings.minorDigits));
+                                          setFixAmount(toInput(effectiveAmount(r, e), settings.minorDigits));
                                           setFixReason("");
                                         }}
                                       >
@@ -372,10 +444,30 @@ export default function BalancesPage() {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>{editId ? info.title : "زبون / دَين جديد"}</DialogTitle>
-            <DialogDescription>تُحفظ كل حركة رصيد ولا يمكن حذفها.</DialogDescription>
+            <DialogTitle>{editId ? info.title : "حساب جديد"}</DialogTitle>
+            <DialogDescription>تُحفظ كل حركة ولا يمكن حذفها، ويُصحَّح الخطأ بحركة تصحيح.</DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
+            {!editId && (
+              <div className="space-y-1.5">
+                <Label>نوع الحساب</Label>
+                <div className="flex gap-1 rounded-lg border bg-muted/40 p-1">
+                  {(["customer_owes", "owed_to_customer"] as BalanceDirection[]).map((d) => (
+                    <button
+                      key={d}
+                      type="button"
+                      aria-pressed={dir === d}
+                      onClick={() => setDir(d)}
+                      className={`flex-1 rounded-md px-2 py-1.5 text-sm ${
+                        dir === d ? "bg-background font-semibold shadow-sm" : "text-muted-foreground"
+                      }`}
+                    >
+                      {directionLabel(d)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
             <div className="space-y-1.5">
               <Label>اسم الزبون</Label>
               <Input
@@ -419,9 +511,34 @@ export default function BalancesPage() {
                       kind === k ? "bg-background font-semibold shadow-sm" : "text-muted-foreground"
                     }`}
                   >
-                    {KIND_TEXT[k].verb}
+                    {actionText(dir, k).verb}
                   </button>
                 ))}
+              </div>
+            )}
+            {kind === "decrease" && (
+              <div className="space-y-1.5">
+                <Label>طريقة الحركة</Label>
+                <div className="flex gap-1 rounded-lg border bg-muted/40 p-1">
+                  {(
+                    [
+                      ["drawer", "نقداً من الدرج"],
+                      ["outside", "خارج الدرج"],
+                    ] as const
+                  ).map(([m, text]) => (
+                    <button
+                      key={m}
+                      type="button"
+                      aria-pressed={method === m}
+                      onClick={() => setMethod(m)}
+                      className={`flex-1 rounded-md px-2 py-1 text-sm ${
+                        method === m ? "bg-background font-semibold shadow-sm" : "text-muted-foreground"
+                      }`}
+                    >
+                      {text}
+                    </button>
+                  ))}
+                </div>
               </div>
             )}
             <div className="space-y-1.5">
@@ -447,15 +564,15 @@ export default function BalancesPage() {
       <Dialog open={!!fix} onOpenChange={(v) => !v && setFix(null)}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>تصحيح دَين الزبون</DialogTitle>
+            <DialogTitle>تصحيح حركة</DialogTitle>
             <DialogDescription>
-              يُصحَّح مبلغ الدَين دون حذفه، ويظهر التغيير في الذمم وفي الجلسة معاً. الأصل يبقى محفوظاً في السجل.
+              يُحفظ المبلغ السابق في السجل، ويُسجَّل الفرق كحركة تصحيح، فيتغيّر الرصيد والجلسة معاً.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
-            <div className="space-y-1.5">
-              <Label>الزبون</Label>
-              <div className="text-sm">{fix?.customer.customerName}</div>
+            <div className="text-sm">
+              <span className="text-muted-foreground">الزبون: </span>
+              {fix?.customer.customerName}
             </div>
             <div className="space-y-1.5">
               <Label>المبلغ الصحيح ({settings.currencyLabel})</Label>
@@ -473,10 +590,7 @@ export default function BalancesPage() {
             </div>
           </div>
           <DialogFooter className="gap-2 sm:justify-start">
-            <Button
-              disabled={busy || !fixAmount.trim() || !fixReason.trim()}
-              onClick={() => setFixConfirm(true)}
-            >
+            <Button disabled={busy || !fixAmount.trim() || !fixReason.trim()} onClick={() => setFixConfirm(true)}>
               حفظ التصحيح
             </Button>
             <Button variant="outline" onClick={() => setFix(null)}>
@@ -489,37 +603,19 @@ export default function BalancesPage() {
       <ConfirmDialog
         open={fixConfirm}
         onOpenChange={setFixConfirm}
-        title="تأكيد تصحيح الدَين"
-        description={`هل تريد تغيير الدَين إلى ${fixAmount || "0"} للزبون «${fix?.customer.customerName ?? ""}»؟`}
+        title="تأكيد تصحيح الحركة"
+        description={`هل تريد تغيير المبلغ إلى ${fixAmount || "0"} للزبون «${fix?.customer.customerName ?? ""}»؟`}
         confirmLabel="تأكيد التصحيح"
         busy={busy}
-        onConfirm={async () => {
-          if (!fix) return;
-          setBusy(true);
-          try {
-            await api.customerBalances.correctDebt({
-              entryId: fix.entry.id,
-              amount: fixAmount,
-              reason: fixReason,
-            });
-            toast.success("تم تصحيح الدَين");
-            setFixConfirm(false);
-            setFix(null);
-            await load();
-          } catch (e) {
-            toast.error(errMsg(e));
-          } finally {
-            setBusy(false);
-          }
-        }}
+        onConfirm={submitFix}
       />
 
       <ConfirmDialog
         open={confirm}
         onOpenChange={setConfirm}
-        title="تأكيد حركة الباقي"
+        title="تأكيد الحركة"
         description={`هل تريد ${info.verb} مبلغ ${amount || "0"} للزبون «${name || "المحدد"}»؟`}
-        confirmLabel="تأكيد وحفظ الرصيد"
+        confirmLabel="تأكيد وحفظ"
         busy={busy}
         onConfirm={submit}
       />

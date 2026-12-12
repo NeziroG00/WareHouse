@@ -1,4 +1,5 @@
 import type { Correction, CustomerBalance, DateMode, ReportData, Session } from "@/cash/api";
+import { movementLabel } from "@/cash/movements";
 import { formatDateTime, formatDay, formatTime, weekdayName } from "@/cash/ui";
 import type { SheetData } from "@/components/ReportPrint";
 
@@ -180,13 +181,6 @@ export function correctionsSheet(
   };
 }
 
-const entryKindText = (e: { kind: string; deltaMinor: number; drawerEffectMinor: number }) => {
-  if (e.kind === "correction") return "تصحيح";
-  if (e.deltaMinor > 0) return "دَين";
-  if (e.deltaMinor < 0) return e.drawerEffectMinor < 0 ? "تسليم من الدرج" : "تسديد";
-  return "حركة";
-};
-
 /** كشف حساب زبون واحد: جميع حركاته بالترتيب الزمني مع الرصيد بعد كل حركة. */
 export function customerSheet(r: CustomerBalance, fmt: Fmt, mode: DateMode): SheetData {
   const chrono = [...r.entries].sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id - b.id);
@@ -199,7 +193,7 @@ export function customerSheet(r: CustomerBalance, fmt: Fmt, mode: DateMode): She
         columns: ["التاريخ", "النوع", "المبلغ", "الباقي بعدها", "الجلسة", "ملاحظات"],
         rows: chrono.map((e) => [
           formatDateTime(e.createdAt, mode),
-          entryKindText(e),
+          movementLabel(e.kind, r.direction, e.drawerEffectMinor),
           fmt(Math.abs(e.deltaMinor)),
           fmt(e.remainingAfterMinor),
           e.sessionId > 0 ? `#${e.sessionId}` : "—",

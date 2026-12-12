@@ -125,11 +125,51 @@ func loadSessions(q Q, where string, order string, args ...any) ([]SessionDTO, e
 	}
 	rows.Close()
 
+	// حركات الزبائن داخل كل جلسة: تسليم باقي، واستلام تسديد، وزيادة باقي أو دَين، وتصحيحاتها
+	rows, err = q.Query(`SELECT e.id, e.session_id, e.balance_id, b.customer_name, b.customer_phone, b.direction,
+		e.kind, e.delta_minor, e.drawer_effect_minor, e.reason, e.created_at, COALESCE(e.corrects_entry_id, 0), e.remaining_after_minor
+		FROM cash_customer_balance_entries e JOIN cash_customer_balances b ON b.id = e.balance_id
+		WHERE e.session_id IN (`+in+`) ORDER BY e.created_at, e.id`, ids...)
+	if err != nil {
+		return nil, err
+	}
+	payIdx := map[int64][2]int{} // معرّف الحركة → [فهرس الجلسة، فهرس الحركة]
+	for rows.Next() {
+		var p PayoutDTO
+		if err := rows.Scan(&p.EntryID, &p.SessionID, &p.BalanceID, &p.CustomerName, &p.CustomerPhone, &p.Direction,
+			&p.Kind, &p.DeltaMinor, &p.DrawerEffectMinor, &p.Reason, &p.CreatedAt, &p.CorrectsEntryID, &p.RemainingAfterMinor); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		p.PaidMinor = p.DeltaMinor
+		if p.PaidMinor < 0 {
+			p.PaidMinor = -p.PaidMinor
+		}
+		si := idx[p.SessionID]
+		out[si].Payouts = append(out[si].Payouts, p)
+		payIdx[p.EntryID] = [2]int{si, len(out[si].Payouts) - 1}
+	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return nil, err
+	}
+	rows.Close()
+
 	// المشتقات
 	for i := range out {
 		s := &out[i]
 		for _, p := range s.Payouts {
-			s.PayoutsMinor += p.PaidMinor
+			if p.CorrectsEntryID > 0 {
+				if loc, ok := payIdx[p.CorrectsEntryID]; ok {
+					t := &out[loc[0]].Payouts[loc[1]]
+					t.Corrected = true
+					t.CorrectionReason = p.Reason
+				}
+			}
+		}
+		// إجمالي الدرج يُحسب بالإشارة: التسليم خروج، واستلام التسديد دخول
+		for _, p := range s.Payouts {
+			s.PayoutsMinor += -p.DrawerEffectMinor
 		}
 		for j := range s.Expenses {
 			e := &s.Expenses[j]

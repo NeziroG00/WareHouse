@@ -24,6 +24,7 @@ export type {
     CloseInput,
     ClosingDTO,
     CorrectClosingInput,
+    CorrectDebtInput,
     CorrectExpenseInput,
     CorrectPayoutInput,
     CorrectionDTO,

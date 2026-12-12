@@ -17,6 +17,11 @@ export interface BalanceAdjustInput {
      */
     "method": string;
     "reason": string;
+
+    /**
+     * customer_owes | owed_to_customer (يُتجاهل عند تعديل رصيد موجود)
+     */
+    "direction": string;
 }
 
 /**
@@ -118,6 +123,15 @@ export interface CorrectClosingInput {
     "reason": string;
 }
 
+/**
+ * CorrectDebtInput يصحّح مبلغ دَين مسجّل (حركة زيادة) دون حذفه.
+ */
+export interface CorrectDebtInput {
+    "entryId": number;
+    "amount": string;
+    "reason": string;
+}
+
 export interface CorrectExpenseInput {
     "id": number;
 
@@ -191,6 +205,7 @@ export interface CustomerBalanceDTO {
     "id": number;
     "customerName": string;
     "customerPhone": string;
+    "direction": string;
     "remainingMinor": number;
     "updatedAt": string;
     "entries": CustomerBalanceEntryDTO[] | null;
@@ -288,6 +303,25 @@ export interface PayoutDTO {
     "correctionReason": string;
     "reason": string;
     "createdAt": string;
+    "sessionId": number;
+
+    /**
+     * increase | decrease | correction
+     */
+    "kind": string;
+
+    /**
+     * customer_owes | owed_to_customer
+     */
+    "direction": string;
+    "deltaMinor": number;
+
+    /**
+     * موجب = دخل الدرج، سالب = خرج منه
+     */
+    "drawerEffectMinor": number;
+    "correctsEntryId": number;
+    "remainingAfterMinor": number;
 }
 
 export interface PreviewDTO {

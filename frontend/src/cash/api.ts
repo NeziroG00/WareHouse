@@ -215,6 +215,7 @@ export interface CustomerBalance {
   id: number;
   customerName: string;
   customerPhone: string;
+  direction: "customer_owes" | "owed_to_customer";
   remainingMinor: number;
   updatedAt: string;
   entries: CustomerBalanceEntry[];
@@ -228,6 +229,7 @@ export interface BalanceAdjustInput {
   kind: "increase" | "decrease" | "set";
   method?: "drawer" | "outside";
   reason: string;
+  direction?: "customer_owes" | "owed_to_customer";
 }
 
 export interface CorrectPayoutInput {
@@ -238,6 +240,13 @@ export interface CorrectPayoutInput {
 
 export interface Payout {
   entryId: number;
+  remainingAfterMinor: number;
+  sessionId: number;
+  kind: string;
+  direction: string;
+  deltaMinor: number;
+  drawerEffectMinor: number;
+  correctsEntryId: number;
   balanceId: number;
   customerName: string;
   customerPhone: string;

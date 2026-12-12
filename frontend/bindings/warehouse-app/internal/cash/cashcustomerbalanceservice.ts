@@ -21,9 +21,13 @@ export function Adjust($in: $models.BalanceAdjustInput): $CancellablePromise<$mo
     return $Call.ByID(3238866847, $in);
 }
 
-/** CorrectDebt يعدّل مبلغ حركة دَين دون حذفها. */
-export function CorrectDebt($in: { entryId: number; amount: string; reason: string }): $CancellablePromise<$models.CustomerBalanceDTO | null> {
-    return $Call.ByName("warehouse-app/internal/cash.CashCustomerBalanceService.CorrectDebt", $in);
+/**
+ * CorrectDebt يعدّل مبلغ حركة دَين. الفرق يُسجَّل كحركة تصحيح مرتبطة بالأصل،
+ * فيتغيّر الرصيد أينما عُرض (شاشة الزبائن أو تقارير الجلسة) لأن الاثنين يقرآن الدفتر نفسه.
+ * الدَين لا يمسّ الدرج، لذلك لا يتغير أثر الجلسة النقدي.
+ */
+export function CorrectDebt($in: $models.CorrectDebtInput): $CancellablePromise<$models.CustomerBalanceDTO | null> {
+    return $Call.ByID(1252926151, $in);
 }
 
 export function CorrectPayout($in: $models.CorrectPayoutInput): $CancellablePromise<$models.CustomerBalanceDTO | null> {

@@ -31,10 +31,17 @@ type CustomerBalanceEntryDTO struct {
 	Corrected           bool   `json:"corrected"`
 }
 
+// اتجاه الرصيد: من يدين لمن.
+const (
+	dirCustomerOwes   = "customer_owes"    // دَين على الزبون: يدفع لنا
+	dirOwedToCustomer = "owed_to_customer" // باقي للزبون: نحن ندفع له
+)
+
 type CustomerBalanceDTO struct {
 	ID             int64                     `json:"id"`
 	CustomerName   string                    `json:"customerName"`
 	CustomerPhone  string                    `json:"customerPhone"`
+	Direction      string                    `json:"direction"`
 	RemainingMinor int64                     `json:"remainingMinor"`
 	UpdatedAt      string                    `json:"updatedAt"`
 	Entries        []CustomerBalanceEntryDTO `json:"entries"`
@@ -48,11 +55,12 @@ type BalanceAdjustInput struct {
 	Kind          string `json:"kind"`   // increase | decrease | set
 	Method        string `json:"method"` // drawer | outside
 	Reason        string `json:"reason"`
+	Direction     string `json:"direction"` // customer_owes | owed_to_customer (يُتجاهل عند تعديل رصيد موجود)
 }
 
 // List يعيد أرصدة الزبائن مرتبة بالأحدث.
 func (s *CashCustomerBalanceService) List() ([]CustomerBalanceDTO, error) {
-	rows, err := s.m.DB().Query(`SELECT id, customer_name, customer_phone, remaining_minor, updated_at
+	rows, err := s.m.DB().Query(`SELECT id, customer_name, customer_phone, remaining_minor, updated_at, direction
 		FROM cash_customer_balances ORDER BY updated_at DESC, id DESC`)
 	if err != nil {
 		return nil, err
@@ -61,7 +69,7 @@ func (s *CashCustomerBalanceService) List() ([]CustomerBalanceDTO, error) {
 	out := []CustomerBalanceDTO{}
 	for rows.Next() {
 		var b CustomerBalanceDTO
-		if err := rows.Scan(&b.ID, &b.CustomerName, &b.CustomerPhone, &b.RemainingMinor, &b.UpdatedAt); err != nil {
+		if err := rows.Scan(&b.ID, &b.CustomerName, &b.CustomerPhone, &b.RemainingMinor, &b.UpdatedAt, &b.Direction); err != nil {
 			return nil, err
 		}
 		b.Entries = []CustomerBalanceEntryDTO{}
@@ -150,12 +158,21 @@ func (s *CashCustomerBalanceService) Adjust(in BalanceAdjustInput) (*CustomerBal
 		return nil, errors.New("طريقة التسديد غير صالحة")
 	}
 
+	direction := strings.TrimSpace(in.Direction)
+	if direction == "" {
+		direction = dirOwedToCustomer
+	}
+	if direction != dirCustomerOwes && direction != dirOwedToCustomer {
+		return nil, errors.New("اتجاه الرصيد غير صالح")
+	}
+
 	var (
 		id        int64
 		remaining int64
+		dir       string
 	)
 	if in.ID > 0 {
-		err = tx.QueryRow(`SELECT id, remaining_minor FROM cash_customer_balances WHERE id = ?`, in.ID).Scan(&id, &remaining)
+		err = tx.QueryRow(`SELECT id, remaining_minor, direction FROM cash_customer_balances WHERE id = ?`, in.ID).Scan(&id, &remaining, &dir)
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, errors.New("رصيد الزبون غير موجود")
 		}
@@ -163,11 +180,12 @@ func (s *CashCustomerBalanceService) Adjust(in BalanceAdjustInput) (*CustomerBal
 			return nil, err
 		}
 	} else {
-		res, err := tx.Exec(`INSERT INTO cash_customer_balances(customer_name, customer_phone, remaining_minor)
-			VALUES (?, ?, 0)`, name, phone)
+		dir = direction
+		res, err := tx.Exec(`INSERT INTO cash_customer_balances(customer_name, customer_phone, remaining_minor, direction)
+			VALUES (?, ?, 0, ?)`, name, phone, dir)
 		if err != nil {
 			if strings.Contains(err.Error(), "idx_cash_customer_balances_identity") {
-				err = tx.QueryRow(`SELECT id, remaining_minor FROM cash_customer_balances WHERE customer_name = ? AND customer_phone = ?`, name, phone).
+				err = tx.QueryRow(`SELECT id, remaining_minor FROM cash_customer_balances WHERE customer_name = ? AND customer_phone = ? AND direction = ?`, name, phone, dir).
 					Scan(&id, &remaining)
 				if err != nil {
 					return nil, err
@@ -208,7 +226,11 @@ func (s *CashCustomerBalanceService) Adjust(in BalanceAdjustInput) (*CustomerBal
 			return nil, friendly(err)
 		}
 		sessionArg = sid
+		// باقي للزبون: التسليم يخرج من الدرج. دَين على الزبون: تسديده يدخل الدرج.
 		drawerEffect = -amount
+		if dir == dirCustomerOwes {
+			drawerEffect = amount
+		}
 	}
 
 	now := nowISO()
@@ -282,7 +304,16 @@ func (s *CashCustomerBalanceService) CorrectPayout(in CorrectPayoutInput) (*Cust
 		return nil, err
 	}
 
-	paid := -(effect + corrSum)
+	var dir string
+	if err := tx.QueryRow(`SELECT direction FROM cash_customer_balances WHERE id = ?`, balanceID).Scan(&dir); err != nil {
+		return nil, err
+	}
+	// sgn = -1 لتسليم الباقي للزبون (خرج من الدرج)، و +1 لتسديد الدَين (دخل الدرج).
+	sgn := int64(-1)
+	if dir == dirCustomerOwes {
+		sgn = 1
+	}
+	paid := sgn * (effect + corrSum)
 	if newAmount == paid {
 		return nil, errors.New("لم يتغيّر مبلغ التسديد")
 	}
@@ -292,13 +323,18 @@ func (s *CashCustomerBalanceService) CorrectPayout(in CorrectPayoutInput) (*Cust
 		return nil, errors.New("مبلغ التسديد أكبر من الرصيد الباقي")
 	}
 
+	// أثر التصحيح على الدرج: يجعل الأثر الكلي للتسديد = newAmount بالإشارة الصحيحة
+	corrEffect := d
+	if sgn > 0 {
+		corrEffect = -d
+	}
 	now := nowISO()
 	if _, err := tx.Exec(`UPDATE cash_customer_balances SET remaining_minor = ?, updated_at = ? WHERE id = ?`, newRemaining, now, balanceID); err != nil {
 		return nil, err
 	}
 	if _, err := tx.Exec(`INSERT INTO cash_customer_balance_entries(balance_id, delta_minor, remaining_after_minor, reason, created_at,
 		kind, session_id, drawer_effect_minor, corrects_entry_id) VALUES (?, ?, ?, ?, ?, 'correction', ?, ?, ?)`,
-		balanceID, d, newRemaining, why, now, sessionID, d, in.EntryID); err != nil {
+		balanceID, d, newRemaining, why, now, sessionID, corrEffect, in.EntryID); err != nil {
 		return nil, friendly(err)
 	}
 	if err := tx.Commit(); err != nil {
