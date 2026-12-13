@@ -36,8 +36,11 @@ var schemaV6 string
 //go:embed migration_v7_cash_payouts.sql
 var schemaV7 string
 
+//go:embed migration_v8_balance_direction.sql
+var schemaV8 string
+
 // migrations[i] ترفع القاعدة إلى الإصدار i+1.
-var migrations = []string{schemaV1, schemaV2, schemaV3, schemaV4, schemaV5, schemaV6, schemaV7}
+var migrations = []string{schemaV1, schemaV2, schemaV3, schemaV4, schemaV5, schemaV6, schemaV7, schemaV8}
 
 // LatestVersion أحدث إصدار للمخطط يعرفه هذا البرنامج.
 var LatestVersion = len(migrations)
@@ -119,6 +122,8 @@ func migrate(d *sql.DB) error {
 			migrationErr = migrateV2(tx)
 		} else if v == 6 {
 			migrationErr = migrateV7(tx)
+		} else if v == 7 {
+			migrationErr = migrateV8(tx)
 		} else {
 			_, migrationErr = tx.Exec(migrations[v])
 		}
@@ -363,4 +368,20 @@ CREATE INDEX IF NOT EXISTS idx_cash_balance_entries_corrects ON cash_customer_ba
 		}
 	}
 	return nil
+}
+
+// migrateV8 يضيف عمود الاتجاه إن لم يكن موجوداً (آمن عند إعادة التشغيل)، ثم يطبّق فهرس الهوية الجديد.
+func migrateV8(tx *sql.Tx) error {
+	var n int
+	if err := tx.QueryRow(`SELECT COUNT(*) FROM pragma_table_info('cash_customer_balances') WHERE name = 'direction'`).Scan(&n); err != nil {
+		return err
+	}
+	if n == 0 {
+		if _, err := tx.Exec(`ALTER TABLE cash_customer_balances ADD COLUMN direction TEXT NOT NULL DEFAULT 'owed_to_customer'
+			CHECK (direction IN ('customer_owes', 'owed_to_customer'))`); err != nil {
+			return err
+		}
+	}
+	_, err := tx.Exec(migrations[7])
+	return err
 }

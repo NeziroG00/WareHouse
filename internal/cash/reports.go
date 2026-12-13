@@ -247,6 +247,7 @@ func (s *CashExportService) Expenses(f ReportFilter) (string, error) {
 	}
 	c.row("التاريخ والوقت", "الجلسة", "الغرض", "المبلغ", "اسم الزبون", "رقم الهاتف", "المبلغ الباقي", "الملاحظة", "الحالة", "المبلغ قبل التصحيح")
 	for _, sess := range sessions {
+		rows := []exportRow{}
 		for _, e := range sess.Expenses {
 			status, original := "", ""
 			if e.Corrected {
@@ -256,9 +257,37 @@ func (s *CashExportService) Expenses(f ReportFilter) (string, error) {
 					status = "ملغاة"
 				}
 			}
-			c.row(localDateTime(e.CreatedAt), safe(sessionName(sess.ID, sess.Label)), safe(e.Purpose),
+			rows = append(rows, exportRow{e.CreatedAt, []string{localDateTime(e.CreatedAt), safe(sessionName(sess.ID, sess.Label)), safe(e.Purpose),
 				money.Format(e.AmountMinor, digits), safe(e.CustomerName), safe(e.CustomerPhone),
-				money.Format(e.RemainingMinor, digits), safe(e.Note), status, original)
+				money.Format(e.RemainingMinor, digits), safe(e.Note), status, original}})
+		}
+		// حركات الزبائن في الجلسة: دَين، وتسليم، واستلام تسديد، وتسويات (التصحيحات تظهر على الأصل)
+		for _, p := range sess.Payouts {
+			if p.Kind == "correction" {
+				continue
+			}
+			amount := p.PaidMinor
+			for _, x := range sess.Payouts {
+				if x.Kind == "correction" && x.CorrectsEntryID == p.EntryID {
+					if p.Kind == "increase" {
+						amount += x.DeltaMinor
+					} else {
+						amount -= x.DeltaMinor
+					}
+				}
+			}
+			status, original := "", ""
+			if p.Corrected {
+				status = "مصحَّح"
+				original = money.Format(p.PaidMinor, digits)
+			}
+			rows = append(rows, exportRow{p.CreatedAt, []string{localDateTime(p.CreatedAt), safe(sessionName(sess.ID, sess.Label)), safe(movementText(p)),
+				money.Format(amount, digits), safe(p.CustomerName), safe(p.CustomerPhone),
+				money.Format(p.RemainingAfterMinor, digits), safe(p.Reason), status, original}})
+		}
+		sort.SliceStable(rows, func(i, j int) bool { return rows[i].at < rows[j].at })
+		for _, r := range rows {
+			c.row(r.cells...)
 		}
 	}
 	if err := c.close(); err != nil {
@@ -381,4 +410,30 @@ func (s *CashSettingsService) Save(in CashSettingsDTO) error {
 		}
 	}
 	return tx.Commit()
+}
+
+// exportRow سطر في تصدير الصندوق، مع وقته للترتيب الزمني بين المصروفات وحركات الزبائن.
+type exportRow struct {
+	at    string
+	cells []string
+}
+
+// movementText يسمّي حركة الزبون في التصدير بنفس صياغة الشاشة.
+func movementText(p PayoutDTO) string {
+	owed := p.Direction != "customer_owes"
+	switch {
+	case p.Kind == "increase" && owed:
+		return "باقي جديد للزبون"
+	case p.Kind == "increase":
+		return "دَين جديد على الزبون"
+	case p.Kind == "decrease" && p.DrawerEffectMinor < 0:
+		return "تسليم باقي نقداً"
+	case p.Kind == "decrease" && p.DrawerEffectMinor > 0:
+		return "استلام تسديد نقداً"
+	case p.Kind == "decrease" && owed:
+		return "تسوية خارج الدرج"
+	case p.Kind == "decrease":
+		return "تسديد خارج الدرج"
+	}
+	return "حركة"
 }

@@ -18,12 +18,13 @@ export {
     CashSettingsService
 };
 
-export type {
+export {
     BalanceAdjustInput,
     CashSettingsDTO,
     CloseInput,
     ClosingDTO,
     CorrectClosingInput,
+    CorrectDebtInput,
     CorrectExpenseInput,
     CorrectPayoutInput,
     CorrectionDTO,
@@ -43,5 +44,6 @@ export type {
     ReportFilter,
     ReportTotals,
     SessionDTO,
+    SetDirectionInput,
     Snapshot
 } from "./models.js";

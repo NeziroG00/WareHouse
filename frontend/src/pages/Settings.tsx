@@ -1,3 +1,4 @@
+import { APP_VERSION } from "@/lib/version";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -297,6 +298,19 @@ function BackupCard() {
           <Button variant="outline" onClick={() => setConfirm(true)} disabled={busy}>
             استعادة نسخة سابقة…
           </Button>
+          <Button
+            variant="outline"
+            onClick={async () => {
+              try {
+                const p = await api.backup.saveGuide();
+                if (p) toast.success(`تم حفظ الدليل: ${p}`);
+              } catch (e) {
+                toast.error(errMsg(e));
+              }
+            }}
+          >
+            حفظ دليل الاستخدام…
+          </Button>
         </div>
       </CardContent>
 
@@ -329,6 +343,7 @@ export default function SettingsPage() {
         <GeneralCard />
         <CashSettingsCard />
         <BackupCard />
+        <p className="pt-2 text-center text-xs text-muted-foreground">الإصدار {APP_VERSION}</p>
       </div>
     </div>
   );

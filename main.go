@@ -5,10 +5,11 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"warehouse-app/internal/backup"
+	"warehouse-app/internal/trace"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 
-	"warehouse-app/internal/backup"
 	"warehouse-app/internal/cash"
 	"warehouse-app/internal/db"
 	"warehouse-app/internal/services"
@@ -47,7 +48,13 @@ func main() {
 		log.Println("تعذّر إنشاء النسخة الاحتياطية اليومية:", err)
 	}
 
+	_ = trace.Init(trace.DefaultDir())
 	app := application.New(application.Options{
+		OnShutdown: func() {
+			_ = trace.Close("")
+			// عند الإغلاق يُنسخ محتوى سجل اليوم إلى الحافظة لتلصقه حيث تريد
+			application.Get().Clipboard.SetText(trace.Text())
+		},
 		Name:        "WareHouse",
 		Description: "برنامج بسيط لإدارة المستودعات والأصناف وحركات المخزون",
 		Icon:        appIcon,

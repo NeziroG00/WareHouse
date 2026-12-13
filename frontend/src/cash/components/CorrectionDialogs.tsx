@@ -310,11 +310,12 @@ export function CorrectPayoutDialog({
   const submit = async () => {
     setBusy(true);
     try {
-      await api.customerBalances.correctPayout({
-        entryId: payout.entryId,
-        amount,
-        reason,
-      });
+      // الزيادة (دَين أو باقي جديد) تُصحَّح كدَين، والتسليم أو الاستلام النقدي كتسديد
+      if (payout.kind === "increase") {
+        await api.customerBalances.correctDebt({ entryId: payout.entryId, amount, reason });
+      } else {
+        await api.customerBalances.correctPayout({ entryId: payout.entryId, amount, reason });
+      }
       toast.success("تم تصحيح التسديد وحُفظ المبلغ السابق");
       setConfirm(false);
       onOpenChange(false);

@@ -217,17 +217,24 @@ type ClosingDTO struct {
 
 // PayoutDTO تسليم باقي نقدي لزبون من درج الجلسة.
 type PayoutDTO struct {
-	EntryID          int64  `json:"entryId"`
-	BalanceID        int64  `json:"balanceId"`
-	CustomerName     string `json:"customerName"`
-	CustomerPhone    string `json:"customerPhone"`
-	PaidMinor        int64  `json:"paidMinor"`
-	OriginalMinor    int64  `json:"originalMinor"`
-	Corrected        bool   `json:"corrected"`
-	Voided           bool   `json:"voided"`
-	CorrectionReason string `json:"correctionReason"`
-	Reason           string `json:"reason"`
-	CreatedAt        string `json:"createdAt"`
+	EntryID             int64  `json:"entryId"`
+	BalanceID           int64  `json:"balanceId"`
+	CustomerName        string `json:"customerName"`
+	CustomerPhone       string `json:"customerPhone"`
+	PaidMinor           int64  `json:"paidMinor"`
+	OriginalMinor       int64  `json:"originalMinor"`
+	Corrected           bool   `json:"corrected"`
+	Voided              bool   `json:"voided"`
+	CorrectionReason    string `json:"correctionReason"`
+	Reason              string `json:"reason"`
+	CreatedAt           string `json:"createdAt"`
+	SessionID           int64  `json:"sessionId"`
+	Kind                string `json:"kind"`      // increase | decrease | correction
+	Direction           string `json:"direction"` // customer_owes | owed_to_customer
+	DeltaMinor          int64  `json:"deltaMinor"`
+	DrawerEffectMinor   int64  `json:"drawerEffectMinor"` // موجب = دخل الدرج، سالب = خرج منه
+	CorrectsEntryID     int64  `json:"correctsEntryId"`
+	RemainingAfterMinor int64  `json:"remainingAfterMinor"`
 }
 
 type SessionDTO struct {

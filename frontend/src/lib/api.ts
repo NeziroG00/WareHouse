@@ -267,6 +267,10 @@ export const api = {
     restore: () => call<string>(BackupService.Restore()),
     pickSecondary: () => call<string>(BackupService.PickSecondaryDir()),
     setSecondary: (dir: string) => call<void>(BackupService.SetSecondaryDir(dir)),
+    guidePrompted: () => call<boolean>(BackupService.GuidePrompted()),
+    markGuidePrompted: () => call<void>(BackupService.MarkGuidePrompted()),
+    saveGuide: () => call<string>(BackupService.SaveGuide()),
+    traceEvent: (scope: string, action: string, data: string) => call<void>(BackupService.TraceEvent(scope, action, data)),
   },
   admin: {
     status: () => call<boolean>(AdminService.Status()),

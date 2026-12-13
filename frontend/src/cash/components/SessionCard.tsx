@@ -6,6 +6,7 @@ import { Th } from "@/components/common";
 import { CorrectedBadge, DiffBadge, Money, TimeText } from "@/cash/ui";
 import { ExpenseDialog } from "@/cash/components/SessionDialogs";
 import { CorrectClosingDialog, CorrectPayoutDialog, HistoryDialog } from "@/cash/components/CorrectionDialogs";
+import { directionLabel, movementLabel } from "@/cash/movements";
 
 export const sessionTitle = (s: Pick<Session, "id" | "label">) =>
   s.label || `جلسة ${s.id}`;
@@ -20,6 +21,19 @@ function Line({ label, children }: { label: string; children: ReactNode }) {
 }
 
 /** بطاقة جلسة: مصروفاتها، وملخص إغلاقها، مع التصحيح وسجل التصحيحات. */
+/** سطر واحد لكل حركة بمبلغها الحالي بعد التصحيح؛ سطور التصحيح تُخفى، والمبلغ الأصلي يبقى في «كان». */
+function sessionMovements(all: Payout[]): Payout[] {
+  return all
+    .filter((p) => p.kind !== "correction")
+    .map((p) => {
+      const shift = all
+        .filter((x) => x.kind === "correction" && x.correctsEntryId === p.entryId)
+        .reduce((sum, x) => sum + x.deltaMinor, 0);
+      const current = p.kind === "increase" ? p.paidMinor + shift : p.paidMinor - shift;
+      return { ...p, paidMinor: current, originalMinor: p.paidMinor };
+    });
+}
+
 export function SessionCard({
   session: s,
   onChanged,
@@ -185,17 +199,14 @@ export function SessionCard({
         </Table>
       )}
 
-      {s.payouts.length > 0 && (
+      {sessionMovements(s.payouts).length > 0 && (
         <div className="border-t">
           <div className="flex items-center gap-2 bg-muted/30 px-4 py-2 text-sm font-semibold">
             <CircleDollarSign className="size-4 text-muted-foreground" />
-            تسليم باقي زبائن (نقداً من الدرج)
+            حركات الزبائن في هذه الجلسة
             <span className="ms-auto font-normal text-muted-foreground">
-              المجموع:{" "}
-              <Money
-                minor={s.payoutsMinor}
-                className="font-semibold text-foreground"
-              />
+              صافي الدرج:{" "}
+              <Money minor={s.payoutsMinor} className="font-semibold text-foreground" />
             </span>
           </div>
           <Table>
@@ -203,78 +214,77 @@ export function SessionCard({
               <TableRow>
                 <Th className="w-20">الوقت</Th>
                 <Th>الزبون</Th>
-                <Th className="w-44">المبلغ</Th>
+                <Th>النوع</Th>
+                <Th className="w-36">المبلغ</Th>
+                <Th className="w-36">الرصيد بعدها</Th>
                 <Th>ملاحظات</Th>
-                <Th className="w-28">الحالة</Th>
                 <Th className="w-24" />
               </TableRow>
             </TableHeader>
             <TableBody>
-              {s.payouts.map((p) => (
-                <TableRow
-                  key={p.entryId}
-                  className={p.voided ? "text-muted-foreground" : undefined}
-                >
-                  <TableCell>
-                    <TimeText iso={p.createdAt} />
-                  </TableCell>
-                  <TableCell>
-                    <div
-                      className={
-                        p.voided ? "font-medium line-through" : "font-medium"
-                      }
-                    >
-                      {p.customerName}
-                    </div>
-                    {p.customerPhone && (
-                      <div
-                        dir="ltr"
-                        className="text-end text-xs text-muted-foreground"
+              {sessionMovements(s.payouts).map((p) => {
+                const owesUs = p.direction === "customer_owes";
+                return (
+                  <TableRow key={p.entryId}>
+                    <TableCell>
+                      <TimeText iso={p.createdAt} />
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-2">
+                        <span className="font-medium">{p.customerName}</span>
+                        <span
+                          className={`rounded px-1.5 py-0.5 text-[11px] ${
+                            owesUs ? "bg-amber-50 text-amber-800" : "bg-emerald-50 text-emerald-800"
+                          }`}
+                        >
+                          {directionLabel(p.direction)}
+                        </span>
+                      </div>
+                      {p.customerPhone && (
+                        <div dir="ltr" className="text-end text-xs text-muted-foreground">
+                          {p.customerPhone}
+                        </div>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-sm">
+                      {movementLabel(p.kind, p.direction, p.drawerEffectMinor)}
+                    </TableCell>
+                    <TableCell>
+                      <span
+                        className={`rounded-md border px-2 py-0.5 font-semibold ${
+                          owesUs
+                            ? "border-amber-200 bg-amber-50 text-amber-900"
+                            : "border-emerald-200 bg-emerald-50 text-emerald-800"
+                        }`}
                       >
-                        {p.customerPhone}
-                      </div>
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    {p.voided ? (
-                      <Money minor={p.originalMinor} className="line-through" />
-                    ) : (
-                      <Money minor={p.paidMinor} className="font-medium" />
-                    )}
-                    {p.corrected && !p.voided && (
-                      <div className="text-xs text-muted-foreground">
-                        كان:{" "}
-                        <Money
-                          minor={p.originalMinor}
-                          className="line-through"
-                        />
-                      </div>
-                    )}
-                  </TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {p.reason || "—"}
-                    {p.corrected && p.correctionReason && (
-                      <div className="text-xs">
-                        سبب التصحيح: {p.correctionReason}
-                      </div>
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    {p.corrected && (
-                      <CorrectedBadge label={p.voided ? "ملغاة" : "مصحَّح"} />
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setFixPayout(p)}
-                    >
-                      <Pencil className="size-3.5" /> تصحيح
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
+                        <Money minor={p.paidMinor} />
+                      </span>
+                      {p.corrected && (
+                        <div className="mt-0.5 text-xs text-muted-foreground">
+                          كان: <Money minor={p.originalMinor} className="line-through" />
+                        </div>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      <Money minor={p.remainingAfterMinor} />
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {p.reason || "—"}
+                      {p.corrected && (
+                        <div className="text-xs">
+                          <CorrectedBadge label="مصحَّح" />
+                          {p.correctionReason && <span className="ms-1">سبب التصحيح: {p.correctionReason}</span>}
+                        </div>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      <Button variant="ghost" size="sm" onClick={() => setFixPayout(p)}>
+                        <Pencil className="size-3.5" /> تصحيح
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
             </TableBody>
           </Table>
         </div>
