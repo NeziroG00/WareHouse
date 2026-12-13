@@ -90,7 +90,7 @@ export default function CurrentPage({
       ) : session ? (
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            <StatCard label="مجموع مصروفات الجلسة">
+            <StatCard tone="bad" label="مجموع مصروفات الجلسة">
               <Money minor={session.expensesMinor} />
             </StatCard>
             <StatCard label="عدد المصروفات">
@@ -99,10 +99,10 @@ export default function CurrentPage({
             <StatCard label="حركات الباقي في الجلسة">
               <span className="tabular">{debt.moves}</span>
             </StatCard>
-            <StatCard label="دَين جديد على الزبائن في الجلسة">
+            <StatCard tone="good" label="دَين جديد على الزبائن في الجلسة">
               <Money minor={debt.newDebt} />
             </StatCard>
-            <StatCard label="تسليم باقي من الدرج">
+            <StatCard tone="bad" label="تسليم باقي من الدرج">
               <Money minor={debt.paidOut} />
             </StatCard>
           </div>

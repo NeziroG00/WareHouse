@@ -242,16 +242,16 @@ export default function BalancesPage() {
       </PageHeader>
 
       <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-4">
-        <StatCard label="دَين على الزبائن (يدفعون لنا)">
+        <StatCard tone="good" label="دَين على الزبائن (يدفعون لنا)">
           <Money minor={stats.owedByCustomers} />
         </StatCard>
-        <StatCard label="باقي للزبائن (ندفع لهم)">
+        <StatCard tone="warn" label="باقي للزبائن (ندفع لهم)">
           <Money minor={stats.owedToCustomers} />
         </StatCard>
         <StatCard label="حسابات مفتوحة">
           <span className="tabular">{stats.openAccounts}</span>
         </StatCard>
-        <StatCard label="حسابات متأخرة (أكثر من 30 يوماً)">
+        <StatCard tone="bad" label="حسابات متأخرة (أكثر من 30 يوماً)">
           <span className="tabular">{stats.overdue}</span>
         </StatCard>
         <StatCard label="حركات اليوم">

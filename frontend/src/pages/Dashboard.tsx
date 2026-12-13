@@ -5,12 +5,15 @@ import { Empty, MovementTable, PageHeader } from "@/components/common";
 import { Panel, PanelHeader } from "@/components/ui";
 import { api, errMsg, type Dashboard, type Item } from "@/lib/api";
 
-function Stat({ label, value }: { label: string; value: number }) {
+type StatTone = "neutral" | "bad" | "warn";
+
+function Stat({ label, value, tone = "neutral" }: { label: string; value: number; tone?: StatTone }) {
+  const color = tone === "bad" ? "text-red-600" : tone === "warn" ? "text-amber-600" : "";
   return (
     <Panel>
       <PanelHeader title={label} />
       <div className="px-4 pb-4 pt-2">
-        <div className="tabular text-3xl font-bold">{value}</div>
+        <div className={`tabular text-3xl font-bold ${color}`}>{value}</div>
       </div>
     </Panel>
   );
@@ -67,10 +70,12 @@ export default function DashboardPage() {
   return (
     <div>
       <PageHeader title="لوحة التحكم" />
-      <div className="mb-5 grid grid-cols-3 gap-4">
+      <div className="mb-5 grid grid-cols-2 gap-4 md:grid-cols-5">
         <Stat label="الأصناف النشطة" value={d.itemCount} />
         <Stat label="المستودعات" value={d.warehouseCount} />
         <Stat label="الأقسام" value={d.departmentCount} />
+        <Stat label="أصناف في العجز" value={d.low.length} tone={d.low.length > 0 ? "bad" : "neutral"} />
+        <Stat label="قارب على النفاد" value={d.near.length} tone={d.near.length > 0 ? "warn" : "neutral"} />
       </div>
 
       <div className="mb-5 grid grid-cols-2 gap-4">
