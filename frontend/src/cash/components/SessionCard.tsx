@@ -6,7 +6,8 @@ import { Th } from "@/components/common";
 import { CorrectedBadge, DiffBadge, Money, TimeText } from "@/cash/ui";
 import { ExpenseDialog } from "@/cash/components/SessionDialogs";
 import { CorrectClosingDialog, CorrectPayoutDialog, HistoryDialog } from "@/cash/components/CorrectionDialogs";
-import { directionLabel, movementLabel } from "@/cash/movements";
+import { directionLabel } from "@/cash/movements";
+import { MovementBadge } from "@/cash/components/MovementBadge";
 
 export const sessionTitle = (s: Pick<Session, "id" | "label">) =>
   s.label || `جلسة ${s.id}`;
@@ -247,7 +248,7 @@ export function SessionCard({
                       )}
                     </TableCell>
                     <TableCell className="text-sm">
-                      {movementLabel(p.kind, p.direction, p.drawerEffectMinor)}
+                      <MovementBadge kind={p.kind} direction={p.direction} drawer={p.drawerEffectMinor} />
                     </TableCell>
                     <TableCell>
                       <span

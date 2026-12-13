@@ -22,3 +22,31 @@ export function movementLabel(kind: string, direction: string, drawerEffectMinor
 export function directionLabel(direction: string): string {
   return direction === "customer_owes" ? "دَين على الزبون" : "باقي للزبون";
 }
+
+/** نوع اللون لكل حركة: يبقى ثابتاً في الجلسة والذمم والنوافذ، فيسهل التمييز بين الأنواع. */
+export type MovementTone = "debt" | "receipt" | "payout" | "owed" | "outside" | "correction" | "expense" | "other";
+
+export function movementTone(kind: string, direction: string, drawerEffectMinor: number): MovementTone {
+  const owedToCustomer = direction !== "customer_owes";
+  if (kind === "expense") return "expense";
+  if (kind === "correction") return "correction";
+  if (kind === "increase") return owedToCustomer ? "owed" : "debt";
+  if (kind === "decrease") {
+    if (drawerEffectMinor < 0) return "payout";
+    if (drawerEffectMinor > 0) return "receipt";
+    return "outside";
+  }
+  return "other";
+}
+
+/** ألوان موحّدة: أزرق للدَين الجديد، أخضر للقبض، أحمر للخروج النقدي، كهرماني لما نحن مدينون به، برتقالي للمصروف. */
+export const TONE_CLASS: Record<MovementTone, string> = {
+  debt: "border-blue-200 bg-blue-50 text-blue-800",
+  receipt: "border-emerald-200 bg-emerald-50 text-emerald-800",
+  payout: "border-red-200 bg-red-50 text-red-700",
+  owed: "border-amber-200 bg-amber-50 text-amber-800",
+  outside: "border-slate-200 bg-slate-100 text-slate-700",
+  correction: "border-violet-200 bg-violet-50 text-violet-800",
+  expense: "border-orange-200 bg-orange-50 text-orange-800",
+  other: "border-muted bg-muted/40 text-muted-foreground",
+};

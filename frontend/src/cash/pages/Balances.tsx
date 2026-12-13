@@ -33,7 +33,8 @@ import { ConfirmDialog, Empty, PageHeader, PageSkeleton, PrintButton, Th } from 
 import { api, errMsg, type CustomerBalance, type CustomerBalanceEntry } from "@/cash/api";
 import { customerSheet } from "@/cash/sheets";
 import { trace } from "@/lib/trace";
-import { directionLabel, movementLabel, type BalanceDirection } from "@/cash/movements";
+import { directionLabel, type BalanceDirection } from "@/cash/movements";
+import { MovementBadge } from "@/cash/components/MovementBadge";
 import { CorrectedBadge, Money, StatCard, TimeText, toInput, useCashSettings, useMoneyText } from "@/cash/ui";
 
 type AdjustKind = "increase" | "decrease" | "set";
@@ -410,7 +411,7 @@ export default function BalancesPage() {
                                   >
                                     <TimeText iso={e.createdAt} />
                                     <span className="font-semibold">
-                                      {movementLabel(e.kind, r.direction, e.drawerEffectMinor)}
+                                      <MovementBadge kind={e.kind} direction={r.direction} drawer={e.drawerEffectMinor} />
                                     </span>
                                     <span className="tabular">
                                       <Money minor={effectiveAmount(r, e)} />

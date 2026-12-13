@@ -13,7 +13,7 @@ import {
 } from "@/components/ui";
 import { ConfirmDialog } from "@/components/common";
 import { api, errMsg, type CustomerBalance, type Expense, type Preview } from "@/cash/api";
-import type { BalanceDirection } from "@/cash/movements";
+import { movementTone, TONE_CLASS, type BalanceDirection } from "@/cash/movements";
 import { DiffBadge, Money, toInput, useCashSettings } from "@/cash/ui";
 
 /** ملخص الحساب الحي: المصروفات، المتوقع، الفعلي، الفرق. */
@@ -264,6 +264,9 @@ export function ExpenseDialog({
   }, [customers, customerName, customerPhone, dir]);
 
   const debtWord = dir === "customer_owes" ? "الدَين على الزبون" : "الباقي للزبون";
+  const barTone = mode === "expense"
+    ? "expense"
+    : movementTone(op === "add" ? "increase" : "decrease", dir, op === "settle" ? (dir === "customer_owes" ? 1 : -1) : 0);
 
   const submit = async (again: boolean) => {
     setBusy(true);
@@ -355,19 +358,13 @@ export function ExpenseDialog({
             {correcting ? "تصحيح مصروف" : isDebt ? `حركة ${debtWord} في الجلسة` : "تسجيل مصروف من الصندوق"}
           </DialogTitle>
           <DialogDescription>
-            {correcting
-              ? "لا يُحذف المصروف: يبقى ظاهراً مع علامة «مصحَّح» والمبلغ السابق. لإلغائه اجعل المبلغ 0."
-              : mode === "expense"
-                ? "المبلغ الذي خرج من الدرج (مثل شراء مستلزمات بسيطة للمطعم)."
-                : dir === "customer_owes"
-                  ? "دَين على الزبون يُسجَّل بقيمة مستحقة له لدينا. الاستلام النقدي يدخل الدرج."
-                  : "باقي للزبون: مبلغ مستحق له عندنا. التسليم النقدي يخرج من الدرج."}
+            {correcting ? "لا يُحذف المصروف: يبقى ظاهراً مع علامة «مصحَّح» والمبلغ السابق. لإلغائه اجعل المبلغ 0." : null}
           </DialogDescription>
         </DialogHeader>
 
         {!correcting && (
           <div className="space-y-2">
-            <div role="group" aria-label="نوع الحركة" className="grid grid-cols-3 gap-1 rounded-lg border bg-muted/40 p-1">
+            <div role="group" aria-label="نوع الحركة" className={`grid grid-cols-3 gap-1 rounded-lg border p-1 transition-colors ${TONE_CLASS[barTone]}`}>
               {modeButtons.map(([key, text]) => (
                 <button
                   key={key}
@@ -390,7 +387,7 @@ export function ExpenseDialog({
               ))}
             </div>
             {isDebt && (
-              <div role="group" aria-label="العملية" className="grid grid-cols-2 gap-1 rounded-lg border bg-muted/40 p-1">
+              <div role="group" aria-label="العملية" className={`grid grid-cols-2 gap-1 rounded-lg border p-1 transition-colors ${TONE_CLASS[barTone]}`}>
                 {(
                   [
                     ["add", dir === "customer_owes" ? "إضافة دَين" : "إضافة باقي"],
