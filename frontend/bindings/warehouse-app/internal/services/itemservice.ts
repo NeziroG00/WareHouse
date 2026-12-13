@@ -3,28 +3,22 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Create } from "@wailsio/runtime";
+import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
 import * as $models from "./models.js";
 
 export function Create($in: $models.ItemInput): $CancellablePromise<$models.ItemDTO | null> {
-    return $Call.ByID(214165767, $in).then(($result: any) => {
-        return $$createType1($result);
-    });
+    return $Call.ByID(214165767, $in);
 }
 
 export function Get(id: number): $CancellablePromise<$models.ItemDTO | null> {
-    return $Call.ByID(2994300281, id).then(($result: any) => {
-        return $$createType1($result);
-    });
+    return $Call.ByID(2994300281, id);
 }
 
-export function List(f: $models.ItemFilter): $CancellablePromise<$models.ItemDTO[]> {
-    return $Call.ByID(806738727, f).then(($result: any) => {
-        return $$createType2($result);
-    });
+export function List(f: $models.ItemFilter): $CancellablePromise<$models.ItemDTO[] | null> {
+    return $Call.ByID(806738727, f);
 }
 
 export function SetActive(id: number, active: boolean): $CancellablePromise<void> {
@@ -32,12 +26,5 @@ export function SetActive(id: number, active: boolean): $CancellablePromise<void
 }
 
 export function Update($in: $models.ItemInput): $CancellablePromise<$models.ItemDTO | null> {
-    return $Call.ByID(4010288782, $in).then(($result: any) => {
-        return $$createType1($result);
-    });
+    return $Call.ByID(4010288782, $in);
 }
-
-// Private type creation functions
-const $$createType0 = $models.ItemDTO.createFrom;
-const $$createType1 = $Create.Nullable($$createType0);
-const $$createType2 = $Create.Array($$createType0);

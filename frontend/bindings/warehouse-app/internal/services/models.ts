@@ -3,23 +3,19 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Create as $Create } from "@wailsio/runtime";
-
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-// @ts-ignore: Unused imports
 import * as backup$0 from "../backup/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
 import * as units$0 from "../units/models.js";
 
-export class BackupStatus {
+export interface BackupStatus {
     "dir": string;
 
     /**
      * ISO UTC أو فارغ
      */
     "lastBackupAt": string;
-    "files": backup$0.File[];
+    "files": backup$0.File[] | null;
 
     /**
      * فارغ إن لم يُضبط مسار ثانوي
@@ -30,75 +26,15 @@ export class BackupStatus {
      * عدد النسخ في المسار الثانوي
      */
     "secondaryCount": number;
-
-    /** Creates a new BackupStatus instance. */
-    constructor($$source: Partial<BackupStatus> = {}) {
-        if (!("dir" in $$source)) {
-            this["dir"] = "";
-        }
-        if (!("lastBackupAt" in $$source)) {
-            this["lastBackupAt"] = "";
-        }
-        if (!("files" in $$source)) {
-            this["files"] = [];
-        }
-        if (!("secondaryDir" in $$source)) {
-            this["secondaryDir"] = "";
-        }
-        if (!("secondaryCount" in $$source)) {
-            this["secondaryCount"] = 0;
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new BackupStatus instance from a string or object.
-     */
-    static createFrom($$source: any = {}): BackupStatus {
-        const $$createField2_0 = $$createType1;
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        if ("files" in $$parsedSource) {
-            $$parsedSource["files"] = $$createField2_0($$parsedSource["files"]);
-        }
-        return new BackupStatus($$parsedSource as Partial<BackupStatus>);
-    }
 }
 
-export class CountInput {
+export interface CountInput {
     "warehouseId": number;
     "note": string;
-    "lines": CountLine[];
-
-    /** Creates a new CountInput instance. */
-    constructor($$source: Partial<CountInput> = {}) {
-        if (!("warehouseId" in $$source)) {
-            this["warehouseId"] = 0;
-        }
-        if (!("note" in $$source)) {
-            this["note"] = "";
-        }
-        if (!("lines" in $$source)) {
-            this["lines"] = [];
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new CountInput instance from a string or object.
-     */
-    static createFrom($$source: any = {}): CountInput {
-        const $$createField2_0 = $$createType3;
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        if ("lines" in $$parsedSource) {
-            $$parsedSource["lines"] = $$createField2_0($$parsedSource["lines"]);
-        }
-        return new CountInput($$parsedSource as Partial<CountInput>);
-    }
+    "lines": CountLine[] | null;
 }
 
-export class CountLine {
+export interface CountLine {
     "itemId": number;
 
     /**
@@ -106,32 +42,9 @@ export class CountLine {
      */
     "qty": string;
     "unitId": number;
-
-    /** Creates a new CountLine instance. */
-    constructor($$source: Partial<CountLine> = {}) {
-        if (!("itemId" in $$source)) {
-            this["itemId"] = 0;
-        }
-        if (!("qty" in $$source)) {
-            this["qty"] = "";
-        }
-        if (!("unitId" in $$source)) {
-            this["unitId"] = 0;
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new CountLine instance from a string or object.
-     */
-    static createFrom($$source: any = {}): CountLine {
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        return new CountLine($$parsedSource as Partial<CountLine>);
-    }
 }
 
-export class CountResult {
+export interface CountResult {
     /**
      * أصناف سُجّلت لها تسوية
      */
@@ -141,89 +54,25 @@ export class CountResult {
      * أصناف أُدخلت كميتها وطابقت الرصيد
      */
     "unchanged": number;
-
-    /** Creates a new CountResult instance. */
-    constructor($$source: Partial<CountResult> = {}) {
-        if (!("adjusted" in $$source)) {
-            this["adjusted"] = 0;
-        }
-        if (!("unchanged" in $$source)) {
-            this["unchanged"] = 0;
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new CountResult instance from a string or object.
-     */
-    static createFrom($$source: any = {}): CountResult {
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        return new CountResult($$parsedSource as Partial<CountResult>);
-    }
 }
 
-export class DashboardDTO {
+export interface DashboardDTO {
     /**
      * عجز
      */
-    "low": ItemDTO[];
+    "low": ItemDTO[] | null;
 
     /**
      * قارب على النفاد
      */
-    "near": ItemDTO[];
+    "near": ItemDTO[] | null;
     "itemCount": number;
     "warehouseCount": number;
     "departmentCount": number;
-    "recent": MovementDTO[];
-
-    /** Creates a new DashboardDTO instance. */
-    constructor($$source: Partial<DashboardDTO> = {}) {
-        if (!("low" in $$source)) {
-            this["low"] = [];
-        }
-        if (!("near" in $$source)) {
-            this["near"] = [];
-        }
-        if (!("itemCount" in $$source)) {
-            this["itemCount"] = 0;
-        }
-        if (!("warehouseCount" in $$source)) {
-            this["warehouseCount"] = 0;
-        }
-        if (!("departmentCount" in $$source)) {
-            this["departmentCount"] = 0;
-        }
-        if (!("recent" in $$source)) {
-            this["recent"] = [];
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new DashboardDTO instance from a string or object.
-     */
-    static createFrom($$source: any = {}): DashboardDTO {
-        const $$createField0_0 = $$createType5;
-        const $$createField1_0 = $$createType5;
-        const $$createField5_0 = $$createType7;
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        if ("low" in $$parsedSource) {
-            $$parsedSource["low"] = $$createField0_0($$parsedSource["low"]);
-        }
-        if ("near" in $$parsedSource) {
-            $$parsedSource["near"] = $$createField1_0($$parsedSource["near"]);
-        }
-        if ("recent" in $$parsedSource) {
-            $$parsedSource["recent"] = $$createField5_0($$parsedSource["recent"]);
-        }
-        return new DashboardDTO($$parsedSource as Partial<DashboardDTO>);
-    }
+    "recent": MovementDTO[] | null;
 }
 
-export class ItemDTO {
+export interface ItemDTO {
     "id": number;
     "warehouseId": number;
     "warehouseName": string;
@@ -251,108 +100,19 @@ export class ItemDTO {
     "alert": string;
     "isActive": boolean;
     "hasMovements": boolean;
-    "units": units$0.Unit[];
-
-    /** Creates a new ItemDTO instance. */
-    constructor($$source: Partial<ItemDTO> = {}) {
-        if (!("id" in $$source)) {
-            this["id"] = 0;
-        }
-        if (!("warehouseId" in $$source)) {
-            this["warehouseId"] = 0;
-        }
-        if (!("warehouseName" in $$source)) {
-            this["warehouseName"] = "";
-        }
-        if (!("name" in $$source)) {
-            this["name"] = "";
-        }
-        if (!("baseUnit" in $$source)) {
-            this["baseUnit"] = "";
-        }
-        if (!("balance" in $$source)) {
-            this["balance"] = 0;
-        }
-        if (!("balanceText" in $$source)) {
-            this["balanceText"] = "";
-        }
-        if (!("minQty" in $$source)) {
-            this["minQty"] = 0;
-        }
-        if (!("minText" in $$source)) {
-            this["minText"] = "";
-        }
-        if (!("minInput" in $$source)) {
-            this["minInput"] = "";
-        }
-        if (!("minInputUnit" in $$source)) {
-            this["minInputUnit"] = "";
-        }
-        if (!("warnPercent" in $$source)) {
-            this["warnPercent"] = 0;
-        }
-        if (!("alert" in $$source)) {
-            this["alert"] = "";
-        }
-        if (!("isActive" in $$source)) {
-            this["isActive"] = false;
-        }
-        if (!("hasMovements" in $$source)) {
-            this["hasMovements"] = false;
-        }
-        if (!("units" in $$source)) {
-            this["units"] = [];
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new ItemDTO instance from a string or object.
-     */
-    static createFrom($$source: any = {}): ItemDTO {
-        const $$createField15_0 = $$createType9;
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        if ("units" in $$parsedSource) {
-            $$parsedSource["units"] = $$createField15_0($$parsedSource["units"]);
-        }
-        return new ItemDTO($$parsedSource as Partial<ItemDTO>);
-    }
+    "units": units$0.Unit[] | null;
 }
 
-export class ItemFilter {
+export interface ItemFilter {
     /**
      * 0 = كل المستودعات
      */
     "warehouseId": number;
     "search": string;
     "includeInactive": boolean;
-
-    /** Creates a new ItemFilter instance. */
-    constructor($$source: Partial<ItemFilter> = {}) {
-        if (!("warehouseId" in $$source)) {
-            this["warehouseId"] = 0;
-        }
-        if (!("search" in $$source)) {
-            this["search"] = "";
-        }
-        if (!("includeInactive" in $$source)) {
-            this["includeInactive"] = false;
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new ItemFilter instance from a string or object.
-     */
-    static createFrom($$source: any = {}): ItemFilter {
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        return new ItemFilter($$parsedSource as Partial<ItemFilter>);
-    }
 }
 
-export class ItemInput {
+export interface ItemInput {
     /**
      * 0 = صنف جديد
      */
@@ -364,7 +124,7 @@ export class ItemInput {
     /**
      * الوحدات الإضافية فقط (غير الأساس)
      */
-    "units": UnitInput[];
+    "units": UnitInput[] | null;
     "minQty": string;
 
     /**
@@ -372,51 +132,9 @@ export class ItemInput {
      */
     "minUnit": string;
     "warnPercent": number;
-
-    /** Creates a new ItemInput instance. */
-    constructor($$source: Partial<ItemInput> = {}) {
-        if (!("id" in $$source)) {
-            this["id"] = 0;
-        }
-        if (!("name" in $$source)) {
-            this["name"] = "";
-        }
-        if (!("warehouseId" in $$source)) {
-            this["warehouseId"] = 0;
-        }
-        if (!("baseUnit" in $$source)) {
-            this["baseUnit"] = "";
-        }
-        if (!("units" in $$source)) {
-            this["units"] = [];
-        }
-        if (!("minQty" in $$source)) {
-            this["minQty"] = "";
-        }
-        if (!("minUnit" in $$source)) {
-            this["minUnit"] = "";
-        }
-        if (!("warnPercent" in $$source)) {
-            this["warnPercent"] = 0;
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new ItemInput instance from a string or object.
-     */
-    static createFrom($$source: any = {}): ItemInput {
-        const $$createField4_0 = $$createType11;
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        if ("units" in $$parsedSource) {
-            $$parsedSource["units"] = $$createField4_0($$parsedSource["units"]);
-        }
-        return new ItemInput($$parsedSource as Partial<ItemInput>);
-    }
 }
 
-export class MoveInput {
+export interface MoveInput {
     "itemId": number;
 
     /**
@@ -441,88 +159,18 @@ export class MoveInput {
     "supplierName": string;
     "invoiceNo": string;
     "freeName": string;
-
-    /** Creates a new MoveInput instance. */
-    constructor($$source: Partial<MoveInput> = {}) {
-        if (!("itemId" in $$source)) {
-            this["itemId"] = 0;
-        }
-        if (!("qty" in $$source)) {
-            this["qty"] = "";
-        }
-        if (!("unitId" in $$source)) {
-            this["unitId"] = 0;
-        }
-        if (!("departmentId" in $$source)) {
-            this["departmentId"] = 0;
-        }
-        if (!("toWarehouseId" in $$source)) {
-            this["toWarehouseId"] = 0;
-        }
-        if (!("note" in $$source)) {
-            this["note"] = "";
-        }
-        if (!("purchasePriceMinor" in $$source)) {
-            this["purchasePriceMinor"] = 0;
-        }
-        if (!("lineDiscountMinor" in $$source)) {
-            this["lineDiscountMinor"] = 0;
-        }
-        if (!("discountPercentMilli" in $$source)) {
-            this["discountPercentMilli"] = 0;
-        }
-        if (!("supplierName" in $$source)) {
-            this["supplierName"] = "";
-        }
-        if (!("invoiceNo" in $$source)) {
-            this["invoiceNo"] = "";
-        }
-        if (!("freeName" in $$source)) {
-            this["freeName"] = "";
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new MoveInput instance from a string or object.
-     */
-    static createFrom($$source: any = {}): MoveInput {
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        return new MoveInput($$parsedSource as Partial<MoveInput>);
-    }
 }
 
-export class MoveResult {
+export interface MoveResult {
     "itemName": string;
 
     /**
      * رصيد الصنف (المصدر في التحويل) بعد الحركة
      */
     "balanceText": string;
-
-    /** Creates a new MoveResult instance. */
-    constructor($$source: Partial<MoveResult> = {}) {
-        if (!("itemName" in $$source)) {
-            this["itemName"] = "";
-        }
-        if (!("balanceText" in $$source)) {
-            this["balanceText"] = "";
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new MoveResult instance from a string or object.
-     */
-    static createFrom($$source: any = {}): MoveResult {
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        return new MoveResult($$parsedSource as Partial<MoveResult>);
-    }
 }
 
-export class MovementDTO {
+export interface MovementDTO {
     "id": number;
     "itemId": number;
     "itemName": string;
@@ -547,83 +195,9 @@ export class MovementDTO {
     "supplierName": string;
     "invoiceNo": string;
     "freeName": string;
-
-    /** Creates a new MovementDTO instance. */
-    constructor($$source: Partial<MovementDTO> = {}) {
-        if (!("id" in $$source)) {
-            this["id"] = 0;
-        }
-        if (!("itemId" in $$source)) {
-            this["itemId"] = 0;
-        }
-        if (!("itemName" in $$source)) {
-            this["itemName"] = "";
-        }
-        if (!("warehouseId" in $$source)) {
-            this["warehouseId"] = 0;
-        }
-        if (!("warehouseName" in $$source)) {
-            this["warehouseName"] = "";
-        }
-        if (!("type" in $$source)) {
-            this["type"] = "";
-        }
-        if (!("delta" in $$source)) {
-            this["delta"] = 0;
-        }
-        if (!("deltaText" in $$source)) {
-            this["deltaText"] = "";
-        }
-        if (!("balanceAfterText" in $$source)) {
-            this["balanceAfterText"] = "";
-        }
-        if (!("department" in $$source)) {
-            this["department"] = "";
-        }
-        if (!("counterpartWarehouse" in $$source)) {
-            this["counterpartWarehouse"] = "";
-        }
-        if (!("note" in $$source)) {
-            this["note"] = "";
-        }
-        if (!("createdAt" in $$source)) {
-            this["createdAt"] = "";
-        }
-        if (!("baseUnit" in $$source)) {
-            this["baseUnit"] = "";
-        }
-        if (!("unitCostMinor" in $$source)) {
-            this["unitCostMinor"] = null;
-        }
-        if (!("preDiscountMinor" in $$source)) {
-            this["preDiscountMinor"] = null;
-        }
-        if (!("discountMinor" in $$source)) {
-            this["discountMinor"] = null;
-        }
-        if (!("supplierName" in $$source)) {
-            this["supplierName"] = "";
-        }
-        if (!("invoiceNo" in $$source)) {
-            this["invoiceNo"] = "";
-        }
-        if (!("freeName" in $$source)) {
-            this["freeName"] = "";
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new MovementDTO instance from a string or object.
-     */
-    static createFrom($$source: any = {}): MovementDTO {
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        return new MovementDTO($$parsedSource as Partial<MovementDTO>);
-    }
 }
 
-export class MovementFilter {
+export interface MovementFilter {
     "warehouseId": number;
     "departmentId": number;
     "itemId": number;
@@ -645,82 +219,17 @@ export class MovementFilter {
     "search": string;
     "limit": number;
     "offset": number;
-
-    /** Creates a new MovementFilter instance. */
-    constructor($$source: Partial<MovementFilter> = {}) {
-        if (!("warehouseId" in $$source)) {
-            this["warehouseId"] = 0;
-        }
-        if (!("departmentId" in $$source)) {
-            this["departmentId"] = 0;
-        }
-        if (!("itemId" in $$source)) {
-            this["itemId"] = 0;
-        }
-        if (!("type" in $$source)) {
-            this["type"] = "";
-        }
-        if (!("from" in $$source)) {
-            this["from"] = "";
-        }
-        if (!("to" in $$source)) {
-            this["to"] = "";
-        }
-        if (!("search" in $$source)) {
-            this["search"] = "";
-        }
-        if (!("limit" in $$source)) {
-            this["limit"] = 0;
-        }
-        if (!("offset" in $$source)) {
-            this["offset"] = 0;
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new MovementFilter instance from a string or object.
-     */
-    static createFrom($$source: any = {}): MovementFilter {
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        return new MovementFilter($$parsedSource as Partial<MovementFilter>);
-    }
 }
 
-export class MovementPage {
-    "rows": MovementDTO[];
+export interface MovementPage {
+    "rows": MovementDTO[] | null;
     "total": number;
-
-    /** Creates a new MovementPage instance. */
-    constructor($$source: Partial<MovementPage> = {}) {
-        if (!("rows" in $$source)) {
-            this["rows"] = [];
-        }
-        if (!("total" in $$source)) {
-            this["total"] = 0;
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new MovementPage instance from a string or object.
-     */
-    static createFrom($$source: any = {}): MovementPage {
-        const $$createField0_0 = $$createType7;
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        if ("rows" in $$parsedSource) {
-            $$parsedSource["rows"] = $$createField0_0($$parsedSource["rows"]);
-        }
-        return new MovementPage($$parsedSource as Partial<MovementPage>);
-    }
 }
 
 /**
  * Named يمثل مستودعاً أو قسماً.
  */
-export class Named {
+export interface Named {
     "id": number;
     "name": string;
     "notes": string;
@@ -730,70 +239,18 @@ export class Named {
      * للمستودعات فقط: عدد الأصناف النشطة
      */
     "itemCount": number;
-
-    /** Creates a new Named instance. */
-    constructor($$source: Partial<Named> = {}) {
-        if (!("id" in $$source)) {
-            this["id"] = 0;
-        }
-        if (!("name" in $$source)) {
-            this["name"] = "";
-        }
-        if (!("notes" in $$source)) {
-            this["notes"] = "";
-        }
-        if (!("isActive" in $$source)) {
-            this["isActive"] = false;
-        }
-        if (!("itemCount" in $$source)) {
-            this["itemCount"] = 0;
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new Named instance from a string or object.
-     */
-    static createFrom($$source: any = {}): Named {
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        return new Named($$parsedSource as Partial<Named>);
-    }
 }
 
-export class NamedInput {
+export interface NamedInput {
     "id": number;
     "name": string;
     "notes": string;
-
-    /** Creates a new NamedInput instance. */
-    constructor($$source: Partial<NamedInput> = {}) {
-        if (!("id" in $$source)) {
-            this["id"] = 0;
-        }
-        if (!("name" in $$source)) {
-            this["name"] = "";
-        }
-        if (!("notes" in $$source)) {
-            this["notes"] = "";
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new NamedInput instance from a string or object.
-     */
-    static createFrom($$source: any = {}): NamedInput {
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        return new NamedInput($$parsedSource as Partial<NamedInput>);
-    }
 }
 
 /**
  * QtyRow صف تجميعي: الكمية الكلية لصنف (مع القسم في تقرير الاستهلاك).
  */
-export class QtyRow {
+export interface QtyRow {
     "department": string;
     "itemId": number;
     "itemName": string;
@@ -805,92 +262,22 @@ export class QtyRow {
      */
     "total": number;
     "totalText": string;
-
-    /** Creates a new QtyRow instance. */
-    constructor($$source: Partial<QtyRow> = {}) {
-        if (!("department" in $$source)) {
-            this["department"] = "";
-        }
-        if (!("itemId" in $$source)) {
-            this["itemId"] = 0;
-        }
-        if (!("itemName" in $$source)) {
-            this["itemName"] = "";
-        }
-        if (!("warehouseName" in $$source)) {
-            this["warehouseName"] = "";
-        }
-        if (!("baseUnit" in $$source)) {
-            this["baseUnit"] = "";
-        }
-        if (!("total" in $$source)) {
-            this["total"] = 0;
-        }
-        if (!("totalText" in $$source)) {
-            this["totalText"] = "";
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new QtyRow instance from a string or object.
-     */
-    static createFrom($$source: any = {}): QtyRow {
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        return new QtyRow($$parsedSource as Partial<QtyRow>);
-    }
 }
 
-export class ReportDTO {
+export interface ReportDTO {
     /**
      * الصرف لكل قسم وصنف
      */
-    "consumption": QtyRow[];
+    "consumption": QtyRow[] | null;
 
     /**
      * التالف لكل صنف
      */
-    "waste": QtyRow[];
-    "counts": TypeCount[];
-
-    /** Creates a new ReportDTO instance. */
-    constructor($$source: Partial<ReportDTO> = {}) {
-        if (!("consumption" in $$source)) {
-            this["consumption"] = [];
-        }
-        if (!("waste" in $$source)) {
-            this["waste"] = [];
-        }
-        if (!("counts" in $$source)) {
-            this["counts"] = [];
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new ReportDTO instance from a string or object.
-     */
-    static createFrom($$source: any = {}): ReportDTO {
-        const $$createField0_0 = $$createType13;
-        const $$createField1_0 = $$createType13;
-        const $$createField2_0 = $$createType15;
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        if ("consumption" in $$parsedSource) {
-            $$parsedSource["consumption"] = $$createField0_0($$parsedSource["consumption"]);
-        }
-        if ("waste" in $$parsedSource) {
-            $$parsedSource["waste"] = $$createField1_0($$parsedSource["waste"]);
-        }
-        if ("counts" in $$parsedSource) {
-            $$parsedSource["counts"] = $$createField2_0($$parsedSource["counts"]);
-        }
-        return new ReportDTO($$parsedSource as Partial<ReportDTO>);
-    }
+    "waste": QtyRow[] | null;
+    "counts": TypeCount[] | null;
 }
 
-export class ReportFilter {
+export interface ReportFilter {
     /**
      * 0 = الكل
      */
@@ -910,35 +297,9 @@ export class ReportFilter {
      * ISO-8601، غير شامل
      */
     "to": string;
-
-    /** Creates a new ReportFilter instance. */
-    constructor($$source: Partial<ReportFilter> = {}) {
-        if (!("warehouseId" in $$source)) {
-            this["warehouseId"] = 0;
-        }
-        if (!("departmentId" in $$source)) {
-            this["departmentId"] = 0;
-        }
-        if (!("from" in $$source)) {
-            this["from"] = "";
-        }
-        if (!("to" in $$source)) {
-            this["to"] = "";
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new ReportFilter instance from a string or object.
-     */
-    static createFrom($$source: any = {}): ReportFilter {
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        return new ReportFilter($$parsedSource as Partial<ReportFilter>);
-    }
 }
 
-export class SettingsDTO {
+export interface SettingsDTO {
     /**
      * gregorian | hijri | both
      */
@@ -949,98 +310,17 @@ export class SettingsDTO {
      */
     "timeFormat": string;
     "defaultWarnPercent": number;
-
-    /** Creates a new SettingsDTO instance. */
-    constructor($$source: Partial<SettingsDTO> = {}) {
-        if (!("dateDisplay" in $$source)) {
-            this["dateDisplay"] = "";
-        }
-        if (!("timeFormat" in $$source)) {
-            this["timeFormat"] = "";
-        }
-        if (!("defaultWarnPercent" in $$source)) {
-            this["defaultWarnPercent"] = 0;
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new SettingsDTO instance from a string or object.
-     */
-    static createFrom($$source: any = {}): SettingsDTO {
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        return new SettingsDTO($$parsedSource as Partial<SettingsDTO>);
-    }
 }
 
-export class TypeCount {
+export interface TypeCount {
     /**
      * in | out | transfer | waste | adjust
      */
     "type": string;
     "count": number;
-
-    /** Creates a new TypeCount instance. */
-    constructor($$source: Partial<TypeCount> = {}) {
-        if (!("type" in $$source)) {
-            this["type"] = "";
-        }
-        if (!("count" in $$source)) {
-            this["count"] = 0;
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new TypeCount instance from a string or object.
-     */
-    static createFrom($$source: any = {}): TypeCount {
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        return new TypeCount($$parsedSource as Partial<TypeCount>);
-    }
 }
 
-export class UnitInput {
+export interface UnitInput {
     "name": string;
     "factor": number;
-
-    /** Creates a new UnitInput instance. */
-    constructor($$source: Partial<UnitInput> = {}) {
-        if (!("name" in $$source)) {
-            this["name"] = "";
-        }
-        if (!("factor" in $$source)) {
-            this["factor"] = 0;
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new UnitInput instance from a string or object.
-     */
-    static createFrom($$source: any = {}): UnitInput {
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        return new UnitInput($$parsedSource as Partial<UnitInput>);
-    }
 }
-
-// Private type creation functions
-const $$createType0 = backup$0.File.createFrom;
-const $$createType1 = $Create.Array($$createType0);
-const $$createType2 = CountLine.createFrom;
-const $$createType3 = $Create.Array($$createType2);
-const $$createType4 = ItemDTO.createFrom;
-const $$createType5 = $Create.Array($$createType4);
-const $$createType6 = MovementDTO.createFrom;
-const $$createType7 = $Create.Array($$createType6);
-const $$createType8 = units$0.Unit.createFrom;
-const $$createType9 = $Create.Array($$createType8);
-const $$createType10 = UnitInput.createFrom;
-const $$createType11 = $Create.Array($$createType10);
-const $$createType12 = QtyRow.createFrom;
-const $$createType13 = $Create.Array($$createType12);
-const $$createType14 = TypeCount.createFrom;
-const $$createType15 = $Create.Array($$createType14);

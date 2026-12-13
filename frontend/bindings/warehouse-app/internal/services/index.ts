@@ -26,7 +26,7 @@ export {
     WarehouseService
 };
 
-export {
+export type {
     BackupStatus,
     CountInput,
     CountLine,

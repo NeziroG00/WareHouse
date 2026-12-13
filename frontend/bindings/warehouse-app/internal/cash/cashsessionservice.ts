@@ -3,7 +3,7 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Create } from "@wailsio/runtime";
+import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -14,86 +14,59 @@ import * as $models from "./models.js";
  * إن لم تكن هناك جلسة مفتوحة تُنشأ واحدة ثم تُغلق مباشرة.
  */
 export function Close($in: $models.CloseInput): $CancellablePromise<$models.SessionDTO | null> {
-    return $Call.ByID(791178692, $in).then(($result: any) => {
-        return $$createType1($result);
-    });
+    return $Call.ByID(791178692, $in);
 }
 
 /**
  * CorrectClosing يصحّح مبالغ الإغلاق مع حفظ القيم السابقة وسبب التصحيح في سجل التصحيحات.
  */
 export function CorrectClosing($in: $models.CorrectClosingInput): $CancellablePromise<$models.SessionDTO | null> {
-    return $Call.ByID(786797245, $in).then(($result: any) => {
-        return $$createType1($result);
-    });
+    return $Call.ByID(786797245, $in);
 }
 
 /**
  * Current يعيد الجلسة المفتوحة، أو null إن لم توجد.
  */
 export function Current(): $CancellablePromise<$models.SessionDTO | null> {
-    return $Call.ByID(1446972773).then(($result: any) => {
-        return $$createType1($result);
-    });
+    return $Call.ByID(1446972773);
 }
 
 /**
  * Day يعيد جلسات فترة (عادةً يوم واحد) بالترتيب الزمني مع تفاصيلها.
  * from شاملة و to غير شاملة، بصيغة ISO.
  */
-export function Day($from: string, to: string): $CancellablePromise<$models.SessionDTO[]> {
-    return $Call.ByID(311487306, $from, to).then(($result: any) => {
-        return $$createType2($result);
-    });
+export function Day($from: string, to: string): $CancellablePromise<$models.SessionDTO[] | null> {
+    return $Call.ByID(311487306, $from, to);
 }
 
 /**
  * Days يعيد ملخص كل يوم ضمن الفترة (الأحدث أولاً).
  */
-export function Days($from: string, to: string): $CancellablePromise<$models.DaySummary[]> {
-    return $Call.ByID(1931627195, $from, to).then(($result: any) => {
-        return $$createType4($result);
-    });
+export function Days($from: string, to: string): $CancellablePromise<$models.DaySummary[] | null> {
+    return $Call.ByID(1931627195, $from, to);
 }
 
 export function Get(id: number): $CancellablePromise<$models.SessionDTO | null> {
-    return $Call.ByID(1190757532, id).then(($result: any) => {
-        return $$createType1($result);
-    });
+    return $Call.ByID(1190757532, id);
 }
 
 /**
  * LastClosed يعيد آخر جلسة مغلقة، أو null.
  */
 export function LastClosed(): $CancellablePromise<$models.SessionDTO | null> {
-    return $Call.ByID(3291313168).then(($result: any) => {
-        return $$createType1($result);
-    });
+    return $Call.ByID(3291313168);
 }
 
 /**
  * Preview يحسب المتوقع والفرق قبل حفظ الإغلاق (المصدر الوحيد للمعادلة هو الخادم).
  */
 export function Preview($in: $models.PreviewInput): $CancellablePromise<$models.PreviewDTO | null> {
-    return $Call.ByID(1772949252, $in).then(($result: any) => {
-        return $$createType6($result);
-    });
+    return $Call.ByID(1772949252, $in);
 }
 
 /**
  * Start يبدأ جلسة جديدة (يُرفض إن كانت هناك جلسة مفتوحة).
  */
 export function Start(label: string): $CancellablePromise<$models.SessionDTO | null> {
-    return $Call.ByID(97513148, label).then(($result: any) => {
-        return $$createType1($result);
-    });
+    return $Call.ByID(97513148, label);
 }
-
-// Private type creation functions
-const $$createType0 = $models.SessionDTO.createFrom;
-const $$createType1 = $Create.Nullable($$createType0);
-const $$createType2 = $Create.Array($$createType0);
-const $$createType3 = $models.DaySummary.createFrom;
-const $$createType4 = $Create.Array($$createType3);
-const $$createType5 = $models.PreviewDTO.createFrom;
-const $$createType6 = $Create.Nullable($$createType5);
