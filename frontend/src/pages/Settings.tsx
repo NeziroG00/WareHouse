@@ -297,6 +297,19 @@ function BackupCard() {
           <Button variant="outline" onClick={() => setConfirm(true)} disabled={busy}>
             استعادة نسخة سابقة…
           </Button>
+          <Button
+            variant="outline"
+            onClick={async () => {
+              try {
+                const p = await api.backup.saveGuide();
+                if (p) toast.success(`تم حفظ الدليل: ${p}`);
+              } catch (e) {
+                toast.error(errMsg(e));
+              }
+            }}
+          >
+            حفظ دليل الاستخدام…
+          </Button>
         </div>
       </CardContent>
 

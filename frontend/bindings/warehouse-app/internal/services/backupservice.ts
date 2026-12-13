@@ -18,6 +18,20 @@ export function Export(): $CancellablePromise<string> {
 }
 
 /**
+ * GuidePrompted يعيد true إن سبق أن عُرض على المستخدم سؤال حفظ الدليل.
+ */
+export function GuidePrompted(): $CancellablePromise<boolean> {
+    return $Call.ByID(840605);
+}
+
+/**
+ * MarkGuidePrompted يسجّل أن السؤال عُرض، فلا يتكرر عند الفتح التالي.
+ */
+export function MarkGuidePrompted(): $CancellablePromise<void> {
+    return $Call.ByID(596055074);
+}
+
+/**
  * PickSecondaryDir يفتح نافذة اختيار مجلد للنسخ الثانوي. يعيد "" إن ألغى المستخدم.
  */
 export function PickSecondaryDir(): $CancellablePromise<string> {
@@ -30,6 +44,13 @@ export function PickSecondaryDir(): $CancellablePromise<string> {
  */
 export function Restore(): $CancellablePromise<string> {
     return $Call.ByID(2888745772);
+}
+
+/**
+ * SaveGuide يطلب مكان الحفظ وينسخ دليل الاستخدام إليه. يعيد المسار، أو "" إن ألغى المستخدم.
+ */
+export function SaveGuide(): $CancellablePromise<string> {
+    return $Call.ByID(500017601);
 }
 
 /**

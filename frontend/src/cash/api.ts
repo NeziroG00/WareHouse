@@ -230,6 +230,7 @@ export interface BalanceAdjustInput {
   method?: "drawer" | "outside";
   reason: string;
   direction?: "customer_owes" | "owed_to_customer";
+  useSession?: boolean;
 }
 
 export interface CorrectPayoutInput {
@@ -340,6 +341,8 @@ export const api = {
       call<CustomerBalance>(
         CashCustomerBalanceService.CorrectPayout(v as never),
       ),
+    setDirection: (v: { id: number; direction: string }) =>
+      call<CustomerBalance>(CashCustomerBalanceService.SetDirection(v as never)),
     correctDebt: (v: { entryId: number; amount: string; reason: string }) =>
       call<CustomerBalance>(CashCustomerBalanceService.CorrectDebt(v as never)),
   },

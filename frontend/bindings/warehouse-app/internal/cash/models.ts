@@ -22,6 +22,11 @@ export interface BalanceAdjustInput {
      * customer_owes | owed_to_customer (يُتجاهل عند تعديل رصيد موجود)
      */
     "direction": string;
+
+    /**
+     * true: تُسجَّل الحركة في جلسة الصندوق المفتوحة
+     */
+    "useSession": boolean;
 }
 
 /**
@@ -387,6 +392,14 @@ export interface SessionDTO {
     "payoutsMinor": number;
     "payouts": PayoutDTO[] | null;
     "closing": ClosingDTO | null;
+}
+
+/**
+ * SetDirectionInput يغيّر اتجاه حساب موجود (دَين على الزبون ↔ باقي للزبون).
+ */
+export interface SetDirectionInput {
+    "id": number;
+    "direction": string;
 }
 
 /**

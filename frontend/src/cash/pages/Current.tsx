@@ -59,15 +59,17 @@ export default function CurrentPage({
   const debt = useMemo(() => {
     let moves = 0;
     let paidOut = 0;
-    if (!session) return { moves, paidOut };
+    let newDebt = 0;
+    if (!session) return { moves, paidOut, newDebt };
     for (const b of balances) {
       for (const e of b.entries) {
         if (e.sessionId !== session.id) continue;
         moves++;
+        if (e.kind === "increase" && b.direction === "customer_owes") newDebt += e.deltaMinor;
         if (e.drawerEffectMinor < 0) paidOut -= e.drawerEffectMinor;
       }
     }
-    return { moves, paidOut };
+    return { moves, paidOut, newDebt };
   }, [balances, session]);
 
   return (
@@ -96,6 +98,9 @@ export default function CurrentPage({
             </StatCard>
             <StatCard label="حركات الباقي في الجلسة">
               <span className="tabular">{debt.moves}</span>
+            </StatCard>
+            <StatCard label="دَين جديد على الزبائن في الجلسة">
+              <Money minor={debt.newDebt} />
             </StatCard>
             <StatCard label="تسليم باقي من الدرج">
               <Money minor={debt.paidOut} />

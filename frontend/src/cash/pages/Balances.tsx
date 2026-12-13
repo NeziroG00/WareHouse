@@ -111,6 +111,10 @@ export default function BalancesPage() {
   const [fixAmount, setFixAmount] = useState("");
   const [fixReason, setFixReason] = useState("");
   const [fixConfirm, setFixConfirm] = useState(false);
+  const [ask, setAsk] = useState(false);
+  const [flip, setFlip] = useState<CustomerBalance | null>(null);
+  const [flipBusy, setFlipBusy] = useState(false);
+  const [useSess, setUseSess] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -154,7 +158,8 @@ export default function BalancesPage() {
       if (r.remainingMinor > 0) openAccounts++;
       todayMoves += r.entries.filter((e) => isToday(e.createdAt)).length;
     }
-    return { owedByCustomers, owedToCustomers, openAccounts, todayMoves };
+    const overdue = rows.filter((r) => (debtAgeDays(r) ?? 0) > 30).length;
+    return { owedByCustomers, owedToCustomers, openAccounts, todayMoves, overdue };
   }, [rows]);
 
   const visible = useMemo(() => {
@@ -190,6 +195,7 @@ export default function BalancesPage() {
         amount,
         kind,
         method: kind === "decrease" ? method : undefined,
+        useSession: useSess,
         direction: dir,
         reason,
       });
@@ -242,6 +248,9 @@ export default function BalancesPage() {
         </StatCard>
         <StatCard label="حسابات مفتوحة">
           <span className="tabular">{stats.openAccounts}</span>
+        </StatCard>
+        <StatCard label="حسابات متأخرة (أكثر من 30 يوماً)">
+          <span className="tabular">{stats.overdue}</span>
         </StatCard>
         <StatCard label="حركات اليوم">
           <span className="tabular">{stats.todayMoves}</span>
@@ -379,7 +388,10 @@ export default function BalancesPage() {
                       {isOpen && (
                         <TableRow>
                           <TableCell colSpan={5} className="bg-muted/30">
-                            <div className="mb-2 flex justify-end">
+                            <div className="mb-2 flex justify-end gap-2">
+                              <Button size="sm" variant="outline" onClick={() => setFlip(r)}>
+                                تغيير نوع الحساب
+                              </Button>
                               <PrintButton
                                 build={() => customerSheet(r, fmt, settings.dateDisplay)}
                                 label="كشف حساب للطباعة"
@@ -550,7 +562,7 @@ export default function BalancesPage() {
             <Button
               className="bg-emerald-700 hover:bg-emerald-800"
               disabled={busy || !name.trim() || !amount.trim()}
-              onClick={() => setConfirm(true)}
+              onClick={() => (!editId && kind === "increase" ? setAsk(true) : setConfirm(true))}
             >
               متابعة
             </Button>
@@ -608,6 +620,81 @@ export default function BalancesPage() {
         confirmLabel="تأكيد التصحيح"
         busy={busy}
         onConfirm={submitFix}
+      />
+
+      <Dialog open={ask} onOpenChange={setAsk}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>هل تريد تسجيل هذا الحساب في جلسة الصندوق؟</DialogTitle>
+            <DialogDescription>
+              الحركة في الجلسة تظهر في حركات الصندوق اليوم. وإن كان الحساب رصيداً سابقاً فسجّله كضبط بلا أثر على الجلسة.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="flex-col gap-2 sm:flex-col sm:justify-start">
+            <Button
+              onClick={() => {
+                setUseSess(true);
+                setAsk(false);
+                setConfirm(true);
+              }}
+            >
+              نعم، سجّله في الجلسة المفتوحة
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setUseSess(false);
+                setAsk(false);
+                setConfirm(true);
+              }}
+            >
+              لا، في الذمم فقط
+            </Button>
+            <Button
+              variant="ghost"
+              onClick={() => {
+                setKind("set");
+                setUseSess(false);
+                setAsk(false);
+                setConfirm(true);
+              }}
+            >
+              رصيد سابق: ضبط بلا أثر على الجلسة
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <ConfirmDialog
+        open={!!flip}
+        onOpenChange={(v) => !v && setFlip(null)}
+        title="تغيير نوع الحساب"
+        description={
+          flip
+            ? `الحساب «${flip.customerName}» الآن: ${directionLabel(flip.direction)}. سيصبح: ${directionLabel(
+                flip.direction === "customer_owes" ? "owed_to_customer" : "customer_owes",
+              )}. الأرصدة لا تتغير، لكن أثر الحركات النقدية على الدرج يُقلب. هل تريد المتابعة؟`
+            : ""
+        }
+        confirmLabel="تغيير النوع"
+        busy={flipBusy}
+        onConfirm={async () => {
+          if (!flip) return;
+          setFlipBusy(true);
+          try {
+            await api.customerBalances.setDirection({
+              id: flip.id,
+              direction: flip.direction === "customer_owes" ? "owed_to_customer" : "customer_owes",
+            });
+            toast.success("تم تغيير نوع الحساب");
+            setFlip(null);
+            await load();
+          } catch (e) {
+            toast.error(errMsg(e));
+          } finally {
+            setFlipBusy(false);
+          }
+        }}
       />
 
       <ConfirmDialog

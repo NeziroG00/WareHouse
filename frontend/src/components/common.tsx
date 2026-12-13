@@ -668,3 +668,52 @@ export function StartupAlert() {
     </Dialog>
   );
 }
+
+/** يسأل المستخدم مرة واحدة، عند أول تشغيل، إن كان يريد حفظ دليل الاستخدام. */
+export function GuidePrompt() {
+  const [open, setOpen] = useState(false);
+  const checked = useRef(false);
+
+  useEffect(() => {
+    if (checked.current) return;
+    checked.current = true;
+    api.backup
+      .guidePrompted()
+      .then((prompted) => {
+        if (prompted) return;
+        setOpen(true);
+        void api.backup.markGuidePrompted().catch(() => undefined);
+      })
+      .catch(() => undefined);
+  }, []);
+
+  const save = async () => {
+    try {
+      const path = await api.backup.saveGuide();
+      if (path) toast.success(`تم حفظ الدليل: ${path}`);
+    } catch (e) {
+      toast.error(errMsg(e));
+    }
+    setOpen(false);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogContent className="max-w-md">
+        <DialogHeader className="sm:text-start">
+          <DialogTitle>أهلاً بك في البرنامج</DialogTitle>
+          <DialogDescription>
+            هل تريد حفظ دليل الاستخدام على جهازك؟ فيه شرح مبسط لكل شاشة، مع أمثلة من العمل اليومي. يمكنك حفظه لاحقاً
+            من الإعدادات.
+          </DialogDescription>
+        </DialogHeader>
+        <DialogFooter className="gap-2 sm:justify-start">
+          <Button onClick={save}>حفظ الدليل</Button>
+          <Button variant="outline" onClick={() => setOpen(false)}>
+            لاحقاً
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

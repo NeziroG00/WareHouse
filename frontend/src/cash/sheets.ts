@@ -1,5 +1,5 @@
 import type { Correction, CustomerBalance, DateMode, ReportData, Session } from "@/cash/api";
-import { movementLabel } from "@/cash/movements";
+import { directionLabel, movementLabel } from "@/cash/movements";
 import { formatDateTime, formatDay, formatTime, weekdayName } from "@/cash/ui";
 import type { SheetData } from "@/components/ReportPrint";
 
@@ -184,10 +184,26 @@ export function correctionsSheet(
 /** كشف حساب زبون واحد: جميع حركاته بالترتيب الزمني مع الرصيد بعد كل حركة. */
 export function customerSheet(r: CustomerBalance, fmt: Fmt, mode: DateMode): SheetData {
   const chrono = [...r.entries].sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id - b.id);
+  const up = r.entries.reduce((sum, e) => sum + (e.deltaMinor > 0 ? e.deltaMinor : 0), 0);
+  const down = r.entries.reduce((sum, e) => sum + (e.deltaMinor < 0 ? -e.deltaMinor : 0), 0);
+  const isDebt = r.direction === "customer_owes";
   return {
     title: `كشف حساب: ${r.customerName}`,
-    subtitle: [r.customerPhone, `الباقي الحالي: ${fmt(r.remainingMinor)}`].filter(Boolean).join("  |  "),
+    subtitle: [r.customerPhone, directionLabel(r.direction), `الرصيد الحالي: ${fmt(r.remainingMinor)}`]
+      .filter(Boolean)
+      .join("  |  "),
     sections: [
+      {
+        columns: ["البند", "القيمة"],
+        rows: [
+          ["نوع الحساب", directionLabel(r.direction)],
+          [isDebt ? "إجمالي الدَين المسجّل" : "إجمالي الباقي المسجّل", fmt(up)],
+          [isDebt ? "إجمالي ما سُدّد أو استُلم" : "إجمالي ما سُلّم للزبون", fmt(down)],
+          ["الرصيد الحالي", fmt(r.remainingMinor)],
+          ["عدد الحركات", String(r.entries.length)],
+        ],
+        numbered: false,
+      },
       {
         heading: "الحركات",
         columns: ["التاريخ", "النوع", "المبلغ", "الباقي بعدها", "الجلسة", "ملاحظات"],

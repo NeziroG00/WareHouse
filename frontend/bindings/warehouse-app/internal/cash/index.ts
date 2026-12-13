@@ -44,5 +44,6 @@ export type {
     ReportFilter,
     ReportTotals,
     SessionDTO,
+    SetDirectionInput,
     Snapshot
 } from "./models.js";

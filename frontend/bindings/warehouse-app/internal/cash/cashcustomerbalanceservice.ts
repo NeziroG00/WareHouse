@@ -40,3 +40,11 @@ export function CorrectPayout($in: $models.CorrectPayoutInput): $CancellableProm
 export function List(): $CancellablePromise<$models.CustomerBalanceDTO[] | null> {
     return $Call.ByID(1585848600);
 }
+
+/**
+ * SetDirection يقلب اتجاه الحساب، ويقلب معه أثره على الدرج في حركاته، حتى تبقى الأرقام صحيحة.
+ * يُرفض التغيير إن كان للحساب حركات نقدية في جلسات مغلقة، لأن ذلك يغيّر تاريخاً محسوباً.
+ */
+export function SetDirection($in: $models.SetDirectionInput): $CancellablePromise<$models.CustomerBalanceDTO | null> {
+    return $Call.ByID(3176238465, $in);
+}
