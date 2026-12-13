@@ -60,6 +60,13 @@ export function SetSecondaryDir(dir: string): $CancellablePromise<void> {
     return $Call.ByID(625974399, dir);
 }
 
+/**
+ * SetUIPrefs يحفظ إعدادات الواجهة في ملفها المنفصل بكتابة آمنة.
+ */
+export function SetUIPrefs(data: string): $CancellablePromise<void> {
+    return $Call.ByID(4159081466, data);
+}
+
 export function Status(): $CancellablePromise<$models.BackupStatus | null> {
     return $Call.ByID(1926375008);
 }
@@ -69,4 +76,11 @@ export function Status(): $CancellablePromise<$models.BackupStatus | null> {
  */
 export function TraceEvent(scope: string, action: string, data: string): $CancellablePromise<void> {
     return $Call.ByID(257973265, scope, action, data);
+}
+
+/**
+ * UIPrefs يعيد محتوى ملف الإعدادات كنص JSON، أو {} إن لم يوجد أو تلف.
+ */
+export function UIPrefs(): $CancellablePromise<string> {
+    return $Call.ByID(1484450674);
 }

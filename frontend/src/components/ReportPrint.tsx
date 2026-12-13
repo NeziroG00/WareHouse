@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui";
 import { api, errMsg } from "@/lib/api";
 import { formatDate } from "@/lib/shared";
+import { loadPrefs, savePrefs, type PrintPref } from "@/lib/prefs";
 import { paperMm, useSettings, useTemplate, type Orient, type PrintTemplate } from "@/lib/context";
 
 /* تنسيق ورقة التقرير. خطوط النظام عمداً (لا Cairo) كي تطابق صورة PNG المولّدة من SVG ما يظهر على الشاشة. */
@@ -13,6 +14,7 @@ export const SHEET_CSS = `
   font-family:"Segoe UI",Tahoma,"Noto Sans Arabic","DejaVu Sans",sans-serif;font-size:13px;line-height:1.55;padding:0 12mm;
   -webkit-print-color-adjust:exact;print-color-adjust:exact;text-align:start}
 .rs-sheet *{box-sizing:border-box}
+.rs-grid .rs-table th,.rs-grid .rs-table td{border:1.5px solid #111827}
 .rs-bg{position:absolute;top:0;right:0;bottom:0;left:0;z-index:0;background-size:100% 100%;background-position:center;background-repeat:no-repeat}
 .rs-page{position:relative;z-index:1;width:100%;border-collapse:collapse}
 .rs-page>thead>tr>td,.rs-page>tbody>tr>td,.rs-page>tfoot>tr>td{padding:0;border:0;vertical-align:top}
@@ -141,6 +143,8 @@ export interface SheetData {
   subtitle?: string;
   sections: SheetSection[];
   orient?: "portrait" | "landscape";
+  /** نوع التقرير، ليُحفظ اختيار التخطيط لكل نوع في قسمه */
+  kind?: string;
 }
 
 const ph = (cls: string, children?: ReactNode) => <div className={cls}>{children}</div>;
@@ -148,8 +152,8 @@ const ph = (cls: string, children?: ReactNode) => <div className={cls}>{children
 /** ورقة التقرير: ترويسة القالب + جداول البيانات + التوقيعات + التذييل. */
 export const ReportSheet = forwardRef<
   HTMLDivElement,
-  { template: PrintTemplate; data: SheetData; dateText: string; orient?: "portrait" | "landscape" }
->(function ReportSheet({ template: t, data, dateText, orient }, ref) {
+  { template: PrintTemplate; data: SheetData; dateText: string; orient?: "portrait" | "landscape"; grid?: boolean }
+>(function ReportSheet({ template: t, data, dateText, orient, grid }, ref) {
   const o = orient ?? t.orient;
   const { w, h } = paperMm(t.size, o);
 
@@ -261,7 +265,7 @@ export const ReportSheet = forwardRef<
   return (
     <div
       ref={ref}
-      className={`rs-sheet rs-t-${t.tpl}${t.size === "80x82" ? " rs-thermal" : ""}`}
+      className={`rs-sheet rs-t-${t.tpl}${t.size === "80x82" ? " rs-thermal" : ""}${grid ? " rs-grid" : ""}`}
       style={{
         ["--accent" as string]: t.color,
         width: `${w}mm`,
@@ -348,8 +352,21 @@ export function PrintPreview({ data, onClose }: { data: SheetData; onClose: () =
   );
   const [busy, setBusy] = useState(false);
   const sheetRef = useRef<HTMLDivElement>(null);
+  const [pref, setPref] = useState<PrintPref>({ layout: "normal", summary: false });
+  const thermal = template.size === "80x82";
+  const effOrient: Orient = !thermal && pref.layout === "landscape" ? "landscape" : orient;
+  const shown = pref.summary && thermal ? summarizeSheet(data) : data;
+
+  useEffect(() => {
+    void loadPrefs(data.kind ?? "report").then(setPref).catch(() => undefined);
+  }, [data.kind]);
+
+  const changePref = (p: PrintPref) => {
+    setPref(p);
+    void savePrefs(data.kind ?? "report", p).catch(() => undefined);
+  };
   const dateText = formatDate(new Date().toISOString(), settings.dateDisplay);
-  const { w, h } = paperMm(template.size, orient);
+  const { w, h } = paperMm(template.size, effOrient);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -375,7 +392,7 @@ export function PrintPreview({ data, onClose }: { data: SheetData; onClose: () =
 
   const page =
     (template.size === "80x82"
-      ? `@page{size:${w}mm ${h}mm;margin:0}@media print{html,body{width:${w}mm!important;height:${h}mm!important;min-height:0!important;max-height:${h}mm!important;overflow:hidden!important}.rs-overlay,.rs-scroll,.rs-scalebox,.rs-scaler,.rs-sheet.rs-thermal{width:${w}mm!important;max-width:${w}mm!important;height:${h}mm!important;max-height:${h}mm!important;overflow:hidden!important;page-break-after:avoid!important;break-after:avoid!important}}`
+      ? `@page{size:${w}mm ${h}mm;margin:0}@media print{html,body{width:${w}mm!important;height:${h}mm!important;min-height:0!important;max-height:${h}mm!important;overflow:hidden!important}.rs-overlay,.rs-scroll,.rs-scalebox,.rs-scaler,.rs-sheet.rs-thermal{width:${w}mm!important;max-width:${w}mm!important;height:${h}mm!important;max-height:${h}mm!important;overflow:hidden!important;page-break-after:avoid!important;break-after:avoid!important}.rs-scroll,.rs-scalebox,.rs-scaler{padding:0!important;margin:0!important}}`
       : `@page{size:${template.size} ${orient};margin:0}`) +
     (template.bg
       ? `@media print{html{background-image:url("${template.bg}");background-size:${w}mm ${h}mm;background-repeat:repeat;background-position:top right}}`
@@ -388,7 +405,22 @@ export function PrintPreview({ data, onClose }: { data: SheetData; onClose: () =
         <div className="me-auto font-semibold">معاينة الطباعة</div>
         <select
           className="h-9 rounded-md border bg-background px-2 text-sm"
-          value={orient}
+          value={pref.layout}
+          onChange={(e) => changePref({ ...pref, layout: e.target.value as PrintPref["layout"] })}
+          aria-label="التخطيط"
+        >
+          <option value="normal">عادي</option>
+          <option value="landscape">بالعرض</option>
+          <option value="table">الطاولة</option>
+        </select>
+        {thermal && (
+          <Button variant={pref.summary ? "default" : "outline"} onClick={() => changePref({ ...pref, summary: !pref.summary })}>
+            ملخص
+          </Button>
+        )}
+        <select
+          className="h-9 rounded-md border bg-background px-2 text-sm"
+          value={effOrient}
           onChange={(e) => setOrient(e.target.value as Orient)}
           aria-label="اتجاه الورق"
         >
@@ -409,10 +441,18 @@ export function PrintPreview({ data, onClose }: { data: SheetData; onClose: () =
       </div>
       <div className="rs-scroll flex-1 overflow-auto p-6">
         <ScaledPaper>
-          <ReportSheet ref={sheetRef} template={template} data={data} dateText={dateText} orient={orient} />
+          <ReportSheet ref={sheetRef} template={template} data={shown} dateText={dateText} orient={effOrient} grid={pref.layout === "table"} />
         </ScaledPaper>
       </div>
     </div>,
     document.body,
   );
+}
+
+/** نسخة ملخّصة للطابعة الحرارية: أول 8 صفوف لكل جدول. */
+function summarizeSheet(d: SheetData): SheetData {
+  return {
+    ...d,
+    sections: d.sections.map((sec) => (sec.rows.length > 8 ? { ...sec, rows: sec.rows.slice(0, 8) } : sec)),
+  };
 }

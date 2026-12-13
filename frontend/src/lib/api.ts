@@ -270,6 +270,8 @@ export const api = {
     guidePrompted: () => call<boolean>(BackupService.GuidePrompted()),
     markGuidePrompted: () => call<void>(BackupService.MarkGuidePrompted()),
     saveGuide: () => call<string>(BackupService.SaveGuide()),
+    uiPrefs: () => call<string>(BackupService.UIPrefs()),
+    setUIPrefs: (data: string) => call<void>(BackupService.SetUIPrefs(data)),
     traceEvent: (scope: string, action: string, data: string) => call<void>(BackupService.TraceEvent(scope, action, data)),
   },
   admin: {

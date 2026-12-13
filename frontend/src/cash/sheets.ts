@@ -188,6 +188,7 @@ export function customerSheet(r: CustomerBalance, fmt: Fmt, mode: DateMode): She
   const down = r.entries.reduce((sum, e) => sum + (e.deltaMinor < 0 ? -e.deltaMinor : 0), 0);
   const isDebt = r.direction === "customer_owes";
   return {
+    kind: "statement",
     title: `كشف حساب: ${r.customerName}`,
     subtitle: [r.customerPhone, directionLabel(r.direction), `الرصيد الحالي: ${fmt(r.remainingMinor)}`]
       .filter(Boolean)
