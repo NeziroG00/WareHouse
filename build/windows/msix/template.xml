@@ -8,17 +8,17 @@
         AllowPromptForPassword="false">
     </Settings>
     <Installer
-        Path="my-base-template"
+        Path="WareHouse"
         Arguments=""
-        InstallLocation="C:\Program Files\Mine Note\My Product">
+        InstallLocation="C:\Program Files\fistort-dev\WareHouse">
     </Installer>
     <PackageInformation
-        PackageName="My Product"
-        PackageDisplayName="My Product"
+        PackageName="WareHouse"
+        PackageDisplayName="WareHouse"
         PublisherName="CN=Mine Note"
-        PublisherDisplayName="Mine Note"
+        PublisherDisplayName="fistort-dev"
         Version="0.1.0.0"
-        PackageDescription="A my-base-template application">
+        PackageDescription="برنامج بسيط لإدارة المخزون والصندوق والديون بدون تعقيدات كثيرة">
         <Capabilities>
             <Capability Name="runFullTrust" />
             
@@ -26,9 +26,9 @@
         <Applications>
             <Application
                 Id="com.example.poos.mybasetemplate"
-                Description="A my-base-template application"
-                DisplayName="My Product"
-                ExecutableName="my-base-template"
+                Description="برنامج بسيط لإدارة المخزون والصندوق والديون بدون تعقيدات كثيرة"
+                DisplayName="WareHouse"
+                ExecutableName="WareHouse"
                 EntryPoint="Windows.FullTrustApplication">
                 
             </Application>
@@ -41,13 +41,13 @@
         </Dependencies>
         <Properties>
             <Framework>false</Framework>
-            <DisplayName>My Product</DisplayName>
-            <PublisherDisplayName>Mine Note</PublisherDisplayName>
-            <Description>A my-base-template application</Description>
+            <DisplayName>WareHouse</DisplayName>
+            <PublisherDisplayName>fistort-dev</PublisherDisplayName>
+            <Description>برنامج بسيط لإدارة المخزون والصندوق والديون بدون تعقيدات كثيرة</Description>
             <Logo>Assets\AppIcon.png</Logo>
         </Properties>
     </PackageInformation>
-    <SaveLocation PackagePath="my-base-template.msix" />
+    <SaveLocation PackagePath="WareHouse.msix" />
     <PackageIntegrity>
         <CertificatePath></CertificatePath>
     </PackageIntegrity>

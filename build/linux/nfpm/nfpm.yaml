@@ -3,26 +3,26 @@
 #
 # The lines below are called `modelines`. See `:help modeline`
 
-name: "my-base-template"
+name: "WareHouse"
 arch: ${GOARCH}
 platform: "linux"
 version: "0.1.0"
 section: "default"
 priority: "extra"
 maintainer: ${GIT_COMMITTER_NAME} <${GIT_COMMITTER_EMAIL}>
-description: "A my-base-template application"
-vendor: "Mine Note"
+description: "برنامج بسيط لإدارة المخزون والصندوق والديون بدون تعقيدات كثيرة"
+vendor: "fistort-dev"
 homepage: "https://wails.io"
 license: "MIT"
 release: "1"
 
 contents:
-  - src: "./bin/my-base-template"
-    dst: "/usr/local/bin/my-base-template"
+  - src: "./bin/WareHouse"
+    dst: "/usr/local/bin/WareHouse"
   - src: "./build/appicon.ico"
-    dst: "/usr/share/icons/hicolor/128x128/apps/my-base-template.ico"
-  - src: "./build/linux/my-base-template.desktop"
-    dst: "/usr/share/applications/my-base-template.desktop"
+    dst: "/usr/share/icons/hicolor/128x128/apps/WareHouse.ico"
+  - src: "./build/linux/WareHouse.desktop"
+    dst: "/usr/share/applications/WareHouse.desktop"
 
 # Default dependencies for the GTK4 + WebKitGTK 6.0 stack (Ubuntu 24.04+ / Debian 13+)
 depends:

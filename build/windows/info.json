@@ -5,11 +5,11 @@
 	"info": {
 		"0409": {
 			"ProductVersion": "0.1.0",
-			"CompanyName": "Mine Note",
-			"FileDescription": "A my-base-template application",
-			"LegalCopyright": "© 2026, Mine Note",
-			"ProductName": "My Product",
-			"Comments": "This is a comment"
+			"CompanyName": "fistort-dev",
+			"FileDescription": "برنامج بسيط لإدارة المخزون والصندوق والديون بدون تعقيدات كثيرة",
+			"LegalCopyright": "© 2026, fistort-dev",
+			"ProductName": "WareHouse",
+			"Comments": "برنامج بسيط لإدارة المخزون والصندوق والديون بدون تعقيدات كثيرة"
 		}
 	}
 }
