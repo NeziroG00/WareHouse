@@ -70,7 +70,19 @@ export function useAppActions(): AppActions {
 
 /* ---------- قالب الطباعة ---------- */
 
-export type TplKind = "right" | "center" | "letter";
+export type TplKind = "right" | "center" | "letter" | "band" | "ledger" | "rcCenter" | "rcList";
+const TPL_KEYS: TplKind[] = ["right", "center", "letter", "band", "ledger", "rcCenter", "rcList"];
+
+/** سمك الخط لكل جزء من القالب (قيم CSS). */
+export const WEIGHTS = [400, 700, 900] as const;
+export type Weight = (typeof WEIGHTS)[number];
+export const WEIGHT_NAME: Record<Weight, string> = { 400: "عادي", 700: "عريض", 900: "عريض جداً" };
+export const WEIGHT_LABELS: Record<"org" | "title" | "meta" | "body", string> = {
+  org: "اسم المطعم",
+  title: "عنوان التقرير",
+  meta: "التاريخ والبيانات",
+  body: "نص الجدول",
+};
 export type PaperSize = "A4" | "A5" | "80x82";
 export type Orient = "portrait" | "landscape";
 
@@ -87,6 +99,7 @@ export interface PrintTemplate {
   sign: boolean;
   signNames: string;
   footer: string;
+  weights: { org: Weight; title: Weight; meta: Weight; body: Weight };
 }
 
 export const DEFAULT_TEMPLATE: PrintTemplate = {
@@ -102,12 +115,17 @@ export const DEFAULT_TEMPLATE: PrintTemplate = {
   sign: false,
   signNames: "أمين المخزن، المدير",
   footer: "",
+  weights: { org: 700, title: 700, meta: 400, body: 400 },
 };
 
 export const TEMPLATE_LABELS: { key: TplKind; label: string; hint: string }[] = [
   { key: "right", label: "شعار يمين", hint: "الشعار والاسم في اليمين والتاريخ في اليسار" },
   { key: "center", label: "شعار وسط", hint: "الشعار والاسم في الوسط" },
   { key: "letter", label: "ترويسة رسمية", hint: "نص يمين، شعار وسط، بيانات يسار" },
+  { key: "band", label: "شريط ملون", hint: "ترويسة بلون المؤسسة على عرض الورقة" },
+  { key: "ledger", label: "دفتري", hint: "خط سفلي ملون وعنوان بخط جانبي" },
+  { key: "rcCenter", label: "فاتورة وسط", hint: "فاتورة حرارية بترويسة في الوسط" },
+  { key: "rcList", label: "فاتورة قائمة", hint: "فاتورة حرارية مرتبة من اليمين" },
 ];
 
 export const SWATCHES = ["#1f2a44", "#111827", "#14532d", "#7f1d1d", "#44403c"];
@@ -129,12 +147,17 @@ export function paperMm(size: PaperSize, orient: Orient): { w: number; h: number
 const str = (v: unknown, d: string, max: number) => (typeof v === "string" ? v.slice(0, max) : d);
 const img = (v: unknown) => (typeof v === "string" && v.startsWith("data:image/") ? v : "");
 
+function pickWeight(src: unknown, k: "org" | "title" | "meta" | "body", d: Weight): Weight {
+  const v = (src && typeof src === "object" ? (src as Record<string, unknown>)[k] : undefined) as unknown;
+  return WEIGHTS.includes(v as Weight) ? (v as Weight) : d;
+}
+
 /** يقبل أي قيمة محفوظة ويعيد قالباً سليماً (قيم ناقصة أو تالفة تُستبدل بالافتراضية). */
 export function normalizeTemplate(raw: unknown): PrintTemplate {
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const d = DEFAULT_TEMPLATE;
   return {
-    tpl: r.tpl === "right" || r.tpl === "center" || r.tpl === "letter" ? r.tpl : d.tpl,
+    tpl: TPL_KEYS.includes(r.tpl as TplKind) ? (r.tpl as TplKind) : d.tpl,
     color: typeof r.color === "string" && /^#[0-9a-fA-F]{6}$/.test(r.color) ? r.color : d.color,
     size: r.size === "A5" ? "A5" : r.size === "80x82" ? "80x82" : "A4",
     orient: r.orient === "landscape" ? "landscape" : "portrait",
@@ -146,6 +169,12 @@ export function normalizeTemplate(raw: unknown): PrintTemplate {
     sign: typeof r.sign === "boolean" ? r.sign : d.sign,
     signNames: str(r.signNames, d.signNames, 120),
     footer: str(r.footer, d.footer, 160),
+    weights: {
+      org: pickWeight(r.weights, "org", d.weights.org),
+      title: pickWeight(r.weights, "title", d.weights.title),
+      meta: pickWeight(r.weights, "meta", d.weights.meta),
+      body: pickWeight(r.weights, "body", d.weights.body),
+    },
   };
 }
 

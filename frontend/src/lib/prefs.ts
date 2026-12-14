@@ -1,4 +1,5 @@
 import { api } from "@/lib/api";
+import { DEFAULT_TEMPLATE, normalizeTemplate, type PrintTemplate } from "@/lib/context";
 
 /** تفضيلات الطباعة لكل تقرير على حدة. */
 export interface PrintPref {
@@ -28,4 +29,15 @@ export async function savePrefs(kind: string, pref: PrintPref): Promise<void> {
   const all = await readAll();
   const print = { ...((all.print ?? {}) as Record<string, PrintPref>), [kind]: pref };
   await api.backup.setUIPrefs(JSON.stringify({ ...all, print }));
+}
+
+/** قالب طابعة الفواتير منفصل عن قالب A4، ويُحفظ في ملف الإعدادات. */
+export async function loadReceiptTemplate(): Promise<PrintTemplate> {
+  const all = await readAll();
+  return normalizeTemplate({ ...DEFAULT_TEMPLATE, tpl: "rcCenter", size: "80x82", ...((all.receiptTemplate ?? {}) as object) });
+}
+
+export async function saveReceiptTemplate(t: PrintTemplate): Promise<void> {
+  const all = await readAll();
+  await api.backup.setUIPrefs(JSON.stringify({ ...all, receiptTemplate: { ...t, size: "80x82" } }));
 }

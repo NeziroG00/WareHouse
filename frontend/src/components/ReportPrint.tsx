@@ -1,11 +1,11 @@
-import { forwardRef, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { forwardRef, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Image as ImageIcon, Printer, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui";
 import { api, errMsg } from "@/lib/api";
 import { formatDate } from "@/lib/shared";
-import { loadPrefs, savePrefs, type PrintPref } from "@/lib/prefs";
+import { loadPrefs, loadReceiptTemplate, savePrefs, type PrintPref } from "@/lib/prefs";
 import { paperMm, useSettings, useTemplate, type Orient, type PrintTemplate } from "@/lib/context";
 
 /* تنسيق ورقة التقرير. خطوط النظام عمداً (لا Cairo) كي تطابق صورة PNG المولّدة من SVG ما يظهر على الشاشة. */
@@ -38,6 +38,20 @@ export const SHEET_CSS = `
 .rs-t-letter .rs-colR,.rs-t-letter .rs-colL{text-align:center}
 .rs-t-letter .rs-colL .rs-meta{white-space:normal}
 .rs-t-letter .rs-title{display:inline-block;border:1px solid #111827;padding:4px 30px}
+.rs-org{font-weight:var(--w-org,700)!important}
+.rs-title{font-weight:var(--w-title,700)!important}
+.rs-meta{font-weight:var(--w-meta,400)!important}
+.rs-sheet td,.rs-sheet th{font-weight:var(--w-body,400)!important}
+.rs-t-band .rs-head{background:var(--accent);color:#fff;padding:10px 14px;margin:-6px -6px 12px;display:flex;align-items:center;gap:12px}
+.rs-t-band .rs-org,.rs-t-band .rs-meta,.rs-t-band .rs-orgline{color:#fff}
+.rs-t-band .rs-title{color:var(--accent);background:#fff;padding:2px 10px;display:inline-block}
+.rs-t-ledger .rs-head{border-bottom:2px solid var(--accent);padding-bottom:6px}
+.rs-t-ledger .rs-title{background:#f3f4f6;padding:4px 10px;border-inline-start:4px solid var(--accent);display:inline-block}
+.rs-t-ledger th{background:#f3f4f6}
+.rs-thermal.rs-t-rcCenter .rs-head{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px}
+.rs-thermal.rs-t-rcCenter .rs-titlebox{border-top:1px dashed #111827;border-bottom:1px dashed #111827;padding:3px 0;text-align:center}
+.rs-thermal.rs-t-rcList .rs-head{display:block;text-align:start}
+.rs-thermal.rs-t-rcList .rs-titlebox{border-bottom:1px dashed #111827;padding-bottom:2px}
 .rs-sec{font-size:14px;font-weight:700;margin:16px 0 6px;color:var(--accent);break-after:avoid}
 .rs-empty{font-size:12px;color:#374151;margin:4px 0 8px}
 .rs-table{width:100%;border-collapse:collapse;font-size:12.5px}
@@ -50,15 +64,16 @@ export const SHEET_CSS = `
 .rs-sign .s{flex:1;text-align:center;font-weight:700}
 .rs-sign .line{margin:34px 14px 0;border-bottom:1px dotted #111827}
 .rs-foot{margin-top:16px;padding-top:6px;border-top:1px solid #9ca3af;font-size:11px;color:#374151;text-align:center}
-.rs-sheet.rs-thermal{overflow:hidden;padding:0 1mm;font-size:7.5px;line-height:1.16}
+.rs-sheet.rs-thermal{overflow:hidden;padding:0 1.5mm;font-size:8.5px;line-height:1.3}
 .rs-thermal .rs-sp{display:none}
 .rs-thermal .rs-logo{height:24px;max-width:62px}
-.rs-thermal .rs-org{font-size:10px}
+.rs-thermal .rs-org{font-size:12px}
 .rs-thermal .rs-orgline{font-size:6.5px}
-.rs-thermal .rs-meta{font-size:6.5px;line-height:1.25}
-.rs-thermal .rs-rule{margin-top:2px;border-top-width:1px}
+.rs-thermal .rs-meta{font-size:7.5px;line-height:1.3}
+.rs-thermal .rs-rule{margin-top:3px;border-top:1px dashed #111827}
+.rs-thermal th,.rs-thermal td{padding:1px 0;vertical-align:top}
 .rs-thermal .rs-titlebox{margin:2px 0}
-.rs-thermal .rs-title{font-size:9px}
+.rs-thermal .rs-title{font-size:11px}
 .rs-thermal .rs-sub{font-size:6.5px;margin-top:0}
 .rs-thermal .rs-t-right .rs-head{gap:3px}
 .rs-thermal .rs-t-right .rs-title{padding:0 6px 1px}
@@ -267,6 +282,7 @@ export const ReportSheet = forwardRef<
       ref={ref}
       className={`rs-sheet rs-t-${t.tpl}${t.size === "80x82" ? " rs-thermal" : ""}${grid ? " rs-grid" : ""}`}
       style={{
+        ...weightVars(t),
         ["--accent" as string]: t.color,
         width: `${w}mm`,
         minHeight: t.size === "80x82" ? undefined : `${h}mm`,
@@ -345,7 +361,14 @@ export function ScaledPaper({ children }: { children: ReactNode }) {
 
 /** معاينة التقرير بقالب الطباعة (طباعة / PDF / حفظ صورة PNG). */
 export function PrintPreview({ data, onClose }: { data: SheetData; onClose: () => void }) {
-  const { template } = useTemplate();
+  const { template: normalTemplate } = useTemplate();
+  const [receipt, setReceipt] = useState(false);
+  const [receiptTpl, setReceiptTpl] = useState<PrintTemplate | null>(null);
+  useEffect(() => {
+    void loadReceiptTemplate().then(setReceiptTpl).catch(() => undefined);
+  }, []);
+  // طابعة الفواتير تستخدم قالبها المستقل، والطابعة العادية قالب A4
+  const template = receipt && receiptTpl ? receiptTpl : normalTemplate;
   const { settings } = useSettings();
   const [orient, setOrient] = useState<Orient>(
     template.size === "80x82" ? "portrait" : (data.orient ?? template.orient),
@@ -405,6 +428,15 @@ export function PrintPreview({ data, onClose }: { data: SheetData; onClose: () =
         <div className="me-auto font-semibold">معاينة الطباعة</div>
         <select
           className="h-9 rounded-md border bg-background px-2 text-sm"
+          value={receipt ? "receipt" : "normal"}
+          onChange={(e) => setReceipt(e.target.value === "receipt")}
+          aria-label="جهاز الطباعة"
+        >
+          <option value="normal">طابعة عادية</option>
+          <option value="receipt">طابعة الفواتير 80 ملم</option>
+        </select>
+        <select
+          className="h-9 rounded-md border bg-background px-2 text-sm"
           value={pref.layout}
           onChange={(e) => changePref({ ...pref, layout: e.target.value as PrintPref["layout"] })}
           aria-label="التخطيط"
@@ -455,4 +487,14 @@ function summarizeSheet(d: SheetData): SheetData {
     ...d,
     sections: d.sections.map((sec) => (sec.rows.length > 8 ? { ...sec, rows: sec.rows.slice(0, 8) } : sec)),
   };
+}
+
+/** متغيرات سمك الخط للورقة الواحدة، تُطبَّق عبر أنماط CSS. */
+function weightVars(t: PrintTemplate): CSSProperties {
+  return {
+    "--w-org": t.weights.org,
+    "--w-title": t.weights.title,
+    "--w-meta": t.weights.meta,
+    "--w-body": t.weights.body,
+  } as CSSProperties;
 }

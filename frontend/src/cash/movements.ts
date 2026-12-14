@@ -50,3 +50,15 @@ export const TONE_CLASS: Record<MovementTone, string> = {
   expense: "border-orange-200 bg-orange-50 text-orange-800",
   other: "border-muted bg-muted/40 text-muted-foreground",
 };
+
+/** حافة ملونة بسيطة على شريط الاختيار، بنفس لون النوع. */
+export const TONE_EDGE: Record<MovementTone, string> = {
+  debt: "border-s-blue-500",
+  receipt: "border-s-emerald-500",
+  payout: "border-s-red-500",
+  owed: "border-s-amber-500",
+  outside: "border-s-slate-500",
+  correction: "border-s-violet-500",
+  expense: "border-s-orange-500",
+  other: "border-s-muted-foreground",
+};

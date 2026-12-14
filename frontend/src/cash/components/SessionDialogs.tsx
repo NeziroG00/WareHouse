@@ -13,7 +13,7 @@ import {
 } from "@/components/ui";
 import { ConfirmDialog } from "@/components/common";
 import { api, errMsg, type CustomerBalance, type Expense, type Preview } from "@/cash/api";
-import { movementTone, TONE_CLASS, type BalanceDirection } from "@/cash/movements";
+import { movementTone, TONE_CLASS, TONE_EDGE, type BalanceDirection } from "@/cash/movements";
 import { DiffBadge, Money, toInput, useCashSettings } from "@/cash/ui";
 
 /** ملخص الحساب الحي: المصروفات، المتوقع، الفعلي، الفرق. */
@@ -364,7 +364,7 @@ export function ExpenseDialog({
 
         {!correcting && (
           <div className="space-y-2">
-            <div role="group" aria-label="نوع الحركة" className={`grid grid-cols-3 gap-1 rounded-lg border p-1 transition-colors ${TONE_CLASS[barTone]}`}>
+            <div role="group" aria-label="نوع الحركة" className={`grid grid-cols-3 gap-1 rounded-lg border border-s-4 p-1 transition-colors ${TONE_CLASS[barTone]} ${TONE_EDGE[barTone]}`}>
               {modeButtons.map(([key, text]) => (
                 <button
                   key={key}
@@ -387,7 +387,7 @@ export function ExpenseDialog({
               ))}
             </div>
             {isDebt && (
-              <div role="group" aria-label="العملية" className={`grid grid-cols-2 gap-1 rounded-lg border p-1 transition-colors ${TONE_CLASS[barTone]}`}>
+              <div role="group" aria-label="العملية" className={`grid grid-cols-2 gap-1 rounded-lg border border-s-4 p-1 transition-colors ${TONE_CLASS[barTone]} ${TONE_EDGE[barTone]}`}>
                 {(
                   [
                     ["add", dir === "customer_owes" ? "إضافة دَين" : "إضافة باقي"],
