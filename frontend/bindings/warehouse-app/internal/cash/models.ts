@@ -91,6 +91,7 @@ export interface ClosingDTO {
      * تسديدات الباقي النقدية الحالية
      */
     "payoutsMinor": number;
+    "debtsMinor": number;
     "expectedMinor": number;
     "diffMinor": number;
 
@@ -334,6 +335,7 @@ export interface PreviewDTO {
     "message": string;
     "expensesMinor": number;
     "payoutsMinor": number;
+    "debtsMinor": number;
     "expectedMinor": number;
     "diffMinor": number;
     "status": string;
@@ -390,6 +392,7 @@ export interface SessionDTO {
     "expenseCount": number;
     "expenses": ExpenseDTO[] | null;
     "payoutsMinor": number;
+    "debtsMinor": number;
     "payouts": PayoutDTO[] | null;
     "closing": ClosingDTO | null;
 }

@@ -62,6 +62,7 @@ export function daySheet(
     const rows: string[][] = [["مجموع المصروفات", fmt(s.expensesMinor)]];
     if (s.payouts.length > 0)
       rows.push(["تسليم باقي زبائن", fmt(s.payoutsMinor)]);
+      if ((s.debtsMinor ?? 0) > 0) rows.push(["دَين جديد داخل الجلسة", fmt(s.debtsMinor ?? 0)]);
     if (c) {
       rows.push(
         ["المبلغ في الكشف", fmt(c.paperMinor)],

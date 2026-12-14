@@ -278,3 +278,26 @@ func TestSessionDebtCorrectionAdjustsExpected(t *testing.T) {
 		t.Fatalf("بعد التصحيح يجب أن يتبع المتوقع المبلغ الجديد: %+v", closed.Closing)
 	}
 }
+
+// دَين جديد داخل الجلسة يخفض المتوقع، ولا يظهر ضمن تسديدات الباقي (تسليم نقدي)
+func TestNewDebtInSessionIsNotPayout(t *testing.T) {
+	m := newTestManager(t)
+	svc := NewCashCustomerBalanceService(m)
+	sess := NewCashSessionService(m)
+
+	mustAdjust(t, svc, BalanceAdjustInput{CustomerName: "أحمد", CustomerPhone: "0911", Amount: "1000", Kind: "increase", Direction: "customer_owes", UseSession: true})
+
+	p, err := sess.Preview(PreviewInput{Paper: "1000", Counted: "0"})
+	if err != nil {
+		t.Fatalf("المعاينة فشلت: %v", err)
+	}
+	if p.PayoutsMinor != 0 {
+		t.Fatalf("الدَين الجديد يُعد تسليم باقي بالخطأ: payouts=%d", p.PayoutsMinor)
+	}
+	if p.DebtsMinor != 1000000 {
+		t.Fatalf("الدَين الداخلي يجب أن يظهر في خانته: debts=%d", p.DebtsMinor)
+	}
+	if p.ExpectedMinor != 0 {
+		t.Fatalf("الدَين الداخلي يجب أن يخفض المتوقع إلى 0 فصار %d", p.ExpectedMinor)
+	}
+}

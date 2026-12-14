@@ -67,6 +67,7 @@ export interface Closing {
   sheetIncludesExpenses: boolean;
   expensesMinor: number;
   payoutsMinor: number;
+  debtsMinor?: number; // دَين داخل الجلسة (ليس تسليماً)
   expectedMinor: number;
   diffMinor: number;
   recordedDiffMinor: number;
@@ -89,6 +90,7 @@ export interface Session {
   expenseCount: number;
   expenses: Expense[];
   payoutsMinor: number;
+  debtsMinor?: number; // دَين داخل الجلسة (ليس تسليماً)
   payouts: Payout[];
   closing: Closing | null;
 }
@@ -109,6 +111,7 @@ export interface Preview {
   message: string;
   expensesMinor: number;
   payoutsMinor: number;
+  debtsMinor?: number; // دَين داخل الجلسة (ليس تسليماً)
   expectedMinor: number;
   diffMinor: number;
   status: DiffStatus;

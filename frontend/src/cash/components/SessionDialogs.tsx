@@ -29,11 +29,13 @@ export function PreviewPanel({ preview, counted }: { preview: Preview | null; co
     <div className="rounded-md border bg-muted/40 p-3 text-sm">
       {row("مصروفات الصندوق في الجلسة", <Money minor={preview.expensesMinor} />)}
       {preview.payoutsMinor > 0 && row("تسليم باقي زبائن (نقداً)", <Money minor={preview.payoutsMinor} />)}
+      {(preview.debtsMinor ?? 0) > 0 && row("دَين جديد داخل الجلسة", <Money minor={preview.debtsMinor ?? 0} />)}
       {preview.valid ? (
         <>
           {row(
             `المتوقع في الدرج (= ${preview.sheetIncludesExpenses ? "الكشف" : "الكشف − المصروفات"}${
               preview.payoutsMinor > 0 ? " − تسليمات الباقي" : ""
+            }${(preview.debtsMinor ?? 0) > 0 ? " − الدَين الداخلي" : ""
             })`,
             <Money minor={preview.expectedMinor} />,
           )}

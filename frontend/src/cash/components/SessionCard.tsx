@@ -91,6 +91,13 @@ export function SessionCard({
                 <Money minor={s.payoutsMinor} className="font-bold" />
               </>
             )}
+            {(s.debtsMinor ?? 0) > 0 && (
+              <>
+                {" "}
+                · دَين جديد:{" "}
+                <Money minor={s.debtsMinor ?? 0} className="font-bold" />
+              </>
+            )}
           </>
         }
       />

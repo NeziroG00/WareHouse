@@ -11,7 +11,8 @@ const (
 
 type Result struct {
 	ExpensesMinor int64  // مجموع مصروفات الصندوق في الجلسة
-	PayoutsMinor  int64  // مجموع تسديدات الباقي
+	PayoutsMinor  int64  // مجموع تسديدات الباقي (تسليم نقدي فعلي فقط)
+	DebtsMinor    int64  // دَين جديد داخل الجلسة: يخفض المتوقع، ولا يُعد تسليماً نقدياً
 	ExpectedMinor int64  // المبلغ المتوقع وجوده في الدرج
 	DiffMinor     int64  // الفعلي − المتوقع (سالب = عجز)
 	Status        Status // الحالة
@@ -22,12 +23,13 @@ type Result struct {
 //	paper    المبلغ المكتوب في الكشف الورقي
 //	expenses مجموع ما خرج من الدرج خلال الجلسة
 //	payouts  مجموع تسديدات الباقي
+//	debts    مجموع الدَين الجديد المسجَّل داخل الجلسة
 //	counted  المبلغ الفعلي الذي عُدَّ في الدرج
 //	sheetIncludesExpenses  هل الكشف الورقي محسوب بعد خصم مصروفات الصندوق أصلاً؟
 //
-// إن كان الكشف لا يشمل المصروفات فالمتوقع = الكشف − المصروفات، وإلا فالمتوقع = الكشف.
-func Compute(paper, expenses, payouts, counted int64, sheetIncludesExpenses bool) Result {
-	expected := paper - payouts
+// المتوقع = الكشف − التسديدات − الدَين الداخلي، ويُطرح المصروف أيضاً إن لم يكن الكشف يشمله.
+func Compute(paper, expenses, payouts, debts, counted int64, sheetIncludesExpenses bool) Result {
+	expected := paper - payouts - debts
 	if !sheetIncludesExpenses {
 		expected -= expenses
 	}
@@ -39,5 +41,5 @@ func Compute(paper, expenses, payouts, counted int64, sheetIncludesExpenses bool
 	case diff > 0:
 		st = Surplus
 	}
-	return Result{ExpensesMinor: expenses, PayoutsMinor: payouts, ExpectedMinor: expected, DiffMinor: diff, Status: st}
+	return Result{ExpensesMinor: expenses, PayoutsMinor: payouts, DebtsMinor: debts, ExpectedMinor: expected, DiffMinor: diff, Status: st}
 }

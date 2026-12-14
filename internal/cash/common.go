@@ -203,6 +203,7 @@ type ClosingDTO struct {
 	SheetIncludesExpenses bool            `json:"sheetIncludesExpenses"`
 	ExpensesMinor         int64           `json:"expensesMinor"` // الحالي (بعد أي تصحيح لمصروفات الجلسة)
 	PayoutsMinor          int64           `json:"payoutsMinor"`  // تسديدات الباقي النقدية الحالية
+	DebtsMinor            int64           `json:"debtsMinor"`
 	ExpectedMinor         int64           `json:"expectedMinor"`
 	DiffMinor             int64           `json:"diffMinor"`
 	RecordedDiffMinor     int64           `json:"recordedDiffMinor"` // الفرق كما سُجّل عند الإغلاق/آخر تصحيح للإغلاق
@@ -247,6 +248,7 @@ type SessionDTO struct {
 	ExpenseCount  int          `json:"expenseCount"`
 	Expenses      []ExpenseDTO `json:"expenses"`
 	PayoutsMinor  int64        `json:"payoutsMinor"`
+	DebtsMinor    int64        `json:"debtsMinor"`
 	Payouts       []PayoutDTO  `json:"payouts"`
 	Closing       *ClosingDTO  `json:"closing"`
 }

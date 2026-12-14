@@ -167,9 +167,24 @@ func loadSessions(q Q, where string, order string, args ...any) ([]SessionDTO, e
 				}
 			}
 		}
-		// إجمالي الدرج يُحسب بالإشارة: التسليم خروج، واستلام التسديد دخول
+		// إجمالي الدرج يُحسب بالإشارة: التسليم خروج، واستلام التسديد دخول.
+		// الدَين الجديد داخل الجلسة له أثر على الدرج لكنه ليس تسليماً، فيُفصل في خانته.
+		kindOf := map[int64]string{}
 		for _, p := range s.Payouts {
-			s.PayoutsMinor += -p.DrawerEffectMinor
+			kindOf[p.EntryID] = p.Kind
+		}
+		for _, p := range s.Payouts {
+			kind := p.Kind
+			if p.Kind == "correction" {
+				if k, ok := kindOf[p.CorrectsEntryID]; ok {
+					kind = k
+				}
+			}
+			if kind == "increase" {
+				s.DebtsMinor += -p.DrawerEffectMinor
+			} else {
+				s.PayoutsMinor += -p.DrawerEffectMinor
+			}
 		}
 		for j := range s.Expenses {
 			e := &s.Expenses[j]
@@ -185,9 +200,10 @@ func loadSessions(q Q, where string, order string, args ...any) ([]SessionDTO, e
 		}
 		if c := s.Closing; c != nil {
 			c.Corrected = len(c.History) > 0
-			r := calc.Compute(c.PaperMinor, s.ExpensesMinor, s.PayoutsMinor, c.CountedMinor, c.SheetIncludesExpenses)
+			r := calc.Compute(c.PaperMinor, s.ExpensesMinor, s.PayoutsMinor, s.DebtsMinor, c.CountedMinor, c.SheetIncludesExpenses)
 			c.ExpensesMinor = r.ExpensesMinor
 			c.PayoutsMinor = r.PayoutsMinor
+			c.DebtsMinor = r.DebtsMinor
 			c.ExpectedMinor = r.ExpectedMinor
 			c.DiffMinor = r.DiffMinor
 			c.Status = string(r.Status)
@@ -239,9 +255,24 @@ func sessionExpensesTotal(q Q, sessionID int64) (int64, error) {
 	return total, err
 }
 
+// entryKindSQL يعطي نوع الحركة الأصلية: تصحيح الحركة يأخذ نوع الحركة التي يصححها.
+func entryKindSQL(alias string) string {
+	return "COALESCE((SELECT o.kind FROM cash_customer_balance_entries o WHERE o.id = " + alias + ".corrects_entry_id), " + alias + ".kind)"
+}
+
+// sessionPayoutsTotal مجموع تسديدات الباقي النقدية في الجلسة (بدون الدَين الداخلي).
 func sessionPayoutsTotal(q Q, sessionID int64) (int64, error) {
 	var total int64
-	err := q.QueryRow(`SELECT COALESCE(-SUM(drawer_effect_minor), 0) FROM cash_customer_balance_entries WHERE session_id = ?`, sessionID).Scan(&total)
+	err := q.QueryRow(`SELECT COALESCE(-SUM(e.drawer_effect_minor), 0) FROM cash_customer_balance_entries e
+		WHERE e.session_id = ? AND `+entryKindSQL("e")+` <> 'increase'`, sessionID).Scan(&total)
+	return total, err
+}
+
+// sessionDebtsTotal مجموع الدَين الجديد المسجَّل داخل الجلسة، بإشارة الخصم من المتوقع.
+func sessionDebtsTotal(q Q, sessionID int64) (int64, error) {
+	var total int64
+	err := q.QueryRow(`SELECT COALESCE(-SUM(e.drawer_effect_minor), 0) FROM cash_customer_balance_entries e
+		WHERE e.session_id = ? AND `+entryKindSQL("e")+` = 'increase'`, sessionID).Scan(&total)
 	return total, err
 }
 
@@ -268,6 +299,7 @@ type aggRow struct {
 	at         string
 	expTotal   int64
 	payTotal   int64
+	debtTotal  int64
 	hasClosing bool
 	paper      int64
 	counted    int64
@@ -283,7 +315,8 @@ type aggRow struct {
 func loadAggs(q Q, from, to string) ([]aggRow, error) {
 	rows, err := q.Query(`SELECT s.id, s.label, s.status, COALESCE(s.closed_at, s.opened_at),
 		COALESCE((SELECT SUM(e.amount_minor) FROM cash_expenses e WHERE e.session_id = s.id), 0),
-		COALESCE((SELECT -SUM(b.drawer_effect_minor) FROM cash_customer_balance_entries b WHERE b.session_id = s.id), 0),
+		COALESCE((SELECT -SUM(b.drawer_effect_minor) FROM cash_customer_balance_entries b WHERE b.session_id = s.id AND COALESCE((SELECT o.kind FROM cash_customer_balance_entries o WHERE o.id = b.corrects_entry_id), b.kind) <> 'increase'), 0),
+		COALESCE((SELECT -SUM(b.drawer_effect_minor) FROM cash_customer_balance_entries b WHERE b.session_id = s.id AND COALESCE((SELECT o.kind FROM cash_customer_balance_entries o WHERE o.id = b.corrects_entry_id), b.kind) = 'increase'), 0),
 		CASE WHEN c.id IS NULL THEN 0 ELSE 1 END,
 		COALESCE(c.paper_minor, 0), COALESCE(c.counted_minor, 0), COALESCE(c.sheet_includes_expenses, 0),
 		COALESCE(c.shortage_reason, ''), COALESCE(c.note, ''),
@@ -299,14 +332,14 @@ func loadAggs(q Q, from, to string) ([]aggRow, error) {
 	for rows.Next() {
 		var a aggRow
 		var hc, inc int
-		if err := rows.Scan(&a.id, &a.label, &a.status, &a.at, &a.expTotal, &a.payTotal, &hc, &a.paper, &a.counted, &inc,
+		if err := rows.Scan(&a.id, &a.label, &a.status, &a.at, &a.expTotal, &a.payTotal, &a.debtTotal, &hc, &a.paper, &a.counted, &inc,
 			&a.reason, &a.note, &a.corrCount); err != nil {
 			return nil, err
 		}
 		a.hasClosing = hc == 1
 		a.includes = inc == 1
 		if a.hasClosing {
-			r := calc.Compute(a.paper, a.expTotal, a.payTotal, a.counted, a.includes)
+			r := calc.Compute(a.paper, a.expTotal, a.payTotal, a.debtTotal, a.counted, a.includes)
 			a.diff = r.DiffMinor
 			a.diffStatus = r.Status
 		}

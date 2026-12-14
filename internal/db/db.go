@@ -39,8 +39,11 @@ var schemaV7 string
 //go:embed migration_v8_balance_direction.sql
 var schemaV8 string
 
+//go:embed migration_v9_session_debts.sql
+var schemaV9 string
+
 // migrations[i] ترفع القاعدة إلى الإصدار i+1.
-var migrations = []string{schemaV1, schemaV2, schemaV3, schemaV4, schemaV5, schemaV6, schemaV7, schemaV8}
+var migrations = []string{schemaV1, schemaV2, schemaV3, schemaV4, schemaV5, schemaV6, schemaV7, schemaV8, schemaV9}
 
 // LatestVersion أحدث إصدار للمخطط يعرفه هذا البرنامج.
 var LatestVersion = len(migrations)
@@ -338,10 +341,10 @@ CREATE INDEX IF NOT EXISTS idx_audit_date ON audit_log(created_at);`)
 
 func migrateV7(tx *sql.Tx) error {
 	columns := map[string]string{
-		"kind":               "ALTER TABLE cash_customer_balance_entries ADD COLUMN kind TEXT NOT NULL DEFAULT ''",
-		"session_id":         "ALTER TABLE cash_customer_balance_entries ADD COLUMN session_id INTEGER REFERENCES cash_sessions(id)",
+		"kind":                "ALTER TABLE cash_customer_balance_entries ADD COLUMN kind TEXT NOT NULL DEFAULT ''",
+		"session_id":          "ALTER TABLE cash_customer_balance_entries ADD COLUMN session_id INTEGER REFERENCES cash_sessions(id)",
 		"drawer_effect_minor": "ALTER TABLE cash_customer_balance_entries ADD COLUMN drawer_effect_minor INTEGER NOT NULL DEFAULT 0",
-		"corrects_entry_id":  "ALTER TABLE cash_customer_balance_entries ADD COLUMN corrects_entry_id INTEGER REFERENCES cash_customer_balance_entries(id)",
+		"corrects_entry_id":   "ALTER TABLE cash_customer_balance_entries ADD COLUMN corrects_entry_id INTEGER REFERENCES cash_customer_balance_entries(id)",
 	}
 	for column, statement := range columns {
 		exists, err := tableHasColumn(tx, "cash_customer_balance_entries", column)
