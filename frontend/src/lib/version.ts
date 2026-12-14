@@ -1,2 +1,2 @@
 /** رقم إصدار البرنامج. غيّره هنا عند كل إصدار، ويظهر في الإعدادات. */
-export const APP_VERSION = "0.7.06";
+export const APP_VERSION = "0.7.8.0";
