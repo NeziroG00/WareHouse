@@ -380,21 +380,29 @@ func loadAggs(q Q, from, to string) ([]aggRow, error) {
 			&a.reason, &a.note, &a.corrCount); err != nil {
 			return nil, err
 		}
+		a.hasClosing = hc == 1
+		a.includes = inc == 1
+		out = append(out, a)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	// إغلاق النتائج أولاً ثم الاستعلامات الإضافية: لا تُنفَّذ استعلامات داخل حلقة قراءة مفتوحة
+	rows.Close()
+	for i := range out {
+		a := &out[i]
 		owed, oerr := sessionOwedOpenTotal(q, a.id)
 		if oerr != nil {
 			return nil, oerr
 		}
 		a.debtTotal -= owed
-		a.hasClosing = hc == 1
-		a.includes = inc == 1
 		if a.hasClosing {
 			r := calc.Compute(a.paper, a.expTotal, a.payTotal, a.debtTotal, a.counted, a.includes)
 			a.diff = r.DiffMinor
 			a.diffStatus = r.Status
 		}
-		out = append(out, a)
 	}
-	return out, rows.Err()
+	return out, nil
 }
 
 func summarizeDays(aggs []aggRow) []DaySummary {
