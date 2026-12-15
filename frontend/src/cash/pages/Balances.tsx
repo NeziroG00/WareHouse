@@ -237,7 +237,7 @@ export default function BalancesPage() {
   return (
     <div>
       <PageHeader title="الذمم: دَين الزبائن وباقي الزبائن">
-        <Button className="bg-emerald-700 hover:bg-emerald-800" onClick={() => openDialog(undefined, "increase")}>
+        <Button variant="success" onClick={() => openDialog(undefined, "increase")}>
           <Plus className="size-4" /> حساب جديد
         </Button>
       </PageHeader>
@@ -571,7 +571,7 @@ export default function BalancesPage() {
           </div>
           <DialogFooter className="gap-2 sm:justify-start">
             <Button
-              className="bg-emerald-700 hover:bg-emerald-800"
+              variant="success"
               disabled={busy || !name.trim() || !amount.trim()}
               onClick={() => (!editId && kind === "increase" ? setAsk(true) : setConfirm(true))}
             >

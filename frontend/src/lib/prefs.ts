@@ -5,9 +5,13 @@ import { DEFAULT_TEMPLATE, normalizeTemplate, type PrintTemplate } from "@/lib/c
 export interface PrintPref {
   layout: "normal" | "landscape" | "table";
   summary: boolean;
+  summaryRows: number;
 }
 
-const DEFAULT: PrintPref = { layout: "normal", summary: false };
+/** افتراضيات قالب الفاتورة الحرارية: هوامش ضيقة ونص أكبر. */
+export const RECEIPT_DEFAULTS = { tpl: "rcCenter", size: "80x82", ms: 1.5, mt: 0, scale: 1.15 } as const;
+
+const DEFAULT: PrintPref = { layout: "normal", summary: false, summaryRows: 5 };
 
 async function readAll(): Promise<Record<string, unknown>> {
   try {
@@ -34,7 +38,7 @@ export async function savePrefs(kind: string, pref: PrintPref): Promise<void> {
 /** قالب طابعة الفواتير منفصل عن قالب A4، ويُحفظ في ملف الإعدادات. */
 export async function loadReceiptTemplate(): Promise<PrintTemplate> {
   const all = await readAll();
-  return normalizeTemplate({ ...DEFAULT_TEMPLATE, tpl: "rcCenter", size: "80x82", ...((all.receiptTemplate ?? {}) as object) });
+  return normalizeTemplate({ ...DEFAULT_TEMPLATE, ...RECEIPT_DEFAULTS, ...((all.receiptTemplate ?? {}) as object), size: "80x82" });
 }
 
 export async function saveReceiptTemplate(t: PrintTemplate): Promise<void> {

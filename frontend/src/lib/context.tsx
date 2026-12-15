@@ -77,6 +77,14 @@ const TPL_KEYS: TplKind[] = ["right", "center", "letter", "band", "ledger", "rcC
 export const WEIGHTS = [400, 700, 900] as const;
 export type Weight = (typeof WEIGHTS)[number];
 export const WEIGHT_NAME: Record<Weight, string> = { 400: "عادي", 700: "عريض", 900: "عريض جداً" };
+export const SCALES = [0.9, 1, 1.15, 1.3] as const;
+export const SCALE_NAME: Record<number, string> = { 0.9: "صغير", 1: "عادي", 1.15: "كبير", 1.3: "كبير جداً" };
+
+function clampNum(v: unknown, min: number, max: number, d: number): number {
+  const n = Number(v);
+  return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : d;
+}
+
 export const WEIGHT_LABELS: Record<"org" | "title" | "meta" | "body", string> = {
   org: "اسم المطعم",
   title: "عنوان التقرير",
@@ -100,6 +108,10 @@ export interface PrintTemplate {
   signNames: string;
   footer: string;
   weights: { org: Weight; title: Weight; meta: Weight; body: Weight };
+  /** هامش أعلى وهامش جانبي بالمليمتر، وحجم النص (معامل ضرب) */
+  mt: number;
+  ms: number;
+  scale: number;
 }
 
 export const DEFAULT_TEMPLATE: PrintTemplate = {
@@ -116,6 +128,9 @@ export const DEFAULT_TEMPLATE: PrintTemplate = {
   signNames: "أمين المخزن، المدير",
   footer: "",
   weights: { org: 700, title: 700, meta: 400, body: 400 },
+  mt: 0,
+  ms: 12,
+  scale: 1,
 };
 
 export const TEMPLATE_LABELS: { key: TplKind; label: string; hint: string }[] = [
@@ -169,6 +184,9 @@ export function normalizeTemplate(raw: unknown): PrintTemplate {
     sign: typeof r.sign === "boolean" ? r.sign : d.sign,
     signNames: str(r.signNames, d.signNames, 120),
     footer: str(r.footer, d.footer, 160),
+    mt: clampNum(r.mt, 0, 30, d.mt),
+    ms: clampNum(r.ms, 0, 30, d.ms),
+    scale: (SCALES as readonly number[]).includes(Number(r.scale)) ? Number(r.scale) : d.scale,
     weights: {
       org: pickWeight(r.weights, "org", d.weights.org),
       title: pickWeight(r.weights, "title", d.weights.title),

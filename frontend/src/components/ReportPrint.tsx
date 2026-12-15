@@ -4,14 +4,14 @@ import { Image as ImageIcon, Printer, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui";
 import { api, errMsg } from "@/lib/api";
-import { formatDate } from "@/lib/shared";
+import { formatDate, formatDateTime } from "@/lib/shared";
 import { loadPrefs, loadReceiptTemplate, savePrefs, type PrintPref } from "@/lib/prefs";
 import { paperMm, useSettings, useTemplate, type Orient, type PrintTemplate } from "@/lib/context";
 
 /* تنسيق ورقة التقرير. خطوط النظام عمداً (لا Cairo) كي تطابق صورة PNG المولّدة من SVG ما يظهر على الشاشة. */
 export const SHEET_CSS = `
 .rs-sheet{--accent:#1f2a44;position:relative;background:#fff;color:#111827;direction:rtl;box-sizing:border-box;
-  font-family:"Segoe UI",Tahoma,"Noto Sans Arabic","DejaVu Sans",sans-serif;font-size:13px;line-height:1.55;padding:0 12mm;
+  font-family:"Segoe UI",Tahoma,"Noto Sans Arabic","DejaVu Sans",sans-serif;font-size:13px;line-height:1.55;padding:var(--mt,0mm) var(--ms,12mm);
   -webkit-print-color-adjust:exact;print-color-adjust:exact;text-align:start}
 .rs-sheet *{box-sizing:border-box}
 .rs-grid .rs-table th,.rs-grid .rs-table td{border:1.5px solid #111827}
@@ -42,7 +42,7 @@ export const SHEET_CSS = `
 .rs-title{font-weight:var(--w-title,700)!important}
 .rs-meta{font-weight:var(--w-meta,400)!important}
 .rs-sheet td,.rs-sheet th{font-weight:var(--w-body,400)!important}
-.rs-t-band .rs-head{background:var(--accent);color:#fff;padding:10px 14px;margin:-6px -6px 12px;display:flex;align-items:center;gap:12px}
+.rs-t-band .rs-head{background:var(--accent);color:#fff;padding:12px var(--ms,12mm);margin:calc(var(--mt,0mm)*-1) calc(var(--ms,12mm)*-1) 14px;display:flex;align-items:center;gap:12px}
 .rs-t-band .rs-org,.rs-t-band .rs-meta,.rs-t-band .rs-orgline{color:#fff}
 .rs-t-band .rs-title{color:var(--accent);background:#fff;padding:2px 10px;display:inline-block}
 .rs-t-ledger .rs-head{border-bottom:2px solid var(--accent);padding-bottom:6px}
@@ -64,16 +64,16 @@ export const SHEET_CSS = `
 .rs-sign .s{flex:1;text-align:center;font-weight:700}
 .rs-sign .line{margin:34px 14px 0;border-bottom:1px dotted #111827}
 .rs-foot{margin-top:16px;padding-top:6px;border-top:1px solid #9ca3af;font-size:11px;color:#374151;text-align:center}
-.rs-sheet.rs-thermal{overflow:hidden;padding:0 1.5mm;font-size:8.5px;line-height:1.3}
+.rs-sheet.rs-thermal{overflow:hidden;font-size:calc(9.5px*var(--fs,1));line-height:1.35}
 .rs-thermal .rs-sp{display:none}
 .rs-thermal .rs-logo{height:24px;max-width:62px}
-.rs-thermal .rs-org{font-size:12px}
-.rs-thermal .rs-orgline{font-size:6.5px}
-.rs-thermal .rs-meta{font-size:7.5px;line-height:1.3}
+.rs-thermal .rs-org{font-size:calc(13px*var(--fs,1))}
+.rs-thermal .rs-orgline{font-size:calc(7.5px*var(--fs,1))}
+.rs-thermal .rs-meta{font-size:calc(8.5px*var(--fs,1));line-height:1.35}
 .rs-thermal .rs-rule{margin-top:3px;border-top:1px dashed #111827}
 .rs-thermal th,.rs-thermal td{padding:1px 0;vertical-align:top}
 .rs-thermal .rs-titlebox{margin:2px 0}
-.rs-thermal .rs-title{font-size:11px}
+.rs-thermal .rs-title{font-size:calc(11.5px*var(--fs,1))}
 .rs-thermal .rs-sub{font-size:6.5px;margin-top:0}
 .rs-thermal .rs-t-right .rs-head{gap:3px}
 .rs-thermal .rs-t-right .rs-title{padding:0 6px 1px}
@@ -375,10 +375,10 @@ export function PrintPreview({ data, onClose }: { data: SheetData; onClose: () =
   );
   const [busy, setBusy] = useState(false);
   const sheetRef = useRef<HTMLDivElement>(null);
-  const [pref, setPref] = useState<PrintPref>({ layout: "normal", summary: false });
+  const [pref, setPref] = useState<PrintPref>({ layout: "normal", summary: false, summaryRows: 5 });
   const thermal = template.size === "80x82";
   const effOrient: Orient = !thermal && pref.layout === "landscape" ? "landscape" : orient;
-  const shown = pref.summary && thermal ? summarizeSheet(data) : data;
+  const shown = pref.summary && thermal ? summarizeSheet(data, pref.summaryRows) : data;
 
   useEffect(() => {
     void loadPrefs(data.kind ?? "report").then(setPref).catch(() => undefined);
@@ -388,7 +388,9 @@ export function PrintPreview({ data, onClose }: { data: SheetData; onClose: () =
     setPref(p);
     void savePrefs(data.kind ?? "report", p).catch(() => undefined);
   };
-  const dateText = formatDate(new Date().toISOString(), settings.dateDisplay);
+  const dateText = thermal
+    ? formatDateTime(new Date().toISOString(), settings.dateDisplay)
+    : formatDate(new Date().toISOString(), settings.dateDisplay);
   const { w, h } = paperMm(template.size, effOrient);
 
   useEffect(() => {
@@ -450,6 +452,18 @@ export function PrintPreview({ data, onClose }: { data: SheetData; onClose: () =
             ملخص
           </Button>
         )}
+        {thermal && pref.summary && (
+          <select
+            className="h-9 rounded-md border bg-background px-2 text-sm"
+            value={pref.summaryRows}
+            onChange={(e) => changePref({ ...pref, summaryRows: Number(e.target.value) })}
+            aria-label="عدد صفوف الملخص"
+          >
+            <option value={3}>3 صفوف</option>
+            <option value={5}>5 صفوف</option>
+            <option value={8}>8 صفوف</option>
+          </select>
+        )}
         <select
           className="h-9 rounded-md border bg-background px-2 text-sm"
           value={effOrient}
@@ -482,10 +496,16 @@ export function PrintPreview({ data, onClose }: { data: SheetData; onClose: () =
 }
 
 /** نسخة ملخّصة للطابعة الحرارية: أول 8 صفوف لكل جدول. */
-function summarizeSheet(d: SheetData): SheetData {
+function summarizeSheet(d: SheetData, limit: number): SheetData {
   return {
     ...d,
-    sections: d.sections.map((sec) => (sec.rows.length > 8 ? { ...sec, rows: sec.rows.slice(0, 8) } : sec)),
+    sections: d.sections.map((sec) => {
+      // جداول الملخص (بند وقيمة) تبقى كاملة، وغيرها تُقصّ مع سطر يبيّن المحذوف
+      if (sec.columns.length === 2 || sec.rows.length <= limit) return sec;
+      const more = sec.rows.length - limit;
+      const note = sec.columns.map((_, i) => (i === 0 ? `… و ${more} أخرى` : ""));
+      return { ...sec, rows: [...sec.rows.slice(0, limit), note] };
+    }),
   };
 }
 
@@ -496,5 +516,8 @@ function weightVars(t: PrintTemplate): CSSProperties {
     "--w-title": t.weights.title,
     "--w-meta": t.weights.meta,
     "--w-body": t.weights.body,
+    "--mt": `${t.mt}mm`,
+    "--ms": `${t.ms}mm`,
+    "--fs": t.scale,
   } as CSSProperties;
 }

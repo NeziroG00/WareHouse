@@ -53,7 +53,9 @@ func main() {
 		OnShutdown: func() {
 			_ = trace.Close("")
 			// عند الإغلاق يُنسخ محتوى سجل اليوم إلى الحافظة لتلصقه حيث تريد
-			application.Get().Clipboard.SetText(trace.Text())
+			if trace.CopyLogToClipboard {
+				application.Get().Clipboard.SetText(trace.Text())
+			}
 		},
 		Name:        "WareHouse",
 		Description: "برنامج بسيط لإدارة المستودعات والأصناف وحركات المخزون",

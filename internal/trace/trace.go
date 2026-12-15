@@ -36,6 +36,9 @@ func DefaultDir() string {
 	return filepath.Join(base, "WareHouse", "logs")
 }
 
+// CopyLogToClipboard يفعّل نسخ سجل الاستخدام إلى الحافظة عند الإغلاق. معطّل حالياً، والكود باقٍ لإعادة تفعيله بتغيير القيمة.
+const CopyLogToClipboard = false
+
 // Text يعيد محتوى سجل اليوم كاملاً، لنسخه إلى الحافظة.
 func Text() string {
 	mu.Lock()

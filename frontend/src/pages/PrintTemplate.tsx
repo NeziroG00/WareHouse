@@ -1,77 +1,161 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Button, Card, Input } from "@/components/ui";
 import { ConfirmDialog, PageHeader } from "@/components/common";
 import { ReportSheet, ScaledPaper, SHEET_CSS, type SheetData } from "@/components/ReportPrint";
+import { errMsg } from "@/lib/api";
+import { cn, formatDate, formatDateTime } from "@/lib/shared";
+import { loadReceiptTemplate, RECEIPT_DEFAULTS, saveReceiptTemplate } from "@/lib/prefs";
 import {
   DEFAULT_TEMPLATE,
   normalizeTemplate,
   paperMm,
+  SCALE_NAME,
+  SCALES,
   SWATCHES,
+  TEMPLATE_LABELS,
+  useSettings,
   useTemplate,
-  WEIGHTS,
   WEIGHT_LABELS,
   WEIGHT_NAME,
+  WEIGHTS,
+  type Orient,
   type PaperSize,
   type PrintTemplate,
   type TplKind,
-  type Weight,
 } from "@/lib/context";
-import { errMsg } from "@/lib/api";
-import { loadReceiptTemplate, saveReceiptTemplate } from "@/lib/prefs";
-import { cn, formatDate } from "@/lib/shared";
 
-const NORMAL_KEYS: TplKind[] = ["right", "center", "letter", "band", "ledger"];
-const RECEIPT_KEYS: TplKind[] = ["rcCenter", "rcList"];
-const MAX_IMAGE = 400 * 1024;
+/** يصغّر الصورة ويعيدها كنص data: ليبقى القالب المحفوظ خفيفاً. */
+function readImage(file: File, maxW: number, maxH: number, mime: "image/png" | "image/jpeg"): Promise<string> {
+  return new Promise((resolve, reject) => {
+    if (!file.type.startsWith("image/")) return reject(new Error("الملف المختار ليس صورة"));
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("تعذّرت قراءة الصورة"));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error("تعذّر فتح الصورة"));
+      img.onload = () => {
+        const k = Math.min(1, maxW / img.width, maxH / img.height);
+        const cv = document.createElement("canvas");
+        cv.width = Math.max(1, Math.round(img.width * k));
+        cv.height = Math.max(1, Math.round(img.height * k));
+        const ctx = cv.getContext("2d");
+        if (!ctx) return reject(new Error("تعذّر معالجة الصورة"));
+        if (mime === "image/jpeg") {
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, cv.width, cv.height);
+        }
+        ctx.drawImage(img, 0, 0, cv.width, cv.height);
+        resolve(cv.toDataURL(mime, 0.88));
+      };
+      img.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  });
+}
 
 const SAMPLE: SheetData = {
-  title: "تقرير المخزون",
-  subtitle: "الفترة: الشهر الحالي",
+  title: "عنوان التقرير",
+  subtitle: "كل المستودعات · نموذج للمعاينة",
   sections: [
     {
-      columns: ["الصنف", "الوحدة", "الكمية"],
+      columns: ["الصنف", "المستودع", "الرصيد", "الحد الأدنى", "الحالة"],
       rows: [
-        ["زيت طبخ", "لتر", "24"],
-        ["دقيق", "كغ", "60"],
-        ["بيض", "بيضة", "90"],
+        ["سكر", "المخزن الرئيسي", "2 كيس و 15 كيلو", "50 كيلو", "متوفر"],
+        ["زيت طبخ", "المخزن الرئيسي", "4 جالون", "10 جالون", "عجز"],
+        ["أرز بسمتي", "المخزن الرئيسي", "1 كيس و 5 كيلو", "30 كيلو", "قارب على النفاد"],
+        ["دجاج مجمد", "المجمدات", "36 كيلو", "20 كيلو", "متوفر"],
+        ["طماطم", "المبرّدات", "12 كيلو", "15 كيلو", "عجز"],
+        ["جبن موزاريلا", "المبرّدات", "8 كيلو", "5 كيلو", "متوفر"],
       ],
     },
   ],
 };
 
-function readImage(file: File, onDone: (dataUrl: string) => void) {
-  if (file.size > MAX_IMAGE) {
-    toast.error("الصورة كبيرة، اختر صورة أصغر من 400 كيلوبايت");
-    return;
-  }
-  const reader = new FileReader();
-  reader.onload = () => onDone(String(reader.result));
-  reader.readAsDataURL(file);
-}
-
-function Section({ title, hint, children }: { title: string; hint: string; children: ReactNode }) {
-  return (
-    <Card className="space-y-4 p-4">
-      <div>
-        <div className="text-base font-semibold">{title}</div>
-        <div className="text-xs text-muted-foreground">{hint}</div>
-      </div>
-      {children}
-    </Card>
-  );
-}
+const SAMPLE_RECEIPT: SheetData = {
+  title: "فاتورة رقم 105",
+  subtitle: "الكاشير: أحمد · طاولة 4",
+  sections: [
+    {
+      columns: ["الصنف", "الكمية", "السعر"],
+      rows: [
+        ["شاورما دجاج", "2", "12.000"],
+        ["بطاطس مقلية", "1", "3.000"],
+        ["بيبسي", "2", "2.000"],
+      ],
+    },
+    {
+      columns: ["البند", "القيمة"],
+      numbered: false,
+      rows: [
+        ["الإجمالي", "17.000"],
+        ["المدفوع", "20.000"],
+        ["الباقي", "3.000"],
+      ],
+    },
+  ],
+};
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <label className="block space-y-1">
-      <span className="text-xs text-muted-foreground">{label}</span>
+      <span className="text-sm text-muted-foreground">{label}</span>
       {children}
     </label>
   );
 }
 
-function Choice<T extends string | number>({
+function Check({ checked, onChange, children }: { checked: boolean; onChange: (v: boolean) => void; children: ReactNode }) {
+  return (
+    <label className="flex items-center gap-2 text-sm">
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="size-4" />
+      {children}
+    </label>
+  );
+}
+
+function ImagePicker({
+  value,
+  onPick,
+  onClear,
+  busy,
+}: {
+  value: string;
+  onPick: (f: File) => void;
+  onClear: () => void;
+  busy?: boolean;
+}) {
+  return (
+    <div className="flex items-center gap-2">
+      {value && <img src={value} alt="" className="h-10 max-w-24 rounded border object-contain" />}
+      <Button asChild variant="outline" size="sm" disabled={busy}>
+        <label className="cursor-pointer">
+          اختيار صورة
+          <input
+            type="file"
+            accept="image/*"
+            hidden
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              e.target.value = "";
+              if (f) onPick(f);
+            }}
+          />
+        </label>
+      </Button>
+      {value && (
+        <Button variant="ghost" size="sm" onClick={onClear}>
+          إزالة
+        </Button>
+      )}
+    </div>
+  );
+}
+
+const SELECT_CLS = "h-9 w-full rounded-md border bg-background px-2 text-sm";
+
+/** يختار قيمة من قائمة أزرار قصيرة، بنفس شكل أزرار القوالب. */
+function Pills<T extends string | number>({
   value,
   options,
   onChange,
@@ -81,14 +165,14 @@ function Choice<T extends string | number>({
   onChange: (v: T) => void;
 }) {
   return (
-    <div className="flex flex-wrap gap-1">
+    <div className="flex flex-wrap gap-1.5">
       {options.map((o) => (
         <button
           key={String(o.value)}
           type="button"
           onClick={() => onChange(o.value)}
           className={cn(
-            "rounded-md border px-3 py-1.5 text-xs transition-colors",
+            "rounded-md border px-2.5 py-1.5 text-xs transition-colors",
             value === o.value ? "border-primary bg-primary text-primary-foreground" : "hover:bg-accent",
           )}
         >
@@ -99,310 +183,331 @@ function Choice<T extends string | number>({
   );
 }
 
-/** محرر قالب واحد. نفس الحقول تقريباً للنوعين، مع خيارات الورق للطباعة العادية فقط. */
-function Editor({
-  value,
-  onChange,
+const NORMAL_KEYS: TplKind[] = ["right", "center", "letter", "band", "ledger"];
+const RECEIPT_KEYS: TplKind[] = ["rcCenter", "rcList"];
+
+/** قسم قالب واحد بنفس شكل الصفحة القديمة: بطاقة الإعدادات يميناً والمعاينة بجانبها. */
+function TemplateSection({
+  title,
+  description,
   receipt,
-  keys,
+  saved,
+  onSave,
+  onReset,
 }: {
-  value: PrintTemplate;
-  onChange: (t: PrintTemplate) => void;
+  title: string;
+  description: string;
   receipt: boolean;
-  keys: TplKind[];
+  saved: PrintTemplate;
+  onSave: (t: PrintTemplate) => Promise<void>;
+  onReset: () => Promise<PrintTemplate>;
 }) {
-  const set = <K extends keyof PrintTemplate>(k: K, v: PrintTemplate[K]) => onChange({ ...value, [k]: v });
-  const designs = keys.map((k) => ({ value: k, label: labelOf(k) }));
-  const sheetTemplate: PrintTemplate = receipt ? { ...value, size: "80x82" } : value;
-  const { w, h } = paperMm(sheetTemplate.size, sheetTemplate.orient);
+  const { settings } = useSettings();
+  const [draft, setDraft] = useState<PrintTemplate>(saved);
+  const [saving, setSaving] = useState(false);
+  const [bgRatio, setBgRatio] = useState(0);
+  const [resetConfirm, setResetConfirm] = useState(false);
+
+  useEffect(() => setDraft(saved), [saved]);
+
+  const dirty = useMemo(() => JSON.stringify(draft) !== JSON.stringify(saved), [draft, saved]);
+  const set = <K extends keyof PrintTemplate>(k: K, v: PrintTemplate[K]) => setDraft((d) => ({ ...d, [k]: v }));
+  const shown: PrintTemplate = receipt ? { ...draft, size: "80x82" } : draft;
+
+  useEffect(() => {
+    if (!draft.bg) return setBgRatio(0);
+    const im = new Image();
+    im.onload = () => setBgRatio(im.naturalWidth / im.naturalHeight);
+    im.src = draft.bg;
+  }, [draft.bg]);
+
+  const { w, h } = paperMm(shown.size, shown.orient);
+  const bgWarn = !receipt && draft.bg && bgRatio > 0 && Math.abs(bgRatio / (w / h) - 1) > 0.08;
+
+  const pick = async (f: File, key: "logo" | "bg") => {
+    try {
+      set(key, key === "logo" ? await readImage(f, 400, 200, "image/png") : await readImage(f, 2000, 2000, "image/jpeg"));
+    } catch (e) {
+      toast.error(errMsg(e));
+    }
+  };
+
+  const doSave = async () => {
+    setSaving(true);
+    try {
+      await onSave(normalizeTemplate(draft));
+      toast.success("تم حفظ القالب");
+    } catch (e) {
+      toast.error(errMsg(e));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const doReset = async () => {
+    try {
+      setDraft(await onReset());
+      setResetConfirm(false);
+      toast.success("أُعيد القالب الافتراضي");
+    } catch (e) {
+      toast.error(errMsg(e));
+    }
+  };
+
+  const keys = receipt ? RECEIPT_KEYS : NORMAL_KEYS;
+  const dateText = receipt
+    ? formatDateTime(new Date().toISOString(), settings.dateDisplay)
+    : formatDate(new Date().toISOString(), settings.dateDisplay);
 
   return (
-    <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
-      <div className="space-y-4">
-        <Field label="التصميم">
-          <Choice value={value.tpl} options={designs} onChange={(v) => set("tpl", v)} />
-        </Field>
-
-        <Field label="اللون الرئيسي">
-          <div className="flex flex-wrap items-center gap-2">
-            {SWATCHES.map((c) => (
-              <button
-                key={c}
-                type="button"
-                aria-label={c}
-                onClick={() => set("color", c)}
-                className={cn("size-7 rounded-full border-2", value.color === c ? "border-foreground" : "border-transparent")}
-                style={{ background: c }}
-              />
-            ))}
-            <input type="color" value={value.color} onChange={(e) => set("color", e.target.value)} className="h-7 w-10" />
-          </div>
-        </Field>
-
-        {!receipt && (
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="حجم الورق">
-              <Choice<PaperSize>
-                value={value.size === "80x82" ? "A4" : value.size}
-                options={[
-                  { value: "A4", label: "A4" },
-                  { value: "A5", label: "A5" },
-                ]}
-                onChange={(v) => set("size", v)}
-              />
-            </Field>
-            <Field label="الاتجاه">
-              <Choice
-                value={value.orient}
-                options={[
-                  { value: "portrait", label: "طولي" },
-                  { value: "landscape", label: "عرضي" },
-                ]}
-                onChange={(v) => set("orient", v)}
-              />
-            </Field>
-          </div>
-        )}
-
-        <Field label="اسم المؤسسة">
-          <Input value={value.org} onChange={(e) => set("org", e.target.value.slice(0, 80))} />
-        </Field>
-        <Field label="سطر تحت الاسم (اختياري)">
-          <Input value={value.orgLine} onChange={(e) => set("orgLine", e.target.value.slice(0, 100))} />
-        </Field>
-
-        <div className="flex flex-wrap items-center gap-4 text-sm">
-          <label className="flex items-center gap-2">
-            <input type="checkbox" checked={value.showDate} onChange={(e) => set("showDate", e.target.checked)} />
-            إظهار التاريخ
-          </label>
-          {!receipt && (
-            <label className="flex items-center gap-2">
-              <input type="checkbox" checked={value.sign} onChange={(e) => set("sign", e.target.checked)} />
-              خانة توقيع
-            </label>
-          )}
+    <section className="space-y-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="me-auto">
+          <h2 className="text-lg font-semibold">{title}</h2>
+          <p className="text-sm text-muted-foreground">{description}</p>
         </div>
-        {!receipt && value.sign && (
-          <Field label="أسماء التوقيع">
-            <Input value={value.signNames} onChange={(e) => set("signNames", e.target.value.slice(0, 120))} />
-          </Field>
-        )}
-        <Field label="نص أسفل الصفحة (اختياري)">
-          <Input value={value.footer} onChange={(e) => set("footer", e.target.value.slice(0, 160))} />
-        </Field>
+        <Button variant="outline" onClick={() => setResetConfirm(true)}>
+          استعادة الافتراضي
+        </Button>
+        <Button onClick={doSave} disabled={!dirty || saving}>
+          {saving ? "جارٍ الحفظ…" : dirty ? "حفظ القالب" : "محفوظ"}
+        </Button>
+      </div>
 
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="الشعار">
-            <div className="flex items-center gap-2">
-              <input
-                type="file"
-                accept="image/*"
-                className="text-xs"
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  if (f) readImage(f, (u) => set("logo", u));
-                }}
-              />
-              {value.logo && (
-                <Button variant="ghost" size="sm" onClick={() => set("logo", "")}>
-                  حذف
-                </Button>
+      <div className="grid gap-5 lg:grid-cols-[340px_1fr]">
+        <Card className="space-y-4 p-4">
+          <div>
+            <div className="mb-2 text-sm font-semibold">القالب</div>
+            <div className="grid grid-cols-3 gap-2">
+              {TEMPLATE_LABELS.filter((t) => keys.includes(t.key)).map((t) => (
+                <button
+                  key={t.key}
+                  type="button"
+                  title={t.hint}
+                  onClick={() => set("tpl", t.key)}
+                  className={cn(
+                    "rounded-md border px-2 py-2 text-xs transition-colors",
+                    draft.tpl === t.key ? "border-primary bg-primary text-primary-foreground" : "hover:bg-accent",
+                  )}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <Field label="اسم المطعم / الجهة">
+            <Input value={draft.org} maxLength={80} onChange={(e) => set("org", e.target.value)} />
+          </Field>
+          <Field label="سطر تحت الاسم (اختياري)">
+            <Input value={draft.orgLine} maxLength={100} onChange={(e) => set("orgLine", e.target.value)} />
+          </Field>
+          <div className="space-y-1">
+            <span className="text-sm text-muted-foreground">الشعار (اختياري)</span>
+            <ImagePicker value={draft.logo} onPick={(f) => pick(f, "logo")} onClear={() => set("logo", "")} />
+          </div>
+          <Check checked={draft.showDate} onChange={(v) => set("showDate", v)}>
+            {receipt ? "إظهار التاريخ والوقت" : "إظهار تاريخ الطباعة"}
+          </Check>
+
+          {!receipt && (
+            <div className="space-y-1">
+              <span className="text-sm font-semibold">خلفية الورقة (اختيارية)</span>
+              <ImagePicker value={draft.bg} onPick={(f) => pick(f, "bg")} onClear={() => set("bg", "")} />
+              <p className="text-xs text-muted-foreground">
+                مثل خلفية الشهادات. تُمدّ الصورة لتملأ الورقة، فاختر صورة بنسبة الورق نفسها.
+              </p>
+              {bgWarn && (
+                <p className="text-xs text-amber-700">
+                  تنبيه: نسبة الصورة تختلف عن الورق المختار فستظهر ممطوطة. غيّر اتجاه الورق أو الصورة.
+                </p>
               )}
             </div>
-          </Field>
-          {!receipt && (
-            <Field label="خلفية الصفحة">
-              <div className="flex items-center gap-2">
-                <input
-                  type="file"
-                  accept="image/*"
-                  className="text-xs"
-                  onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    if (f) readImage(f, (u) => set("bg", u));
-                  }}
-                />
-                {value.bg && (
-                  <Button variant="ghost" size="sm" onClick={() => set("bg", "")}>
-                    حذف
-                  </Button>
-                )}
-              </div>
-            </Field>
           )}
-        </div>
 
-        <div className="space-y-2">
-          <div className="text-sm font-semibold">سمك الخط</div>
-          <div className="grid grid-cols-2 gap-2">
-            {(["org", "title", "meta", "body"] as const).map((k) => (
-              <Field key={k} label={WEIGHT_LABELS[k]}>
-                <Choice<Weight>
-                  value={value.weights[k]}
-                  options={WEIGHTS.map((w) => ({ value: w, label: WEIGHT_NAME[w] }))}
-                  onChange={(v) => set("weights", { ...value.weights, [k]: v })}
+          {!receipt && (
+            <>
+              <Check checked={draft.sign} onChange={(v) => set("sign", v)}>
+                إظهار خانات التوقيع
+              </Check>
+              {draft.sign && (
+                <Field label="أسماء الخانات (افصل بينها بفاصلة)">
+                  <Input value={draft.signNames} maxLength={120} onChange={(e) => set("signNames", e.target.value)} />
+                </Field>
+              )}
+            </>
+          )}
+          <Field label={receipt ? "نص أسفل الفاتورة (اختياري)" : "نص أسفل التقرير (اختياري)"}>
+            <Input value={draft.footer} maxLength={160} onChange={(e) => set("footer", e.target.value)} />
+          </Field>
+
+          <div>
+            <div className="mb-2 text-sm font-semibold">اللون الرئيسي</div>
+            <div className="flex items-center gap-2">
+              {SWATCHES.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  aria-label={c}
+                  onClick={() => set("color", c)}
+                  className={cn("size-7 rounded-full border-2", draft.color === c ? "border-foreground" : "border-transparent")}
+                  style={{ background: c }}
                 />
+              ))}
+              <input
+                type="color"
+                value={draft.color}
+                onChange={(e) => set("color", e.target.value)}
+                className="size-7 cursor-pointer rounded border"
+                aria-label="لون مخصص"
+              />
+            </div>
+          </div>
+
+          {!receipt && (
+            <div className="grid grid-cols-2 gap-2">
+              <Field label="حجم الورق">
+                <select
+                  className={SELECT_CLS}
+                  value={draft.size === "80x82" ? "A4" : draft.size}
+                  onChange={(e) => set("size", e.target.value as PaperSize)}
+                >
+                  <option value="A4">A4</option>
+                  <option value="A5">A5</option>
+                </select>
               </Field>
+              <Field label="الاتجاه">
+                <select className={SELECT_CLS} value={draft.orient} onChange={(e) => set("orient", e.target.value as Orient)}>
+                  <option value="portrait">طولي</option>
+                  <option value="landscape">عرضي</option>
+                </select>
+              </Field>
+            </div>
+          )}
+
+          <div className="grid grid-cols-2 gap-2">
+            <Field label="هامش أعلى (مم)">
+              <Input type="number" min={0} max={30} step={0.5} value={draft.mt} onChange={(e) => set("mt", Number(e.target.value))} />
+            </Field>
+            <Field label="هامش جانبي (مم)">
+              <Input type="number" min={0} max={30} step={0.5} value={draft.ms} onChange={(e) => set("ms", Number(e.target.value))} />
+            </Field>
+          </div>
+
+          <div>
+            <div className="mb-2 text-sm font-semibold">حجم النص</div>
+            <Pills
+              value={draft.scale}
+              options={SCALES.map((s) => ({ value: s as number, label: SCALE_NAME[s] }))}
+              onChange={(v) => set("scale", v)}
+            />
+          </div>
+
+          <div className="space-y-2">
+            <div className="text-sm font-semibold">سمك الخط</div>
+            {(["org", "title", "meta", "body"] as const).map((k) => (
+              <div key={k} className="flex items-center justify-between gap-2">
+                <span className="text-sm text-muted-foreground">{WEIGHT_LABELS[k]}</span>
+                <Pills
+                  value={draft.weights[k]}
+                  options={WEIGHTS.map((v) => ({ value: v as number, label: WEIGHT_NAME[v] }))}
+                  onChange={(v) => set("weights", { ...draft.weights, [k]: v as (typeof WEIGHTS)[number] })}
+                />
+              </div>
             ))}
           </div>
+
+          {!receipt && (
+            <p className="text-xs text-muted-foreground">
+              سجل الحركات يُفتح عرضياً تلقائياً لأن جدوله عريض، ويمكن تغيير الاتجاه من نافذة المعاينة.
+            </p>
+          )}
+        </Card>
+
+        <div className="min-w-0 rounded-md bg-muted p-4">
+          <ScaledPaper>
+            <ReportSheet
+              template={shown}
+              data={receipt ? SAMPLE_RECEIPT : SAMPLE}
+              dateText={dateText}
+              orient={shown.orient}
+            />
+          </ScaledPaper>
         </div>
       </div>
 
-      <div className="min-w-0 rounded-md bg-muted p-4">
-        <div className="mb-2 text-xs text-muted-foreground">
-          معاينة {receipt ? "طابعة الفواتير 80 ملم" : `${sheetTemplate.size} ${sheetTemplate.orient === "landscape" ? "عرضي" : "طولي"}`} ({Math.round(w)}×{Math.round(h)} ملم)
-        </div>
-        <ScaledPaper>
-          <ReportSheet
-            template={sheetTemplate}
-            data={SAMPLE}
-            dateText={formatDate(new Date().toISOString(), "gregorian")}
-            orient={sheetTemplate.orient}
-          />
-        </ScaledPaper>
-      </div>
-    </div>
+      <ConfirmDialog
+        open={resetConfirm}
+        onOpenChange={setResetConfirm}
+        title="تأكيد استعادة القالب"
+        description="هل تريد إعادة هذا القالب إلى الإعدادات الافتراضية؟ ستفقد تغييرات القالب الحالية."
+        confirmLabel="نعم، استعادة الافتراضي"
+        destructive
+        onConfirm={() => {
+          void doReset();
+        }}
+      />
+    </section>
   );
 }
 
-function labelOf(k: TplKind): string {
-  const map: Record<TplKind, string> = {
-    right: "شعار يمين",
-    center: "شعار وسط",
-    letter: "ترويسة رسمية",
-    band: "شريط ملون",
-    ledger: "دفتري",
-    rcCenter: "فاتورة وسط",
-    rcList: "فاتورة قائمة",
-  };
-  return map[k];
-}
-
 export default function PrintTemplatePage() {
-  const { template: saved, save, reset, loaded } = useTemplate();
-  const [normal, setNormal] = useState<PrintTemplate>(DEFAULT_TEMPLATE);
-  const [receipt, setReceipt] = useState<PrintTemplate>(normalizeTemplate({ ...DEFAULT_TEMPLATE, tpl: "rcCenter", size: "80x82" }));
-  const [resetNormal, setResetNormal] = useState(false);
-  const [resetReceipt, setResetReceipt] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const { template, loaded, save, reset } = useTemplate();
+  const [receiptSaved, setReceiptSaved] = useState<PrintTemplate>(
+    normalizeTemplate({ ...DEFAULT_TEMPLATE, ...RECEIPT_DEFAULTS }),
+  );
+  const [normalSaved, setNormalSaved] = useState<PrintTemplate>(template);
 
   useEffect(() => {
-    if (loaded) setNormal(saved);
-  }, [loaded, saved]);
+    if (loaded) setNormalSaved(template);
+  }, [loaded, template]);
 
   useEffect(() => {
     void loadReceiptTemplate()
-      .then(setReceipt)
+      .then(setReceiptSaved)
       .catch(() => undefined);
   }, []);
 
-  const saveNormal = async () => {
-    setBusy(true);
-    try {
-      await save(normal);
-      toast.success("تم حفظ قالب الطباعة العادية");
-    } catch (e) {
-      toast.error(errMsg(e));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const saveReceiptTpl = async () => {
-    setBusy(true);
-    try {
-      await saveReceiptTemplate(receipt);
-      toast.success("تم حفظ قالب طابعة الفواتير");
-    } catch (e) {
-      toast.error(errMsg(e));
-    } finally {
-      setBusy(false);
-    }
-  };
-
   return (
-    <div className="space-y-8">
-      <PageHeader title="قالب الطباعة" />
-
-      <section className="space-y-3">
-        <div>
-          <h2 className="text-lg font-semibold">الطباعة العادية</h2>
-          <p className="text-xs text-muted-foreground">للتقارير والكشوف على ورق A4 أو A5.</p>
-        </div>
-        <Section title="القالب العادي" hint="يُستخدم عند اختيار «طابعة عادية» في نافذة الطباعة.">
-          <Editor value={normal} onChange={setNormal} receipt={false} keys={NORMAL_KEYS} />
-          <div className="flex flex-wrap gap-2">
-            <Button onClick={saveNormal} disabled={busy}>
-              حفظ القالب العادي
-            </Button>
-            <Button variant="outline" onClick={() => setResetNormal(true)} disabled={busy}>
-              استعادة الافتراضي
-            </Button>
-          </div>
-        </Section>
-      </section>
-
-      <section className="space-y-3">
-        <div>
-          <h2 className="text-lg font-semibold">طابعة الفواتير</h2>
-          <p className="text-xs text-muted-foreground">للفواتير الحرارية 80 ملم، ويُحفظ قالبها منفصلاً عن قالب A4.</p>
-        </div>
-        <Section title="قالب الفواتير" hint="يُستخدم عند اختيار «طابعة الفواتير 80 ملم» في نافذة الطباعة.">
-          <Editor value={receipt} onChange={setReceipt} receipt keys={RECEIPT_KEYS} />
-          <div className="flex flex-wrap gap-2">
-            <Button onClick={saveReceiptTpl} disabled={busy}>
-              حفظ قالب الفواتير
-            </Button>
-            <Button variant="outline" onClick={() => setResetReceipt(true)} disabled={busy}>
-              استعادة الافتراضي
-            </Button>
-          </div>
-        </Section>
-      </section>
-
-      <ConfirmDialog
-        open={resetNormal}
-        onOpenChange={setResetNormal}
-        title="استعادة قالب الطباعة العادية"
-        description="سيُستبدل القالب الحالي بالافتراضي. هل تريد المتابعة؟"
-        confirmLabel="استعادة"
-        busy={busy}
-        onConfirm={async () => {
-          setBusy(true);
-          try {
-            await reset();
-            setNormal(DEFAULT_TEMPLATE);
-            setResetNormal(false);
-          } catch (e) {
-            toast.error(errMsg(e));
-          } finally {
-            setBusy(false);
-          }
-        }}
-      />
-      <ConfirmDialog
-        open={resetReceipt}
-        onOpenChange={setResetReceipt}
-        title="استعادة قالب الفواتير"
-        description="سيُستبدل قالب الفواتير بالافتراضي. هل تريد المتابعة؟"
-        confirmLabel="استعادة"
-        busy={busy}
-        onConfirm={async () => {
-          const def = normalizeTemplate({ ...DEFAULT_TEMPLATE, tpl: "rcCenter", size: "80x82" });
-          setBusy(true);
-          try {
-            await saveReceiptTemplate(def);
-            setReceipt(def);
-            setResetReceipt(false);
-          } catch (e) {
-            toast.error(errMsg(e));
-          } finally {
-            setBusy(false);
-          }
-        }}
-      />
+    <div className="space-y-10">
       <style>{SHEET_CSS}</style>
+      <PageHeader title="قالب الطباعة" />
+      <p className="-mt-6 text-sm text-muted-foreground">
+        يُطبَّق القالب العادي عند اختيار «طابعة عادية»، وقالب الفواتير عند اختيار «طابعة الفواتير 80 ملم» في نافذة
+        «طباعة / PDF».
+      </p>
+
+      <TemplateSection
+        title="الطباعة العادية"
+        description="للتقارير والكشوف على ورق A4 أو A5."
+        receipt={false}
+        saved={normalSaved}
+        onSave={async (t) => {
+          await save(t);
+          setNormalSaved(t);
+        }}
+        onReset={async () => {
+          await reset();
+          return DEFAULT_TEMPLATE;
+        }}
+      />
+
+      <TemplateSection
+        title="طابعة الفواتير"
+        description="للفواتير الحرارية 80 ملم، وقالبها محفوظ منفصلاً عن قالب الورق العادي."
+        receipt
+        saved={receiptSaved}
+        onSave={async (t) => {
+          await saveReceiptTemplate(t);
+          setReceiptSaved(t);
+        }}
+        onReset={async () => {
+          const def = normalizeTemplate({ ...DEFAULT_TEMPLATE, ...RECEIPT_DEFAULTS });
+          await saveReceiptTemplate(def);
+          setReceiptSaved(def);
+          return def;
+        }}
+      />
     </div>
   );
 }
