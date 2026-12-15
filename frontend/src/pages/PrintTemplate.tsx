@@ -221,7 +221,7 @@ function TemplateSection({
     im.src = draft.bg;
   }, [draft.bg]);
 
-  const { w, h } = paperMm(shown.size, shown.orient);
+  const { w, h } = paperMm(shown.size, shown.orient, { w: shown.rcWidth, h: shown.rcHeight });
   const bgWarn = !receipt && draft.bg && bgRatio > 0 && Math.abs(bgRatio / (w / h) - 1) > 0.08;
 
   const pick = async (f: File, key: "logo" | "bg") => {
@@ -385,6 +385,24 @@ function TemplateSection({
             </div>
           )}
 
+          {receipt && (
+            <div className="grid grid-cols-2 gap-2">
+              <Field label="عرض الطابعة">
+                <Pills
+                  value={draft.rcWidth}
+                  options={[
+                    { value: 58, label: "58 ملم" },
+                    { value: 71, label: "71 ملم" },
+                    { value: 80, label: "80 ملم" },
+                  ]}
+                  onChange={(v) => set("rcWidth", v as PrintTemplate["rcWidth"])}
+                />
+              </Field>
+              <Field label="طول الفاتورة (مم)">
+                <Input type="number" min={60} max={400} step={1} value={draft.rcHeight} onChange={(e) => set("rcHeight", Number(e.target.value))} />
+              </Field>
+            </div>
+          )}
           <div className="grid grid-cols-2 gap-2">
             <Field label="هامش أعلى (مم)">
               <Input type="number" min={0} max={30} step={0.5} value={draft.mt} onChange={(e) => set("mt", Number(e.target.value))} />

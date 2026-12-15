@@ -9,7 +9,16 @@ export interface PrintPref {
 }
 
 /** افتراضيات قالب الفاتورة الحرارية: هوامش ضيقة ونص أكبر. */
-export const RECEIPT_DEFAULTS = { tpl: "rcCenter", size: "80x82", ms: 1.5, mt: 0, scale: 1.15 } as const;
+export const RECEIPT_DEFAULTS = {
+  tpl: "rcCenter",
+  size: "80x82",
+  ms: 2,
+  mt: 0,
+  scale: 1,
+  rcWidth: 80,
+  rcHeight: 120,
+  weights: { org: 900, title: 900, meta: 700, body: 700 },
+} as const;
 
 const DEFAULT: PrintPref = { layout: "normal", summary: false, summaryRows: 5 };
 

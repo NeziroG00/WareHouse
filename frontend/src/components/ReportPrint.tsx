@@ -64,16 +64,16 @@ export const SHEET_CSS = `
 .rs-sign .s{flex:1;text-align:center;font-weight:700}
 .rs-sign .line{margin:34px 14px 0;border-bottom:1px dotted #111827}
 .rs-foot{margin-top:16px;padding-top:6px;border-top:1px solid #9ca3af;font-size:11px;color:#374151;text-align:center}
-.rs-sheet.rs-thermal{overflow:hidden;font-size:calc(9.5px*var(--fs,1));line-height:1.35}
+.rs-sheet.rs-thermal{overflow:hidden;font-size:calc(12.5px*var(--fs,1));line-height:1.3}
 .rs-thermal .rs-sp{display:none}
 .rs-thermal .rs-logo{height:24px;max-width:62px}
-.rs-thermal .rs-org{font-size:calc(13px*var(--fs,1))}
-.rs-thermal .rs-orgline{font-size:calc(7.5px*var(--fs,1))}
-.rs-thermal .rs-meta{font-size:calc(8.5px*var(--fs,1));line-height:1.35}
+.rs-thermal .rs-org{font-size:calc(19px*var(--fs,1))}
+.rs-thermal .rs-orgline{font-size:calc(11px*var(--fs,1))}
+.rs-thermal .rs-meta{font-size:calc(12px*var(--fs,1));line-height:1.3}
 .rs-thermal .rs-rule{margin-top:3px;border-top:1px dashed #111827}
 .rs-thermal th,.rs-thermal td{padding:1px 0;vertical-align:top}
 .rs-thermal .rs-titlebox{margin:2px 0}
-.rs-thermal .rs-title{font-size:calc(11.5px*var(--fs,1))}
+.rs-thermal .rs-title{font-size:calc(16px*var(--fs,1))}
 .rs-thermal .rs-sub{font-size:6.5px;margin-top:0}
 .rs-thermal .rs-t-right .rs-head{gap:3px}
 .rs-thermal .rs-t-right .rs-title{padding:0 6px 1px}
@@ -83,9 +83,10 @@ export const SHEET_CSS = `
 .rs-thermal .rs-t-letter .rs-title{padding:1px 6px}
 .rs-thermal .rs-sec{font-size:7.5px;margin:2px 0 1px}
 .rs-thermal .rs-empty{font-size:6.5px;margin:1px 0}
-.rs-thermal .rs-table{font-size:6.5px;line-height:1.08}
-.rs-thermal .rs-table th,.rs-thermal .rs-table td{padding:1px 1.5px}
-.rs-thermal .rs-table td.n{width:14px}
+.rs-thermal .rs-table{font-size:calc(12.5px*var(--fs,1));line-height:1.3;width:100%;border-collapse:collapse}
+.rs-thermal .rs-table th,.rs-thermal .rs-table td{padding:4px 3px;border-bottom:1px solid #e5e7eb}
+.rs-thermal .rs-table th{font-weight:700;border-bottom:1.5px solid #111827}
+.rs-thermal .rs-table td.n{width:22px}
 .rs-thermal .rs-sign{margin-top:4px;gap:2px}
 .rs-thermal .rs-sign .line{margin:5px 2px 0}
 .rs-thermal .rs-foot{margin-top:2px;padding-top:1px;font-size:6.5px}
@@ -170,7 +171,7 @@ export const ReportSheet = forwardRef<
   { template: PrintTemplate; data: SheetData; dateText: string; orient?: "portrait" | "landscape"; grid?: boolean }
 >(function ReportSheet({ template: t, data, dateText, orient, grid }, ref) {
   const o = orient ?? t.orient;
-  const { w, h } = paperMm(t.size, o);
+  const { w, h } = paperMm(t.size, o, { w: t.rcWidth, h: t.rcHeight });
 
   const logo = t.logo ? <img className="rs-logo" src={t.logo} alt="" /> : null;
   const org = (
@@ -391,7 +392,7 @@ export function PrintPreview({ data, onClose }: { data: SheetData; onClose: () =
   const dateText = thermal
     ? formatDateTime(new Date().toISOString(), settings.dateDisplay)
     : formatDate(new Date().toISOString(), settings.dateDisplay);
-  const { w, h } = paperMm(template.size, effOrient);
+  const { w, h } = paperMm(template.size, effOrient, { w: template.rcWidth, h: template.rcHeight });
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

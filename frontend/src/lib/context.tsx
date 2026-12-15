@@ -92,6 +92,8 @@ export const WEIGHT_LABELS: Record<"org" | "title" | "meta" | "body", string> = 
   body: "نص الجدول",
 };
 export type PaperSize = "A4" | "A5" | "80x82";
+export const RC_WIDTHS = [58, 71, 80] as const;
+export type RcWidth = (typeof RC_WIDTHS)[number];
 export type Orient = "portrait" | "landscape";
 
 export interface PrintTemplate {
@@ -112,6 +114,9 @@ export interface PrintTemplate {
   mt: number;
   ms: number;
   scale: number;
+  /** عرض ورق الطابعة الحرارية بالمليمتر وارتفاع الفاتورة */
+  rcWidth: RcWidth;
+  rcHeight: number;
 }
 
 export const DEFAULT_TEMPLATE: PrintTemplate = {
@@ -131,6 +136,8 @@ export const DEFAULT_TEMPLATE: PrintTemplate = {
   mt: 0,
   ms: 12,
   scale: 1,
+  rcWidth: 80,
+  rcHeight: 120,
 };
 
 export const TEMPLATE_LABELS: { key: TplKind; label: string; hint: string }[] = [
@@ -152,10 +159,10 @@ export const PAPER: Record<PaperSize, [number, number]> = {
   "80x82": [80, 82],
 };
 
-export function paperMm(size: PaperSize, orient: Orient): { w: number; h: number } {
+export function paperMm(size: PaperSize, orient: Orient, rc?: { w: number; h: number }): { w: number; h: number } {
   const [a, b] = PAPER[size];
-  // ورق الفواتير مقاس ثابت ولا يدعم القلب العرضي.
-  if (size === "80x82") return { w: a, h: b };
+  // ورق الفواتير يحدده عرض الطابعة وطول الفاتورة، ولا يدعم القلب العرضي.
+  if (size === "80x82") return rc ?? { w: a, h: b };
   return orient === "landscape" ? { w: b, h: a } : { w: a, h: b };
 }
 
@@ -187,6 +194,8 @@ export function normalizeTemplate(raw: unknown): PrintTemplate {
     mt: clampNum(r.mt, 0, 30, d.mt),
     ms: clampNum(r.ms, 0, 30, d.ms),
     scale: (SCALES as readonly number[]).includes(Number(r.scale)) ? Number(r.scale) : d.scale,
+    rcWidth: (RC_WIDTHS as readonly number[]).includes(Number(r.rcWidth)) ? (Number(r.rcWidth) as RcWidth) : d.rcWidth,
+    rcHeight: clampNum(r.rcHeight, 60, 400, d.rcHeight),
     weights: {
       org: pickWeight(r.weights, "org", d.weights.org),
       title: pickWeight(r.weights, "title", d.weights.title),
