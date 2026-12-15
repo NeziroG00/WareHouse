@@ -1,0 +1,55 @@
+{
+  "purpose": "context for AI assistants; machine-oriented",
+  "project": {
+    "name": "WareHouse",
+    "repo": "https://github.com/NeziroG00/WareHouse",
+    "branch": "master",
+    "baseline_version": "v0.7.8.2",
+    "stack": ["Go 1.26", "Wails v3.1.0", "SQLite", "React", "TypeScript", "Tailwind"],
+    "language_ui": "ar (RTL)"
+  },
+  "owner": {
+    "locale_paths": "/home/fstort/projects/WareHouse (repo), /home/fstort/gitW (patches)",
+    "os": "Linux Mint 22.3",
+    "prefers": ["Arabic replies", "short answers", "one command block per step", "explicit patch names with version", "no assumptions about money rules without confirmation"]
+  },
+  "money_rules": {
+    "unit": "minor integers, 3 decimals; '1000' input = 1000000",
+    "owed_direction": {"customer_owes": "customer owes us", "owed_to_customer": "we owe customer"},
+    "drawer_effect": "positive=in, negative=out, zero=no cash",
+    "expected": "paper - expenses - payouts - (debts - owed_open)",
+    "debts_in_session": "new debt inside session lowers expected (counted as expense)",
+    "owed_open": "per account max(0, session increases - session outside settlements); cash payments do not reduce it (they already reduce via payouts)",
+    "corrections": "append-only; corrects_entry_id links to original"
+  },
+  "invariants": [
+    "never delete ledger rows",
+    "names identify one customer; same name allowed only across directions",
+    "direction change refused if cash rows exist in closed sessions",
+    "no query inside an open rows loop (caused deadlock/timeouts)"
+  ],
+  "generated_files": ["frontend/bindings/**"],
+  "tests": {
+    "user_journey": "internal/cash/user_journey_test.go (30 cases)",
+    "runner": "scripts/run-checks.sh <pkg> <filter>"
+  },
+  "delivery": {
+    "format": "git patch per purpose, named <purpose>-<version>.patch",
+    "verify": "git apply --check on fresh clone of origin/master",
+    "sandbox_limit": "assistant sandbox lacks Go 1.26; tests run only on owner machine"
+  },
+  "done": [
+    "cash/debt rules and corrections",
+    "session movements display and colours",
+    "receipt printing options (width, height, text size)",
+    "print template page (two sections), guide download (prompt disabled via GUIDE_PROMPT_ENABLED)",
+    "day report deadlock fix",
+    "combined customer statement"
+  ],
+  "open": [
+    "ESC/POS raw thermal printing (needs printer model and connection type)",
+    "CSV export of debts (not yet)",
+    "backup freshness warning (not yet)",
+    "WhatsApp reminder message (not yet)"
+  ]
+}
