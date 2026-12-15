@@ -22,7 +22,7 @@ import {
   Lock as LockIcon,
 } from "lucide-react";
 import { Button, Toaster } from "@/components/ui";
-import { AdminMode, GuidePrompt, StartupAlert } from "@/components/common";
+import { AdminMode, GUIDE_PROMPT_ENABLED, GuidePrompt, StartupAlert } from "@/components/common";
 import { MovementDialog } from "@/components/MovementDialog";
 import { AppActionsProvider, SettingsProvider, TemplateProvider, type PageKey } from "@/lib/context";
 import type { MoveKind } from "@/lib/api";
@@ -587,7 +587,7 @@ export default function App() {
                 onDone={() => setCashVersion((v) => v + 1)}
               />
               <StartupAlert />
-              <GuidePrompt />
+              {GUIDE_PROMPT_ENABLED && <GuidePrompt />}
               <AdminMode onStatus={setAdminActive} />
               <Toaster position="top-center" dir="rtl" richColors />
             </AppActionsProvider>

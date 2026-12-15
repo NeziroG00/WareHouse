@@ -669,6 +669,9 @@ export function StartupAlert() {
   );
 }
 
+/** إظهار سؤال حفظ الدليل عند أول تشغيل. معطّل حالياً، ويبقى زر الدليل في الإعدادات. */
+export const GUIDE_PROMPT_ENABLED = false;
+
 /** يسأل المستخدم مرة واحدة، عند أول تشغيل، إن كان يريد حفظ دليل الاستخدام. */
 export function GuidePrompt() {
   const [open, setOpen] = useState(false);
