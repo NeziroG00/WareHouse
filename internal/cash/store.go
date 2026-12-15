@@ -186,6 +186,29 @@ func loadSessions(q Q, where string, order string, args ...any) ([]SessionDTO, e
 				s.PayoutsMinor += -p.DrawerEffectMinor
 			}
 		}
+		// الباقي المستحق الناشئ في هذه الجلسة يرفع المتوقع حتى يُسلَّم (لكل حساب: زيادة − مخصوم، بحد أدنى صفر)
+		owedInc, owedOut := map[int64]int64{}, map[int64]int64{}
+		for _, p := range s.Payouts {
+			if p.Direction != "owed_to_customer" {
+				continue
+			}
+			kind := p.Kind
+			if p.Kind == "correction" {
+				if k, ok := kindOf[p.CorrectsEntryID]; ok {
+					kind = k
+				}
+			}
+			if kind == "increase" {
+				owedInc[p.BalanceID] += p.DeltaMinor
+			} else if kind == "decrease" && p.DrawerEffectMinor == 0 {
+				owedOut[p.BalanceID] += -p.DeltaMinor
+			}
+		}
+		for id, inc := range owedInc {
+			if inc > owedOut[id] {
+				s.DebtsMinor -= inc - owedOut[id]
+			}
+		}
 		for j := range s.Expenses {
 			e := &s.Expenses[j]
 			if len(e.History) > 0 {
@@ -269,10 +292,31 @@ func sessionPayoutsTotal(q Q, sessionID int64) (int64, error) {
 }
 
 // sessionDebtsTotal مجموع الدَين الجديد المسجَّل داخل الجلسة، بإشارة الخصم من المتوقع.
+// owedOpenSQL الباقي المستحق للزبائن الناشئ في الجلسة ولم يُسلَّم بعد: لكل حساب
+// (الزيادة داخل الجلسة − كل ما خُصم منه)، بحد أدنى صفر. الباقي القديم لا يدخل هنا.
+func owedOpenSQL(sessionRef string) string {
+	return `(SELECT COALESCE(SUM(CASE WHEN x.inc > x.pay THEN x.inc - x.pay ELSE 0 END), 0) FROM (
+		SELECT SUM(CASE WHEN ` + entryKindSQL("e") + ` = 'increase' THEN e.delta_minor ELSE 0 END) AS inc,
+		       -SUM(CASE WHEN ` + entryKindSQL("e") + ` = 'decrease' AND e.drawer_effect_minor = 0 THEN e.delta_minor ELSE 0 END) AS pay
+		FROM cash_customer_balance_entries e
+		JOIN cash_customer_balances b ON b.id = e.balance_id
+		WHERE e.session_id = ` + sessionRef + ` AND b.direction = 'owed_to_customer'
+		GROUP BY e.balance_id) x)`
+}
+
+// sessionOwedOpenTotal يعيد الباقي المستحق الناشئ في هذه الجلسة ولم يُسلَّم بعد.
+func sessionOwedOpenTotal(q Q, sessionID int64) (int64, error) {
+	var total int64
+	err := q.QueryRow(`SELECT `+owedOpenSQL("?")+``, sessionID).Scan(&total)
+	return total, err
+}
+
+// sessionDebtsTotal صافي أثر الدَين داخل الجلسة على المتوقع: الدَين الجديد يخفضه،
+// والباقي المستحق الناشئ فيها يرفعه حتى يُسلَّم.
 func sessionDebtsTotal(q Q, sessionID int64) (int64, error) {
 	var total int64
-	err := q.QueryRow(`SELECT COALESCE(-SUM(e.drawer_effect_minor), 0) FROM cash_customer_balance_entries e
-		WHERE e.session_id = ? AND `+entryKindSQL("e")+` = 'increase'`, sessionID).Scan(&total)
+	err := q.QueryRow(`SELECT COALESCE(-SUM(e.drawer_effect_minor), 0) - `+owedOpenSQL("?")+` FROM cash_customer_balance_entries e
+		WHERE e.session_id = ? AND `+entryKindSQL("e")+` = 'increase'`, sessionID, sessionID).Scan(&total)
 	return total, err
 }
 
@@ -336,6 +380,11 @@ func loadAggs(q Q, from, to string) ([]aggRow, error) {
 			&a.reason, &a.note, &a.corrCount); err != nil {
 			return nil, err
 		}
+		owed, oerr := sessionOwedOpenTotal(q, a.id)
+		if oerr != nil {
+			return nil, oerr
+		}
+		a.debtTotal -= owed
 		a.hasClosing = hc == 1
 		a.includes = inc == 1
 		if a.hasClosing {

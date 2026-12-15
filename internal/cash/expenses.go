@@ -202,7 +202,9 @@ func (s *CashExpenseService) Purposes() ([]string, error) {
 
 type CashCorrectionService struct{ base }
 
-func NewCashCorrectionService(m *db.Manager) *CashCorrectionService { return &CashCorrectionService{base{m}} }
+func NewCashCorrectionService(m *db.Manager) *CashCorrectionService {
+	return &CashCorrectionService{base{m}}
+}
 
 type CorrectionFilter struct {
 	From   string `json:"from"`   // وقت التصحيح نفسه (شاملة)

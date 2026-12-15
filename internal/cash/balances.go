@@ -227,14 +227,15 @@ func (s *CashCustomerBalanceService) adjust(in BalanceAdjustInput) (*CustomerBal
 	var sessionArg any
 	var drawerEffect int64
 	// الدَين الجديد يُسجَّل في الجلسة المفتوحة إن طلب المستخدم ذلك، دون أن يمسّ الدرج
-	if kind == "increase" && in.UseSession {
+	// الحركة داخل الجلسة (زيادة أو تسوية خارج الدرج) تُربط بها حتى يُحسب الباقي المستحق في الإغلاق
+	if in.UseSession && (kind == "increase" || kind == "decrease") {
 		sid, err := openSessionID(tx)
 		if err != nil {
 			return nil, friendly(err)
 		}
 		sessionArg = sid
 		// الدَين على الزبون داخل الجلسة يُحسب كمصروف: يخفض المتوقع في الدرج دون أن يخرج نقد
-		if dir == dirCustomerOwes {
+		if kind == "increase" && dir == dirCustomerOwes {
 			drawerEffect = -amount
 		}
 	}

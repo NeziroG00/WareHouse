@@ -252,17 +252,18 @@ func TestJourney_PayoutToCreditorLowersDrawerAndBalance(t *testing.T) {
 	}
 }
 
-func TestJourney_NewCreditOutsideCashDoesNotTouchDrawer(t *testing.T) {
+func TestJourney_NewCreditRaisesExpectedUntilPaid(t *testing.T) {
 	m := newTestManager(t)
 	svc := NewCashCustomerBalanceService(m)
 	sess := NewCashSessionService(m)
 	mustAdjust(t, svc, BalanceAdjustInput{CustomerName: "سارة", CustomerPhone: "0922", Amount: "400", Kind: "increase", Direction: "owed_to_customer", UseSession: true})
-	closed, err := sess.Close(CloseInput{Paper: "1000", Counted: "1000"})
+	// الباقي 400 المستحق يرفع المتوقع: 1000 + 400
+	closed, err := sess.Close(CloseInput{Paper: "1000", Counted: "1400"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if closed.Closing.ExpectedMinor != 1000000 || closed.Closing.DiffMinor != 0 {
-		t.Fatalf("الباقي الجديد لا يمس الدرج: %+v", closed.Closing)
+	if closed.Closing.ExpectedMinor != 1400000 || closed.Closing.DiffMinor != 0 {
+		t.Fatalf("الباقي المستحق يرفع المتوقع: %+v", closed.Closing)
 	}
 }
 
@@ -275,12 +276,13 @@ func TestJourney_OutsideSettlementDoesNotTouchDrawer(t *testing.T) {
 	if b := findBalance(t, svc, "سارة", "owed_to_customer"); b.RemainingMinor != 300000 {
 		t.Fatalf("الرصيد المتوقع 300000، والفعلي %d", b.RemainingMinor)
 	}
-	closed, err := sess.Close(CloseInput{Paper: "1000", Counted: "1000"})
+	// المتبقي 300 من الباقي المستحق يبقى في المتوقع: 1000 + 300
+	closed, err := sess.Close(CloseInput{Paper: "1000", Counted: "1300"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if closed.Closing.ExpectedMinor != 1000000 {
-		t.Fatalf("التسوية خارج الدرج لا تغيّر المتوقع: %+v", closed.Closing)
+	if closed.Closing.ExpectedMinor != 1300000 {
+		t.Fatalf("المتبقي من الباقي المستحق يبقى في المتوقع: %+v", closed.Closing)
 	}
 }
 
@@ -445,5 +447,89 @@ func TestJourney_FullDayReconciles(t *testing.T) {
 	}
 	if closed.Closing.ExpectedMinor != 710000 || closed.Closing.DiffMinor != 0 {
 		t.Fatalf("اليوم يجب أن يتطابق على 710 : %+v", closed.Closing)
+	}
+}
+
+// ---------- الباقي المستحق للزبائن ----------
+
+// الباقي المستحق للزبائن: يرفع المتوقع في الدرج حتى يُسلَّم، وعند تسليمه كاملاً يعود الفرق إلى صفر.
+// القيم متوقعة مسبقاً ومحسوبة يدوياً (المبلغ "1000" = 1000000 مليم).
+
+func TestOutstanding_RaisesExpectedWhileUnpaid(t *testing.T) {
+	m := newTestManager(t)
+	exp := NewCashExpenseService(m)
+	bal := NewCashCustomerBalanceService(m)
+	sess := NewCashSessionService(m)
+
+	if _, err := exp.Add(ExpenseInput{Amount: "100", Purpose: "ماء"}); err != nil {
+		t.Fatal(err)
+	}
+	mustAdjust(t, bal, BalanceAdjustInput{CustomerName: "سارة", CustomerPhone: "0922", Amount: "200", Kind: "increase", Direction: "owed_to_customer", UseSession: true})
+	// المتوقع = 1000 − 100 + 200 = 1100
+	closed, err := sess.Close(CloseInput{Paper: "1000", Counted: "1100"})
+	if err != nil {
+		t.Fatalf("الإغلاق فشل: %v", err)
+	}
+	if closed.Closing.ExpectedMinor != 1100000 || closed.Closing.DiffMinor != 0 {
+		t.Fatalf("الباقي المستحق يجب أن يرفع المتوقع إلى 1100: %+v", closed.Closing)
+	}
+}
+
+func TestOutstanding_ReturnsToZeroWhenFullyPaid(t *testing.T) {
+	m := newTestManager(t)
+	exp := NewCashExpenseService(m)
+	bal := NewCashCustomerBalanceService(m)
+	sess := NewCashSessionService(m)
+
+	if _, err := exp.Add(ExpenseInput{Amount: "100", Purpose: "ماء"}); err != nil {
+		t.Fatal(err)
+	}
+	mustAdjust(t, bal, BalanceAdjustInput{CustomerName: "سارة", CustomerPhone: "0922", Amount: "200", Kind: "increase", Direction: "owed_to_customer", UseSession: true})
+	mustAdjust(t, bal, BalanceAdjustInput{CustomerName: "سارة", CustomerPhone: "0922", Amount: "200", Kind: "decrease", Direction: "owed_to_customer", Method: "drawer"})
+	// الباقي سُلِّم كاملاً: المتوقع = 1000 − 100 − 200 = 700، والفرق صفر
+	closed, err := sess.Close(CloseInput{Paper: "1000", Counted: "900"})
+	if err != nil {
+		t.Fatalf("الإغلاق فشل: %v", err)
+	}
+	if closed.Closing.ExpectedMinor != 900000 || closed.Closing.DiffMinor != 0 {
+		t.Fatalf("بعد التسليم الكامل يجب أن يعود الفرق إلى صفر: %+v", closed.Closing)
+	}
+}
+
+func TestOutstanding_PartialPaymentLeavesRest(t *testing.T) {
+	m := newTestManager(t)
+	bal := NewCashCustomerBalanceService(m)
+	sess := NewCashSessionService(m)
+
+	mustAdjust(t, bal, BalanceAdjustInput{CustomerName: "سارة", CustomerPhone: "0922", Amount: "200", Kind: "increase", Direction: "owed_to_customer", UseSession: true})
+	mustAdjust(t, bal, BalanceAdjustInput{CustomerName: "سارة", CustomerPhone: "0922", Amount: "100", Kind: "decrease", Direction: "owed_to_customer", Method: "drawer"})
+	// المتبقي 100 مستحق: المتوقع = 1000 − 100 (المسلَّم نقداً) + 200 (الباقي الأصلي المحفوظ في الدرج) = 1100
+	closed, err := sess.Close(CloseInput{Paper: "1000", Counted: "1100"})
+	if err != nil {
+		t.Fatalf("الإغلاق فشل: %v", err)
+	}
+	if closed.Closing.ExpectedMinor != 1100000 || closed.Closing.DiffMinor != 0 {
+		t.Fatalf("المتبقي من الباقي يجب أن يبقى في المتوقع: %+v", closed.Closing)
+	}
+}
+
+func TestOutstanding_OldBalancePaidTodayDoesNotRaiseExpected(t *testing.T) {
+	m := newTestManager(t)
+	bal := NewCashCustomerBalanceService(m)
+	sess := NewCashSessionService(m)
+
+	// باقي قديم 500 من جلسة سابقة
+	mustAdjust(t, bal, BalanceAdjustInput{CustomerName: "سارة", CustomerPhone: "0922", Amount: "500", Kind: "increase", Direction: "owed_to_customer", UseSession: true})
+	if _, err := sess.Close(CloseInput{Paper: "0", Counted: "500"}); err != nil {
+		t.Fatalf("إغلاق الجلسة السابقة فشل: %v", err)
+	}
+	// اليوم تُسلَّم 100 من القديم: لا يجب أن يرفع المتوقع، والمتوقع = 1000 − 100 = 900
+	mustAdjust(t, bal, BalanceAdjustInput{CustomerName: "سارة", CustomerPhone: "0922", Amount: "100", Kind: "decrease", Direction: "owed_to_customer", Method: "drawer"})
+	closed, err := sess.Close(CloseInput{Paper: "1000", Counted: "900"})
+	if err != nil {
+		t.Fatalf("الإغلاق فشل: %v", err)
+	}
+	if closed.Closing.ExpectedMinor != 900000 || closed.Closing.DiffMinor != 0 {
+		t.Fatalf("تسليم القديم لا يجب أن يرفع المتوقع: %+v", closed.Closing)
 	}
 }

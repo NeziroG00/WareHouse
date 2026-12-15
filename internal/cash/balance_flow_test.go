@@ -123,12 +123,13 @@ func TestOutsideSettlementDoesNotTouchDrawer(t *testing.T) {
 	if b := findBalance(t, svc, "سارة", "owed_to_customer"); b.RemainingMinor != 2000000 {
 		t.Fatalf("الرصيد يجب أن يكون 2000000 فصار %d", b.RemainingMinor)
 	}
-	closed, err := sess.Close(CloseInput{Paper: "100", Counted: "100"})
+	// الباقي 3000 − التسوية 1000 = 2000 مستحق يرفع المتوقع: 100 + 2000
+	closed, err := sess.Close(CloseInput{Paper: "100", Counted: "2100"})
 	if err != nil {
 		t.Fatalf("إغلاق الجلسة فشل: %v", err)
 	}
-	if c := closed.Closing; c == nil || c.ExpectedMinor != 100000 || c.DiffMinor != 0 {
-		t.Fatalf("التسوية خارج الدرج لا يجب أن تغيّر المتوقع: %+v", closed.Closing)
+	if c := closed.Closing; c == nil || c.ExpectedMinor != 2100000 || c.DiffMinor != 0 {
+		t.Fatalf("المتبقي من الباقي المستحق يرفع المتوقع: %+v", closed.Closing)
 	}
 }
 
