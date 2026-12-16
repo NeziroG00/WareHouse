@@ -86,6 +86,32 @@ const SHORTCUT_GROUPS: { title: string; items: [string, string][] }[] = [
 const isCashPage = (key: PageKey) => key.startsWith("cash");
 const isAccountsPage = (key: PageKey) => key.startsWith("accounts");
 
+/** أزرار الوحدات داخل القائمة الجانبية في وضع ملء الشاشة. */
+function ModuleSwitch({
+  active,
+  onSwitch,
+}: {
+  active: string;
+  onSwitch: (m: "stock" | "cash" | "accounts") => void;
+}) {
+  return (
+    <div className="sidebar-module-switch" aria-label="الوحدات">
+      <button type="button" className={cn(active === "stock" && "active")} onClick={() => onSwitch("stock")}>
+        <Warehouse className="size-4" />
+        المخزن
+      </button>
+      <button type="button" className={cn(active === "cash" && "active")} onClick={() => onSwitch("cash")}>
+        <Wallet className="size-4" />
+        الصندوق
+      </button>
+      <button type="button" className={cn(active === "accounts" && "active")} onClick={() => onSwitch("accounts")}>
+        <CircleDollarSign className="size-4" />
+        الذمم
+      </button>
+    </div>
+  );
+}
+
 export default function App() {
   const [page, setPage] = useState<PageKey>("dashboard");
   const [activeModule, setActiveModule] = useState<AppModule>("stock");
@@ -408,38 +434,6 @@ export default function App() {
                   </header>
                 )}
 
-                {fullscreen && (
-                  <div
-                    className="fullscreen-module-switch"
-                    aria-label="الوحدات"
-                  >
-                    <button
-                      type="button"
-                      className={cn(activeModule === "stock" && "active")}
-                      onClick={() => switchModule("stock")}
-                    >
-                      <Warehouse className="size-4" />
-                      المخزن
-                    </button>
-                    <button
-                      type="button"
-                      className={cn(activeModule === "cash" && "active")}
-                      onClick={() => switchModule("cash")}
-                    >
-                      <Wallet className="size-4" />
-                      الصندوق
-                    </button>
-                    <button
-                      type="button"
-                      className={cn(activeModule === "accounts" && "active")}
-                      onClick={() => switchModule("accounts")}
-                    >
-                      <CircleDollarSign className="size-4" />
-                      الذمئم
-                    </button>
-                  </div>
-                )}
-
                 <div className="flex min-h-0 flex-1 bg-muted/30 text-foreground">
                   <aside className="sidebar flex w-60 shrink-0 flex-col gap-1 overflow-y-auto border-e p-3">
                     {activeModule === "stock" ? (
@@ -460,6 +454,7 @@ export default function App() {
                             </div>
                           </div>
                         </div>
+                        {fullscreen && <ModuleSwitch active={activeModule} onSwitch={switchModule} />}
                         <Button
                           className="mb-1"
                           onClick={() => openMove()}
@@ -490,6 +485,7 @@ export default function App() {
                             </div>
                           </div>
                         </div>
+                        {fullscreen && <ModuleSwitch active={activeModule} onSwitch={switchModule} />}
                         <Button
                           onClick={() => setCashExpenseOpen(true)}
                           title="Ctrl+M"
@@ -528,6 +524,7 @@ export default function App() {
                             </div>
                           </div>
                         </div>
+                        {fullscreen && <ModuleSwitch active={activeModule} onSwitch={switchModule} />}
                         <Button
                           className="mb-1"
                           onClick={openNewAccount}

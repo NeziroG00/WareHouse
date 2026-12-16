@@ -507,3 +507,55 @@ main.flex-1 {
     background-clip: content-box;
   }
 }
+
+/* أزرار الوحدات داخل القائمة الجانبية في وضع ملء الشاشة: تظهر بحركة ناعمة سريعة */
+.sidebar-module-switch {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 10px;
+  padding: 4px;
+  border: 1px solid var(--module-accent-border);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.94);
+  animation: sidebar-switch-in 180ms ease-out;
+}
+.sidebar-module-switch button {
+  --app-region: no-drag;
+  -webkit-app-region: no-drag;
+  --wails-draggable: no-drag;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  width: 100%;
+  border: 0;
+  border-radius: 8px;
+  padding-inline: 10px;
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  font-weight: 700;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+.sidebar-module-switch button:hover {
+  background: var(--module-accent-soft);
+}
+.sidebar-module-switch button.active {
+  background: var(--module-accent-soft);
+  color: var(--module-accent);
+}
+@keyframes sidebar-switch-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-module-switch {
+    animation: none;
+  }
+}
