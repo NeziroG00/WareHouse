@@ -259,10 +259,10 @@ export default function BalancesPage() {
 
   return (
     <div>
-      <PageHeader title="الذمم: دَين الزبائن وباقي الزبائن">
-        <Button title="Ctrl+N" onClick={() => openDialog(undefined, "increase")}>
+      <PageHeader title="الذمم">
+        <Button title="Ctrl+D" onClick={() => openDialog(undefined, "increase")}>
           <Plus className="size-4" /> حساب جديد
-          <kbd dir="ltr" className="ms-1 rounded bg-white/20 px-1.5 py-0.5 text-xs">Ctrl+N</kbd>
+          <kbd dir="ltr" className="ms-1 rounded bg-white/20 px-1.5 py-0.5 text-xs">Ctrl+D</kbd>
         </Button>
       </PageHeader>
 

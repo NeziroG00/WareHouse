@@ -75,8 +75,7 @@ const SHORTCUT_GROUPS: { title: string; items: [string, string][] }[] = [
   {
     title: "الذمم",
     items: [
-      ["Ctrl+N", "حساب جديد (داخل الذمم)"],
-      ["Ctrl+Shift+N", "حساب جديد من أي وحدة"],
+      ["Ctrl+D", "حساب جديد"],
       ["Ctrl+F", "البحث في الحسابات"],
     ],
   },
@@ -150,22 +149,15 @@ export default function App() {
         return;
       }
 
-      // Ctrl+Shift+N: حساب جديد من أي وحدة
-      if (e.shiftKey && e.code === "KeyN") {
-        e.preventDefault();
-        if (document.querySelector('[role="dialog"]')) return;
-        openNewAccount();
-        return;
-      }
-
       if (e.shiftKey) return;
       const isN = e.code === "KeyN";
       const isM = e.code === "KeyM";
       const isE = e.code === "KeyE";
-      if (!isN && !isM && !isE) return;
+      const isD = e.code === "KeyD";
+      if (!isN && !isM && !isE && !isD) return;
       e.preventDefault();
       if (document.querySelector('[role="dialog"]')) return;
-      if (isN && activeModule === "accounts") {
+      if (isD) {
         openNewAccount();
       } else if (isN) {
         setActiveModule("stock");
@@ -537,10 +529,10 @@ export default function App() {
                         <Button
                           className="mb-1"
                           onClick={openNewAccount}
-                          title="Ctrl+N أو Ctrl+Shift+N"
+                          title="Ctrl+D"
                         >
                           <Plus className="size-4" /> حساب جديد
-                          <Kbd>Ctrl+N</Kbd>
+                          <Kbd>Ctrl+D</Kbd>
                         </Button>
                         {ACCOUNTS_NAV.map(({ key, label, icon }) =>
                           navItem(key, label, icon),
