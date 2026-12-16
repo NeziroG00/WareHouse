@@ -5,7 +5,16 @@ import { ConfirmDialog, PageHeader } from "@/components/common";
 import { ReportSheet, ScaledPaper, SHEET_CSS, type SheetData } from "@/components/ReportPrint";
 import { errMsg } from "@/lib/api";
 import { cn, formatDate, formatDateTime } from "@/lib/shared";
-import { loadReceiptTemplate, RECEIPT_DEFAULTS, saveReceiptTemplate } from "@/lib/prefs";
+import {
+  loadReceiptTemplate,
+  loadThermalOptions,
+  loadThermalTarget,
+  RECEIPT_DEFAULTS,
+  saveReceiptTemplate,
+  saveThermalOptions,
+  saveThermalTarget,
+} from "@/lib/prefs";
+import { DEFAULT_THERMAL_OPTIONS, printThermalSheet, widthDots, type ThermalOptions } from "@/lib/thermal";
 import {
   DEFAULT_TEMPLATE,
   normalizeTemplate,
@@ -14,6 +23,7 @@ import {
   SCALES,
   SWATCHES,
   TEMPLATE_LABELS,
+  useAppActions,
   useSettings,
   useTemplate,
   WEIGHT_LABELS,
@@ -152,6 +162,16 @@ function ImagePicker({
   );
 }
 
+/** مجموعة إعدادات قابلة للطيّ: تُنظّم البطاقة الطويلة إلى أقسام واضحة. */
+function Group({ title, defaultOpen = true, children }: { title: string; defaultOpen?: boolean; children: ReactNode }) {
+  return (
+    <details open={defaultOpen} className="rounded-md border">
+      <summary className="cursor-pointer list-none px-3 py-2 text-sm font-semibold select-none">{title}</summary>
+      <div className="space-y-3 border-t p-3">{children}</div>
+    </details>
+  );
+}
+
 const SELECT_CLS = "h-9 w-full rounded-md border bg-background px-2 text-sm";
 
 /** يختار قيمة من قائمة أزرار قصيرة، بنفس شكل أزرار القوالب. */
@@ -275,58 +295,157 @@ function TemplateSection({
       </div>
 
       <div className="grid gap-5 lg:grid-cols-[340px_1fr]">
-        <Card className="space-y-4 p-4">
-          <div>
-            <div className="mb-2 text-sm font-semibold">القالب</div>
-            <div className="grid grid-cols-3 gap-2">
-              {TEMPLATE_LABELS.filter((t) => keys.includes(t.key)).map((t) => (
-                <button
-                  key={t.key}
-                  type="button"
-                  title={t.hint}
-                  onClick={() => set("tpl", t.key)}
-                  className={cn(
-                    "rounded-md border px-2 py-2 text-xs transition-colors",
-                    draft.tpl === t.key ? "border-primary bg-primary text-primary-foreground" : "hover:bg-accent",
-                  )}
-                >
-                  {t.label}
-                </button>
+        <Card className="space-y-3 p-3">
+          <Group title="المحتوى">
+            <div>
+              <div className="mb-2 text-sm text-muted-foreground">القالب</div>
+              <div className="grid grid-cols-3 gap-2">
+                {TEMPLATE_LABELS.filter((t) => keys.includes(t.key)).map((t) => (
+                  <button
+                    key={t.key}
+                    type="button"
+                    title={t.hint}
+                    onClick={() => set("tpl", t.key)}
+                    className={cn(
+                      "rounded-md border px-2 py-2 text-xs transition-colors",
+                      draft.tpl === t.key ? "border-primary bg-primary text-primary-foreground" : "hover:bg-accent",
+                    )}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <Field label="اسم المطعم / الجهة">
+              <Input value={draft.org} maxLength={80} onChange={(e) => set("org", e.target.value)} />
+            </Field>
+            <Field label="سطر تحت الاسم (اختياري)">
+              <Input value={draft.orgLine} maxLength={100} onChange={(e) => set("orgLine", e.target.value)} />
+            </Field>
+            <div className="space-y-1">
+              <span className="text-sm text-muted-foreground">الشعار (اختياري)</span>
+              <ImagePicker value={draft.logo} onPick={(f) => pick(f, "logo")} onClear={() => set("logo", "")} />
+            </div>
+            <Check checked={draft.showDate} onChange={(v) => set("showDate", v)}>
+              {receipt ? "إظهار التاريخ والوقت" : "إظهار تاريخ الطباعة"}
+            </Check>
+            <Field label={receipt ? "نص أسفل الفاتورة (اختياري)" : "نص أسفل التقرير (اختياري)"}>
+              <Input value={draft.footer} maxLength={160} onChange={(e) => set("footer", e.target.value)} />
+            </Field>
+          </Group>
+
+          <Group title="الألوان والخطوط">
+            <div>
+              <div className="mb-2 text-sm text-muted-foreground">اللون الرئيسي</div>
+              <div className="flex items-center gap-2">
+                {SWATCHES.map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    aria-label={c}
+                    onClick={() => set("color", c)}
+                    className={cn("size-7 rounded-full border-2", draft.color === c ? "border-foreground" : "border-transparent")}
+                    style={{ background: c }}
+                  />
+                ))}
+                <input
+                  type="color"
+                  value={draft.color}
+                  onChange={(e) => set("color", e.target.value)}
+                  className="size-7 cursor-pointer rounded border"
+                  aria-label="لون مخصص"
+                />
+              </div>
+            </div>
+            <div>
+              <div className="mb-2 text-sm text-muted-foreground">حجم النص</div>
+              <Pills
+                value={draft.scale}
+                options={SCALES.map((s) => ({ value: s as number, label: SCALE_NAME[s] }))}
+                onChange={(v) => set("scale", v)}
+              />
+            </div>
+            <div className="space-y-2">
+              <div className="text-sm text-muted-foreground">سمك الخط</div>
+              {(["org", "title", "meta", "body"] as const).map((k) => (
+                <div key={k} className="flex items-center justify-between gap-2">
+                  <span className="text-sm">{WEIGHT_LABELS[k]}</span>
+                  <Pills
+                    value={draft.weights[k]}
+                    options={WEIGHTS.map((v) => ({ value: v as number, label: WEIGHT_NAME[v] }))}
+                    onChange={(v) => set("weights", { ...draft.weights, [k]: v as (typeof WEIGHTS)[number] })}
+                  />
+                </div>
               ))}
             </div>
-          </div>
+          </Group>
 
-          <Field label="اسم المطعم / الجهة">
-            <Input value={draft.org} maxLength={80} onChange={(e) => set("org", e.target.value)} />
-          </Field>
-          <Field label="سطر تحت الاسم (اختياري)">
-            <Input value={draft.orgLine} maxLength={100} onChange={(e) => set("orgLine", e.target.value)} />
-          </Field>
-          <div className="space-y-1">
-            <span className="text-sm text-muted-foreground">الشعار (اختياري)</span>
-            <ImagePicker value={draft.logo} onPick={(f) => pick(f, "logo")} onClear={() => set("logo", "")} />
-          </div>
-          <Check checked={draft.showDate} onChange={(v) => set("showDate", v)}>
-            {receipt ? "إظهار التاريخ والوقت" : "إظهار تاريخ الطباعة"}
-          </Check>
-
-          {!receipt && (
-            <div className="space-y-1">
-              <span className="text-sm font-semibold">خلفية الورقة (اختيارية)</span>
-              <ImagePicker value={draft.bg} onPick={(f) => pick(f, "bg")} onClear={() => set("bg", "")} />
-              <p className="text-xs text-muted-foreground">
-                مثل خلفية الشهادات. تُمدّ الصورة لتملأ الورقة، فاختر صورة بنسبة الورق نفسها.
-              </p>
-              {bgWarn && (
-                <p className="text-xs text-amber-700">
-                  تنبيه: نسبة الصورة تختلف عن الورق المختار فستظهر ممطوطة. غيّر اتجاه الورق أو الصورة.
+          <Group title="الورق والهوامش">
+            {!receipt && (
+              <div className="grid grid-cols-2 gap-2">
+                <Field label="حجم الورق">
+                  <select
+                    className={SELECT_CLS}
+                    value={draft.size === "80x82" ? "A4" : draft.size}
+                    onChange={(e) => set("size", e.target.value as PaperSize)}
+                  >
+                    <option value="A4">A4</option>
+                    <option value="A5">A5</option>
+                  </select>
+                </Field>
+                <Field label="الاتجاه">
+                  <select className={SELECT_CLS} value={draft.orient} onChange={(e) => set("orient", e.target.value as Orient)}>
+                    <option value="portrait">طولي</option>
+                    <option value="landscape">عرضي</option>
+                  </select>
+                </Field>
+              </div>
+            )}
+            {receipt && (
+              <>
+                <Field label="عرض الطابعة">
+                  <Pills
+                    value={draft.rcWidth}
+                    options={[
+                      { value: 58, label: "58 ملم" },
+                      { value: 71, label: "71 ملم" },
+                      { value: 80, label: "80 ملم" },
+                    ]}
+                    onChange={(v) => set("rcWidth", v as PrintTemplate["rcWidth"])}
+                  />
+                </Field>
+                <Field label="طول الفاتورة (مم) للمعاينة">
+                  <Input type="number" min={60} max={400} step={1} value={draft.rcHeight} onChange={(e) => set("rcHeight", Number(e.target.value))} />
+                </Field>
+                <p className="text-xs text-muted-foreground">
+                  في الطباعة المباشرة يتحدد الطول تلقائياً حسب محتوى الفاتورة، والحقل أعلاه للمعاينة فقط.
                 </p>
-              )}
+              </>
+            )}
+            <div className="grid grid-cols-2 gap-2">
+              <Field label="هامش أعلى (مم)">
+                <Input type="number" min={0} max={30} step={0.5} value={draft.mt} onChange={(e) => set("mt", Number(e.target.value))} />
+              </Field>
+              <Field label="هامش جانبي (مم)">
+                <Input type="number" min={0} max={30} step={0.5} value={draft.ms} onChange={(e) => set("ms", Number(e.target.value))} />
+              </Field>
             </div>
-          )}
+          </Group>
 
           {!receipt && (
-            <>
+            <Group title="خيارات إضافية" defaultOpen={false}>
+              <div className="space-y-1">
+                <span className="text-sm font-semibold">خلفية الورقة (اختيارية)</span>
+                <ImagePicker value={draft.bg} onPick={(f) => pick(f, "bg")} onClear={() => set("bg", "")} />
+                <p className="text-xs text-muted-foreground">
+                  مثل خلفية الشهادات. تُمدّ الصورة لتملأ الورقة، فاختر صورة بنسبة الورق نفسها.
+                </p>
+                {bgWarn && (
+                  <p className="text-xs text-amber-700">
+                    تنبيه: نسبة الصورة تختلف عن الورق المختار فستظهر ممطوطة. غيّر اتجاه الورق أو الصورة.
+                  </p>
+                )}
+              </div>
               <Check checked={draft.sign} onChange={(v) => set("sign", v)}>
                 إظهار خانات التوقيع
               </Check>
@@ -335,114 +454,17 @@ function TemplateSection({
                   <Input value={draft.signNames} maxLength={120} onChange={(e) => set("signNames", e.target.value)} />
                 </Field>
               )}
-            </>
-          )}
-          <Field label={receipt ? "نص أسفل الفاتورة (اختياري)" : "نص أسفل التقرير (اختياري)"}>
-            <Input value={draft.footer} maxLength={160} onChange={(e) => set("footer", e.target.value)} />
-          </Field>
-
-          <div>
-            <div className="mb-2 text-sm font-semibold">اللون الرئيسي</div>
-            <div className="flex items-center gap-2">
-              {SWATCHES.map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  aria-label={c}
-                  onClick={() => set("color", c)}
-                  className={cn("size-7 rounded-full border-2", draft.color === c ? "border-foreground" : "border-transparent")}
-                  style={{ background: c }}
-                />
-              ))}
-              <input
-                type="color"
-                value={draft.color}
-                onChange={(e) => set("color", e.target.value)}
-                className="size-7 cursor-pointer rounded border"
-                aria-label="لون مخصص"
-              />
-            </div>
-          </div>
-
-          {!receipt && (
-            <div className="grid grid-cols-2 gap-2">
-              <Field label="حجم الورق">
-                <select
-                  className={SELECT_CLS}
-                  value={draft.size === "80x82" ? "A4" : draft.size}
-                  onChange={(e) => set("size", e.target.value as PaperSize)}
-                >
-                  <option value="A4">A4</option>
-                  <option value="A5">A5</option>
-                </select>
-              </Field>
-              <Field label="الاتجاه">
-                <select className={SELECT_CLS} value={draft.orient} onChange={(e) => set("orient", e.target.value as Orient)}>
-                  <option value="portrait">طولي</option>
-                  <option value="landscape">عرضي</option>
-                </select>
-              </Field>
-            </div>
-          )}
-
-          {receipt && (
-            <div className="grid grid-cols-2 gap-2">
-              <Field label="عرض الطابعة">
-                <Pills
-                  value={draft.rcWidth}
-                  options={[
-                    { value: 58, label: "58 ملم" },
-                    { value: 71, label: "71 ملم" },
-                    { value: 80, label: "80 ملم" },
-                  ]}
-                  onChange={(v) => set("rcWidth", v as PrintTemplate["rcWidth"])}
-                />
-              </Field>
-              <Field label="طول الفاتورة (مم)">
-                <Input type="number" min={60} max={400} step={1} value={draft.rcHeight} onChange={(e) => set("rcHeight", Number(e.target.value))} />
-              </Field>
-            </div>
-          )}
-          <div className="grid grid-cols-2 gap-2">
-            <Field label="هامش أعلى (مم)">
-              <Input type="number" min={0} max={30} step={0.5} value={draft.mt} onChange={(e) => set("mt", Number(e.target.value))} />
-            </Field>
-            <Field label="هامش جانبي (مم)">
-              <Input type="number" min={0} max={30} step={0.5} value={draft.ms} onChange={(e) => set("ms", Number(e.target.value))} />
-            </Field>
-          </div>
-
-          <div>
-            <div className="mb-2 text-sm font-semibold">حجم النص</div>
-            <Pills
-              value={draft.scale}
-              options={SCALES.map((s) => ({ value: s as number, label: SCALE_NAME[s] }))}
-              onChange={(v) => set("scale", v)}
-            />
-          </div>
-
-          <div className="space-y-2">
-            <div className="text-sm font-semibold">سمك الخط</div>
-            {(["org", "title", "meta", "body"] as const).map((k) => (
-              <div key={k} className="flex items-center justify-between gap-2">
-                <span className="text-sm text-muted-foreground">{WEIGHT_LABELS[k]}</span>
-                <Pills
-                  value={draft.weights[k]}
-                  options={WEIGHTS.map((v) => ({ value: v as number, label: WEIGHT_NAME[v] }))}
-                  onChange={(v) => set("weights", { ...draft.weights, [k]: v as (typeof WEIGHTS)[number] })}
-                />
-              </div>
-            ))}
-          </div>
-
-          {!receipt && (
-            <p className="text-xs text-muted-foreground">
-              سجل الحركات يُفتح عرضياً تلقائياً لأن جدوله عريض، ويمكن تغيير الاتجاه من نافذة المعاينة.
-            </p>
+              <p className="text-xs text-muted-foreground">
+                سجل الحركات يُفتح عرضياً تلقائياً لأن جدوله عريض، ويمكن تغيير الاتجاه من نافذة المعاينة.
+              </p>
+            </Group>
           )}
         </Card>
 
-        <div className="min-w-0 rounded-md bg-muted p-4">
+        <div className="min-w-0 space-y-2 rounded-md bg-muted p-4">
+          <p className="text-xs text-muted-foreground">
+            المقاس الفعلي للورقة: {w.toFixed(0)} × {h.toFixed(0)} ملم
+          </p>
           <ScaledPaper>
             <ReportSheet
               template={shown}
@@ -469,35 +491,121 @@ function TemplateSection({
   );
 }
 
+/** بطاقة الطابعة الحرارية: العنوان والقطع والدرج والنسخ، مع طباعة تجريبية. */
+function ThermalPrinterCard({ receiptTpl }: { receiptTpl: PrintTemplate }) {
+  const [target, setTarget] = useState("");
+  const [opts, setOpts] = useState<ThermalOptions>(DEFAULT_THERMAL_OPTIONS);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    void loadThermalTarget().then(setTarget).catch(() => undefined);
+    void loadThermalOptions().then(setOpts).catch(() => undefined);
+  }, []);
+
+  const changeTarget = (v: string) => {
+    setTarget(v);
+    void saveThermalTarget(v).catch(() => undefined);
+  };
+  const changeOpts = (o: ThermalOptions) => {
+    setOpts(o);
+    void saveThermalOptions(o).catch(() => undefined);
+  };
+
+  const testPrint = async () => {
+    setBusy(true);
+    try {
+      await printThermalSheet(SAMPLE_RECEIPT, target, {
+        ...opts,
+        widthPx: widthDots(receiptTpl.rcWidth),
+        header: receiptTpl.org || undefined,
+        footer: receiptTpl.footer || undefined,
+      });
+      toast.success("أُرسلت الفاتورة التجريبية إلى الطابعة");
+    } catch (e) {
+      toast.error(errMsg(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Card className="space-y-4 p-4">
+      <div>
+        <div className="text-sm font-semibold">الطابعة الحرارية</div>
+        <p className="text-xs text-muted-foreground">
+          اكتب عنوان الطابعة ثم اطبع فاتورة تجريبية للتأكد من الاتصال. يُحفظ العنوان تلقائياً.
+        </p>
+      </div>
+      <Field label="العنوان">
+        <Input
+          dir="ltr"
+          value={target}
+          placeholder="tcp:192.168.1.50  أو  cups:اسم_الطابعة"
+          onChange={(e) => changeTarget(e.target.value)}
+        />
+      </Field>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="قطع الورق بعد الفاتورة">
+          <Pills
+            value={opts.cut}
+            options={[
+              { value: "partial" as const, label: "جزئي" },
+              { value: "full" as const, label: "كامل" },
+              { value: "none" as const, label: "بدون قطع" },
+            ]}
+            onChange={(v) => changeOpts({ ...opts, cut: v })}
+          />
+        </Field>
+        <Field label="عدد النسخ">
+          <Pills
+            value={opts.copies}
+            options={[1, 2, 3].map((n) => ({ value: n, label: String(n) }))}
+            onChange={(v) => changeOpts({ ...opts, copies: v })}
+          />
+        </Field>
+      </div>
+      <Check checked={opts.drawer} onChange={(v) => changeOpts({ ...opts, drawer: v })}>
+        فتح درج النقود مع كل طباعة (يحتاج الدرج متصلاً بالطابعة)
+      </Check>
+      <div className="flex justify-end">
+        <Button onClick={testPrint} disabled={busy || !target.trim()}>
+          طباعة فاتورة تجريبية
+        </Button>
+      </div>
+    </Card>
+  );
+}
+
+function SwitchLink({ to, label }: { to: "template" | "receiptTemplate"; label: string }) {
+  const { goTo } = useAppActions();
+  return (
+    <Button variant="outline" size="sm" onClick={() => goTo(to)}>
+      {label}
+    </Button>
+  );
+}
+
+/** قالب الطباعة العادية (A4 / A5) */
 export default function PrintTemplatePage() {
   const { template, loaded, save, reset } = useTemplate();
-  const [receiptSaved, setReceiptSaved] = useState<PrintTemplate>(
-    normalizeTemplate({ ...DEFAULT_TEMPLATE, ...RECEIPT_DEFAULTS }),
-  );
   const [normalSaved, setNormalSaved] = useState<PrintTemplate>(template);
 
   useEffect(() => {
     if (loaded) setNormalSaved(template);
   }, [loaded, template]);
 
-  useEffect(() => {
-    void loadReceiptTemplate()
-      .then(setReceiptSaved)
-      .catch(() => undefined);
-  }, []);
-
   return (
-    <div className="space-y-10">
+    <div className="space-y-6">
       <style>{SHEET_CSS}</style>
-      <PageHeader title="قالب الطباعة" />
-      <p className="-mt-6 text-sm text-muted-foreground">
-        يُطبَّق القالب العادي عند اختيار «طابعة عادية»، وقالب الفواتير عند اختيار «طابعة الفواتير 80 ملم» في نافذة
-        «طباعة / PDF».
-      </p>
-
+      <div className="flex flex-wrap items-center gap-2">
+        <PageHeader title="قالب الطباعة العادية" />
+        <div className="me-auto">
+          <SwitchLink to="receiptTemplate" label="الانتقال إلى قالب الفواتير ←" />
+        </div>
+      </div>
       <TemplateSection
         title="الطباعة العادية"
-        description="للتقارير والكشوف على ورق A4 أو A5."
+        description="للتقارير والكشوف على ورق A4 أو A5. يُطبَّق عند اختيار «طابعة عادية» في نافذة الطباعة."
         receipt={false}
         saved={normalSaved}
         onSave={async (t) => {
@@ -509,10 +617,35 @@ export default function PrintTemplatePage() {
           return DEFAULT_TEMPLATE;
         }}
       />
+    </div>
+  );
+}
 
+/** قالب الفواتير الحرارية 80 ملم، مع إعدادات الطابعة وطباعة تجريبية */
+export function ReceiptTemplatePage() {
+  const [receiptSaved, setReceiptSaved] = useState<PrintTemplate>(
+    normalizeTemplate({ ...DEFAULT_TEMPLATE, ...RECEIPT_DEFAULTS }),
+  );
+
+  useEffect(() => {
+    void loadReceiptTemplate()
+      .then(setReceiptSaved)
+      .catch(() => undefined);
+  }, []);
+
+  return (
+    <div className="space-y-6">
+      <style>{SHEET_CSS}</style>
+      <div className="flex flex-wrap items-center gap-2">
+        <PageHeader title="قالب الفواتير" />
+        <div className="me-auto">
+          <SwitchLink to="template" label="→ الانتقال إلى قالب الطباعة العادية" />
+        </div>
+      </div>
+      <ThermalPrinterCard receiptTpl={receiptSaved} />
       <TemplateSection
-        title="طابعة الفواتير"
-        description="للفواتير الحرارية 80 ملم، وقالبها محفوظ منفصلاً عن قالب الورق العادي."
+        title="طابعة الفواتير 80 ملم"
+        description="للفواتير الحرارية. يُطبَّق عند اختيار «طابعة الفواتير» في نافذة الطباعة، ومنها الطباعة المباشرة."
         receipt
         saved={receiptSaved}
         onSave={async (t) => {

@@ -76,6 +76,7 @@ func main() {
 			application.NewService(services.NewBackupService(m)),
 			application.NewService(services.NewReportService(m)),
 			application.NewService(services.NewExportService(m)),
+			application.NewService(services.NewThermalService()),
 			application.NewService(services.NewAdminService(m)),
 			// الصندوق (BoxMUT سابقاً): انظر internal/cash
 			application.NewService(cash.NewCashSessionService(m)),

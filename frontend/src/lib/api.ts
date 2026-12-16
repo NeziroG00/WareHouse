@@ -12,6 +12,7 @@ import {
   SettingsService,
   WarehouseService,
   AdminService,
+  ThermalService,
 } from "../../bindings/warehouse-app/internal/services";
 
 export type AlertLevel = "ok" | "near" | "low";
@@ -260,6 +261,9 @@ export const api = {
     report: (f: ReportFilter) => call<string>(ExportService.Report(f as never)),
     /** حفظ صورة PNG (base64 بدون الترويسة) عبر نافذة حفظ. يعيد المسار أو "" عند الإلغاء. */
     savePng: (name: string, base64: string) => call<string>(ExportService.SavePNG(name, base64)),
+  },
+  thermal: {
+    print: (target: string, base64: string) => call<void>(ThermalService.Print(target, base64)),
   },
   backup: {
     status: () => call<BackupStatus>(BackupService.Status()).then((s) => ({ ...s, files: s.files ?? [] })),

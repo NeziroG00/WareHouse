@@ -9,6 +9,7 @@ import {
   CircleDollarSign,
   ClipboardCheck,
   FileText,
+  Receipt,
   History,
   LayoutDashboard,
   BookOpenText,
@@ -33,7 +34,7 @@ import InventoryPage from "@/pages/Inventory";
 import ItemsPage from "@/pages/Items";
 import LookupsPage from "@/pages/Lookups";
 import MovementsPage from "@/pages/Movements";
-import PrintTemplatePage from "@/pages/PrintTemplate";
+import PrintTemplatePage, { ReceiptTemplatePage } from "@/pages/PrintTemplate";
 import SettingsPage from "@/pages/Settings";
 // وحدة الصندوق (BoxMUT سابقاً): كل شيء في src/cash
 import { CashSettingsProvider } from "@/cash/ui";
@@ -277,6 +278,7 @@ export default function App() {
     { key: "reports", label: "التقارير", icon: BarChart3 },
     { key: "lookups", label: "المستودعات والأقسام", icon: Warehouse },
     { key: "template", label: "قالب الطباعة", icon: FileText },
+    { key: "receiptTemplate", label: "قالب الفواتير", icon: Receipt },
     { key: "settings", label: "الإعدادات", icon: Settings },
   ];
 
@@ -561,6 +563,7 @@ export default function App() {
                       {page === "reports" && <ReportsPage key={nonce} />}
                       {page === "lookups" && <LookupsPage key={nonce} />}
                       {page === "template" && <PrintTemplatePage />}
+                      {page === "receiptTemplate" && <ReceiptTemplatePage />}
                       {page === "settings" && <SettingsPage />}
                       {page === "cashCurrent" && (
                         <CashCurrentPage

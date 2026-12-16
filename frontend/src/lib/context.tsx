@@ -40,6 +40,7 @@ export type PageKey =
   | "reports"
   | "lookups"
   | "template"
+  | "receiptTemplate"
   | "settings"
   | "cashCurrent"
   | "cashDays"

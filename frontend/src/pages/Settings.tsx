@@ -32,7 +32,9 @@ const MODES: { value: DateMode; label: string }[] = [
 function GeneralCard() {
   const { settings, reload } = useSettings();
   const [mode, setMode] = useState<DateMode>(settings.dateDisplay);
-  const [timeFormat, setTimeFormat] = useState<"12" | "24">(settings.timeFormat);
+  const [timeFormat, setTimeFormat] = useState<"12" | "24">(
+    settings.timeFormat,
+  );
   const [warn, setWarn] = useState(String(settings.defaultWarnPercent));
   const [confirmOpen, setConfirmOpen] = useState(false);
 
@@ -44,7 +46,11 @@ function GeneralCard() {
 
   const save = async () => {
     try {
-      await api.settings.save({ dateDisplay: mode, timeFormat, defaultWarnPercent: Number(warn) || 0 });
+      await api.settings.save({
+        dateDisplay: mode,
+        timeFormat,
+        defaultWarnPercent: Number(warn) || 0,
+      });
       await reload();
       toast.success("تم حفظ الإعدادات");
     } catch (e) {
@@ -78,7 +84,8 @@ function GeneralCard() {
             ))}
           </div>
           <p className="text-sm text-muted-foreground">
-            معاينة: <span dir="ltr">{formatDate(new Date().toISOString(), mode)}</span>
+            معاينة:{" "}
+            <span dir="ltr">{formatDate(new Date().toISOString(), mode)}</span>
           </p>
         </div>
 
@@ -131,7 +138,8 @@ function GeneralCard() {
           <DialogHeader className="sm:text-start">
             <DialogTitle>تأكيد حفظ الإعدادات</DialogTitle>
             <DialogDescription>
-              هل أنت متأكد أنك تريد حفظ هذه الإعدادات؟ سيؤدي ذلك إلى تطبيق التغييرات التي أجريتها.
+              هل أنت متأكد أنك تريد حفظ هذه الإعدادات؟ سيؤدي ذلك إلى تطبيق
+              التغييرات التي أجريتها.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="gap-2 sm:justify-start">
@@ -229,23 +237,33 @@ function BackupCard() {
     <Card>
       <CardHeader>
         <CardTitle>النسخ الاحتياطي</CardTitle>
-        <CardDescription>تُنشأ نسخة تلقائية مرة كل يوم عند فتح البرنامج، ويُحتفظ بآخر 30 نسخة.</CardDescription>
+        <CardDescription>
+          تُنشأ نسخة تلقائية مرة كل يوم عند فتح البرنامج، ويُحتفظ بآخر 30 نسخة.
+        </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         {st && (
           <div className="space-y-1 text-sm">
             <div>
-              <span className="text-muted-foreground">مجلد النسخ التلقائية: </span>
+              <span className="text-muted-foreground">
+                مجلد النسخ التلقائية:{" "}
+              </span>
               <span dir="ltr" className="select-text break-all">
                 {st.dir}
               </span>
             </div>
             <div>
               <span className="text-muted-foreground">آخر نسخة: </span>
-              {st.lastBackupAt ? <DateText iso={st.lastBackupAt} /> : "لا توجد بعد"}
+              {st.lastBackupAt ? (
+                <DateText iso={st.lastBackupAt} />
+              ) : (
+                "لا توجد بعد"
+              )}
             </div>
             <div>
-              <span className="text-muted-foreground">عدد النسخ المحفوظة: </span>
+              <span className="text-muted-foreground">
+                عدد النسخ المحفوظة:{" "}
+              </span>
               <span className="tabular">{st.files.length}</span>
             </div>
           </div>
@@ -254,36 +272,54 @@ function BackupCard() {
           <div className="space-y-0.5">
             <div className="text-sm font-semibold">مسار نسخ تلقائي ثانوي</div>
             <div className="text-xs text-muted-foreground">
-              تُنسخ إليه نسخة كل يوم تلقائياً بجانب النسخة الأساسية، لتبقى لديك نسخة إذا تعطّل الجهاز.
+              تُنسخ إليه نسخة كل يوم تلقائياً بجانب النسخة الأساسية، لتبقى لديك
+              نسخة إذا تعطّل الجهاز.
             </div>
           </div>
           <div className="rounded-md border border-amber-300 bg-amber-50 p-2.5 text-xs leading-relaxed text-amber-900">
-            <strong>تنبيه:</strong> يُفضّل بشدة أن يكون هذا المسار مرتبطاً بتخزين خارجي، مثل فلاشة USB أو قرص خارجي،
-            أو مجلد تزامن سحابي (Google Drive أو OneDrive أو Dropbox). المجلد الموجود على نفس الجهاز لا يحمي من
-            تلف الجهاز نفسه.
+            <strong>تنبيه:</strong> يُفضّل بشدة أن يكون هذا المسار مرتبطاً
+            بتخزين خارجي، مثل فلاشة USB أو قرص خارجي، أو مجلد تزامن سحابي
+            (Google Drive أو OneDrive أو Dropbox). المجلد الموجود على نفس الجهاز
+            لا يحمي من تلف الجهاز نفسه.
           </div>
           {st?.secondaryDir ? (
             <div className="space-y-2 text-sm">
               <div>
                 <span className="text-muted-foreground">المسار الحالي: </span>
-                <span dir="ltr" className="select-text break-all">{st.secondaryDir}</span>
+                <span dir="ltr" className="select-text break-all">
+                  {st.secondaryDir}
+                </span>
               </div>
               <div>
-                <span className="text-muted-foreground">النسخ في المسار الثانوي: </span>
+                <span className="text-muted-foreground">
+                  النسخ في المسار الثانوي:{" "}
+                </span>
                 <span className="tabular">{st.secondaryCount}</span>
               </div>
               <div className="flex gap-2">
-                <Button variant="outline" size="sm" onClick={pickSecondary} disabled={busy}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={pickSecondary}
+                  disabled={busy}
+                >
                   تغيير المجلد…
                 </Button>
-                <Button variant="ghost" size="sm" onClick={clearSecondary} disabled={busy}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={clearSecondary}
+                  disabled={busy}
+                >
                   إلغاء المسار الثانوي
                 </Button>
               </div>
             </div>
           ) : (
             <div className="space-y-2">
-              <div className="text-sm text-muted-foreground">لم يُضبط مسار ثانوي بعد.</div>
+              <div className="text-sm text-muted-foreground">
+                لم يُضبط مسار ثانوي بعد.
+              </div>
               <Button size="sm" onClick={pickSecondary} disabled={busy}>
                 اختيار مجلد التخزين الخارجي…
               </Button>
@@ -295,21 +331,12 @@ function BackupCard() {
           <Button onClick={doExport} disabled={busy}>
             تصدير نسخة احتياطية…
           </Button>
-          <Button variant="outline" onClick={() => setConfirm(true)} disabled={busy}>
-            استعادة نسخة سابقة…
-          </Button>
           <Button
             variant="outline"
-            onClick={async () => {
-              try {
-                const p = await api.backup.saveGuide();
-                if (p) toast.success(`تم حفظ الدليل: ${p}`);
-              } catch (e) {
-                toast.error(errMsg(e));
-              }
-            }}
+            onClick={() => setConfirm(true)}
+            disabled={busy}
           >
-            حفظ دليل الاستخدام…
+            استعادة نسخة سابقة…
           </Button>
         </div>
       </CardContent>
@@ -319,8 +346,8 @@ function BackupCard() {
           <DialogHeader className="sm:text-start">
             <DialogTitle>استعادة نسخة سابقة</DialogTitle>
             <DialogDescription>
-              سيُستبدل كل ما في البرنامج الآن بمحتوى النسخة التي تختارها. يُحفظ نسخة أمان من وضعك الحالي في مجلد النسخ
-              قبل الاستبدال.
+              سيُستبدل كل ما في البرنامج الآن بمحتوى النسخة التي تختارها. يُحفظ
+              نسخة أمان من وضعك الحالي في مجلد النسخ قبل الاستبدال.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="gap-2 sm:justify-start">
@@ -343,7 +370,9 @@ export default function SettingsPage() {
         <GeneralCard />
         <CashSettingsCard />
         <BackupCard />
-        <p className="pt-2 text-center text-xs text-muted-foreground">الإصدار {APP_VERSION}</p>
+        <p className="pt-2 text-center text-xs text-muted-foreground">
+          الإصدار {APP_VERSION}
+        </p>
       </div>
     </div>
   );

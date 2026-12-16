@@ -11,6 +11,7 @@ import * as ItemService from "./itemservice.js";
 import * as MovementService from "./movementservice.js";
 import * as ReportService from "./reportservice.js";
 import * as SettingsService from "./settingsservice.js";
+import * as ThermalService from "./thermalservice.js";
 import * as WarehouseService from "./warehouseservice.js";
 export {
     AdminService,
@@ -23,6 +24,7 @@ export {
     MovementService,
     ReportService,
     SettingsService,
+    ThermalService,
     WarehouseService
 };
 

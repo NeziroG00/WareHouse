@@ -1,5 +1,7 @@
 import { api } from "@/lib/api";
 import { DEFAULT_TEMPLATE, normalizeTemplate, type PrintTemplate } from "@/lib/context";
+import type { ThermalOptions } from "@/lib/thermal";
+import { DEFAULT_THERMAL_OPTIONS } from "@/lib/thermal";
 
 /** تفضيلات الطباعة لكل تقرير على حدة. */
 export interface PrintPref {
@@ -42,6 +44,33 @@ export async function savePrefs(kind: string, pref: PrintPref): Promise<void> {
   const all = await readAll();
   const print = { ...((all.print ?? {}) as Record<string, PrintPref>), [kind]: pref };
   await api.backup.setUIPrefs(JSON.stringify({ ...all, print }));
+}
+
+/** خيارات الطباعة الحرارية: القطع والدرج وعدد النسخ */
+export async function loadThermalOptions(): Promise<ThermalOptions> {
+  const all = await readAll();
+  const v = (all.thermalOptions ?? {}) as Partial<ThermalOptions>;
+  return {
+    cut: v.cut === "full" || v.cut === "none" ? v.cut : DEFAULT_THERMAL_OPTIONS.cut,
+    drawer: v.drawer === true,
+    copies: Math.min(3, Math.max(1, Math.round(Number(v.copies)) || 1)),
+  };
+}
+
+export async function saveThermalOptions(o: ThermalOptions): Promise<void> {
+  const all = await readAll();
+  await api.backup.setUIPrefs(JSON.stringify({ ...all, thermalOptions: o }));
+}
+
+/** عنوان الطابعة الحرارية (مثل tcp:192.168.1.50 أو cups:اسم) */
+export async function loadThermalTarget(): Promise<string> {
+  const all = await readAll();
+  return typeof all.thermalTarget === "string" ? all.thermalTarget : "";
+}
+
+export async function saveThermalTarget(value: string): Promise<void> {
+  const all = await readAll();
+  await api.backup.setUIPrefs(JSON.stringify({ ...all, thermalTarget: value }));
 }
 
 /** فلتر «المفتوحة فقط» في الذمم: مفعّل افتراضياً، ويُحفظ في ملف الإعدادات. */

@@ -5,7 +5,8 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui";
 import { api, errMsg } from "@/lib/api";
 import { formatDate, formatDateTime } from "@/lib/shared";
-import { loadPrefs, loadReceiptTemplate, savePrefs, type PrintPref } from "@/lib/prefs";
+import { loadPrefs, loadReceiptTemplate, loadThermalOptions, loadThermalTarget, saveThermalTarget, savePrefs, type PrintPref } from "@/lib/prefs";
+import { DEFAULT_THERMAL_OPTIONS, printThermalSheet, widthDots, type ThermalOptions } from "@/lib/thermal";
 import { paperMm, useSettings, useTemplate, type Orient, type PrintTemplate } from "@/lib/context";
 
 /* تنسيق ورقة التقرير. خطوط النظام عمداً (لا Cairo) كي تطابق صورة PNG المولّدة من SVG ما يظهر على الشاشة. */
@@ -90,6 +91,12 @@ export const SHEET_CSS = `
 .rs-thermal .rs-sign{margin-top:4px;gap:2px}
 .rs-thermal .rs-sign .line{margin:5px 2px 0}
 .rs-thermal .rs-foot{margin-top:2px;padding-top:1px;font-size:6.5px}
+/* الفاتورة الحرارية بالأبيض والأسود فقط: لا ألوان ولا رمادي (الطابعة تطبع نقطاً سوداء وبيضاء) */
+.rs-sheet.rs-thermal *{color:#000!important;background:transparent!important;border-color:#000!important;box-shadow:none!important;text-shadow:none!important;opacity:1!important}
+.rs-sheet.rs-thermal .rs-table td{border-bottom:1px solid #000!important}
+.rs-sheet.rs-thermal .rs-table th{border-bottom:1.5px solid #000!important}
+.rs-sheet.rs-thermal .rs-logo{filter:grayscale(1) contrast(1000%)}
+.rs-sheet.rs-thermal{background:#fff!important}
 `;
 
 const PRINT_CSS = `
@@ -375,7 +382,30 @@ export function PrintPreview({ data, onClose }: { data: SheetData; onClose: () =
     template.size === "80x82" ? "portrait" : (data.orient ?? template.orient),
   );
   const [busy, setBusy] = useState(false);
+  const [thermalTarget, setThermalTarget] = useState("");
+  const [thermalOpts, setThermalOpts] = useState<ThermalOptions>(DEFAULT_THERMAL_OPTIONS);
   const sheetRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    void loadThermalTarget().then(setThermalTarget).catch(() => undefined);
+    void loadThermalOptions().then(setThermalOpts).catch(() => undefined);
+  }, []);
+
+  const printDirect = async () => {
+    setBusy(true);
+    try {
+      await printThermalSheet(data, thermalTarget, {
+        ...thermalOpts,
+        widthPx: widthDots(template.rcWidth),
+        header: template.org || undefined,
+        footer: template.footer || undefined,
+      });
+      toast.success("أُرسلت الفاتورة إلى الطابعة");
+    } catch (e) {
+      toast.error(errMsg(e));
+    } finally {
+      setBusy(false);
+    }
+  };
   const [pref, setPref] = useState<PrintPref>({ layout: "normal", summary: false, summaryRows: 5 });
   const thermal = template.size === "80x82";
   const effOrient: Orient = !thermal && pref.layout === "landscape" ? "landscape" : orient;
@@ -464,6 +494,24 @@ export function PrintPreview({ data, onClose }: { data: SheetData; onClose: () =
             <option value={5}>5 صفوف</option>
             <option value={8}>8 صفوف</option>
           </select>
+        )}
+        {receipt && (
+          <>
+            <input
+              dir="ltr"
+              className="h-9 w-48 rounded-md border bg-background px-2 text-sm"
+              placeholder="tcp:192.168.1.50 أو cups:اسم"
+              value={thermalTarget}
+              onChange={(e) => {
+                setThermalTarget(e.target.value);
+                void saveThermalTarget(e.target.value).catch(() => undefined);
+              }}
+              aria-label="عنوان الطابعة الحرارية"
+            />
+            <Button onClick={printDirect} disabled={busy}>
+              <Printer className="size-4" /> طباعة مباشرة
+            </Button>
+          </>
         )}
         <select
           className="h-9 rounded-md border bg-background px-2 text-sm"
