@@ -44,6 +44,17 @@ export async function savePrefs(kind: string, pref: PrintPref): Promise<void> {
   await api.backup.setUIPrefs(JSON.stringify({ ...all, print }));
 }
 
+/** فلتر «المفتوحة فقط» في الذمم: مفعّل افتراضياً، ويُحفظ في ملف الإعدادات. */
+export async function loadBalancesOnlyOpen(): Promise<boolean> {
+  const all = await readAll();
+  return typeof all.balancesOnlyOpen === "boolean" ? all.balancesOnlyOpen : true;
+}
+
+export async function saveBalancesOnlyOpen(value: boolean): Promise<void> {
+  const all = await readAll();
+  await api.backup.setUIPrefs(JSON.stringify({ ...all, balancesOnlyOpen: value }));
+}
+
 /** قالب طابعة الفواتير منفصل عن قالب A4، ويُحفظ في ملف الإعدادات. */
 export async function loadReceiptTemplate(): Promise<PrintTemplate> {
   const all = await readAll();

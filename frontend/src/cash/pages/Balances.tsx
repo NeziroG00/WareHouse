@@ -34,6 +34,7 @@ import { api, errMsg, type CustomerBalance, type CustomerBalanceEntry } from "@/
 import { balancesSheet, customerSheet } from "@/cash/sheets";
 import { trace } from "@/lib/trace";
 import { directionLabel, type BalanceDirection } from "@/cash/movements";
+import { loadBalancesOnlyOpen, saveBalancesOnlyOpen } from "@/lib/prefs";
 import { MovementBadge } from "@/cash/components/MovementBadge";
 import { CorrectedBadge, Money, StatCard, TimeText, toInput, useCashSettings, useMoneyText } from "@/cash/ui";
 
@@ -115,7 +116,18 @@ export default function BalancesPage() {
   const [method, setMethod] = useState<"drawer" | "outside">("drawer");
   const [reason, setReason] = useState("");
   const [query, setQuery] = useState("");
-  const [onlyOwing, setOnlyOwing] = useState(false);
+  const [onlyOwing, setOnlyOwing] = useState(true);
+
+  // استعادة حالة فلتر «المفتوحة فقط» المحفوظة عند فتح الصفحة
+  useEffect(() => {
+    void loadBalancesOnlyOpen().then(setOnlyOwing).catch(() => undefined);
+  }, []);
+
+  const toggleOnlyOwing = () => {
+    const next = !onlyOwing;
+    setOnlyOwing(next);
+    void saveBalancesOnlyOpen(next).catch((e) => toast.error(errMsg(e)));
+  };
   const [expanded, setExpanded] = useState<number | null>(null);
   const [fix, setFix] = useState<{ customer: CustomerBalance; entry: CustomerBalanceEntry } | null>(null);
   const [fixAmount, setFixAmount] = useState("");
@@ -309,7 +321,7 @@ export default function BalancesPage() {
                 size="sm"
                 variant={onlyOwing ? "default" : "outline"}
                 aria-pressed={onlyOwing}
-                onClick={() => setOnlyOwing((v) => !v)}
+                onClick={toggleOnlyOwing}
               >
                 المفتوحة فقط
               </Button>
