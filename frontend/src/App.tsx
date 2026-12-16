@@ -86,7 +86,7 @@ const SHORTCUT_GROUPS: { title: string; items: [string, string][] }[] = [
 const isCashPage = (key: PageKey) => key.startsWith("cash");
 const isAccountsPage = (key: PageKey) => key.startsWith("accounts");
 
-/** أزرار الوحدات داخل القائمة الجانبية في وضع ملء الشاشة. */
+/** أزرار الوحدات داخل القائمة الجانبية في وضع ملء الشاشة: صف أفقي بالأيقونات، والقسم النشط يُظهر اسمه. */
 function ModuleSwitch({
   active,
   onSwitch,
@@ -94,20 +94,30 @@ function ModuleSwitch({
   active: string;
   onSwitch: (m: "stock" | "cash" | "accounts") => void;
 }) {
+  const items = [
+    { key: "stock", label: "المخزن", Icon: Warehouse },
+    { key: "cash", label: "الصندوق", Icon: Wallet },
+    { key: "accounts", label: "الذمم", Icon: CircleDollarSign },
+  ] as const;
   return (
-    <div className="sidebar-module-switch" aria-label="الوحدات">
-      <button type="button" className={cn(active === "stock" && "active")} onClick={() => onSwitch("stock")}>
-        <Warehouse className="size-4" />
-        المخزن
-      </button>
-      <button type="button" className={cn(active === "cash" && "active")} onClick={() => onSwitch("cash")}>
-        <Wallet className="size-4" />
-        الصندوق
-      </button>
-      <button type="button" className={cn(active === "accounts" && "active")} onClick={() => onSwitch("accounts")}>
-        <CircleDollarSign className="size-4" />
-        الذمم
-      </button>
+    <div className="sidebar-module-switch" role="group" aria-label="الوحدات">
+      {items.map(({ key, label, Icon }) => {
+        const on = active === key;
+        return (
+          <button
+            key={key}
+            type="button"
+            title={label}
+            aria-label={label}
+            aria-pressed={on}
+            className={cn(on && "active")}
+            onClick={() => onSwitch(key)}
+          >
+            <Icon className="size-4 shrink-0" />
+            {on && <span className="truncate">{label}</span>}
+          </button>
+        );
+      })}
     </div>
   );
 }

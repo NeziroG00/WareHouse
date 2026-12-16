@@ -510,7 +510,7 @@ main.flex-1 {
 
 /* أزرار الوحدات داخل القائمة الجانبية في وضع ملء الشاشة: تظهر بحركة ناعمة سريعة */
 .sidebar-module-switch {
-  display: grid;
+  display: flex;
   gap: 4px;
   margin-bottom: 10px;
   padding: 4px;
@@ -527,15 +527,20 @@ main.flex-1 {
   align-items: center;
   gap: 8px;
   height: 34px;
-  width: 100%;
+  min-width: 34px;
+  justify-content: center;
   border: 0;
   border-radius: 8px;
-  padding-inline: 10px;
+  padding-inline: 8px;
   background: transparent;
   color: var(--muted-foreground);
   font-size: 13px;
   font-weight: 700;
   transition: background-color 150ms ease, color 150ms ease;
+}
+.sidebar-module-switch button.active {
+  flex: 1 1 auto;
+  justify-content: flex-start;
 }
 .sidebar-module-switch button:hover {
   background: var(--module-accent-soft);
