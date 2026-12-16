@@ -74,6 +74,35 @@ export function monthRange(month: string): { from: string; to: string } | null {
   return { from: new Date(y, m - 1, 1).toISOString(), to: new Date(y, m, 1).toISOString() };
 }
 
+/** نطاق فترة موحّد: today | week (آخر 7 أيام) | day | month | custom (من–إلى) | all */
+export function periodRange(
+  period: string,
+  day: string,
+  month: string,
+  from: string,
+  to: string,
+): { from: string; to: string } | null {
+  const now = new Date();
+  const ymd = (d: Date) =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  if (period === "today") return dayRange(ymd(now));
+  if (period === "week") {
+    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6);
+    const end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+    return { from: start.toISOString(), to: end.toISOString() };
+  }
+  if (period === "day") return day ? dayRange(day) : null;
+  if (period === "month") return month ? monthRange(month) : null;
+  if (period === "custom") {
+    if (!from || !to) return null;
+    const a = dayRange(from);
+    const b = dayRange(to);
+    if (!a || !b || b.to <= a.from) return null;
+    return { from: a.from, to: b.to };
+  }
+  return null;
+}
+
 /* ---------- بناء جداول تقارير المخزن للطباعة ---------- */
 
 const join = (parts: (string | undefined | false)[]) => parts.filter(Boolean).join(" · ");

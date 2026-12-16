@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Package, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Badge, Button, Card, Input, Panel, PanelHeader, PanelStat, Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui";
@@ -13,6 +13,8 @@ export default function ItemsPage({ onMove }: { onMove: (kind: MoveKind, itemId?
   const [wh, setWh] = useState(0); // 0 = الكل
   const [search, setSearch] = useState("");
   const [showInactive, setShowInactive] = useState(false);
+  const [status, setStatus] = useState<"all" | "low" | "near">("all");
+  const [sort, setSort] = useState<"name" | "status">("status");
   const [items, setItems] = useState<Item[] | null>(null);
   const [dialog, setDialog] = useState<{ open: boolean; item?: Item }>({ open: false });
   const { goTo } = useAppActions();
@@ -35,6 +37,17 @@ export default function ItemsPage({ onMove }: { onMove: (kind: MoveKind, itemId?
   useEffect(() => {
     void load();
   }, [load]);
+
+  // الفلاتر والترتيب يعملان على القائمة المحمّلة (أسرع من إعادة الاستعلام)
+  const shownItems = useMemo(() => {
+    const list = (items ?? []).filter((i) => status === "all" || i.alert === status);
+    const rank = { low: 0, near: 1, ok: 2 } as Record<string, number>;
+    return [...list].sort((a, b) =>
+      sort === "status"
+        ? (rank[a.alert] ?? 3) - (rank[b.alert] ?? 3) || a.name.localeCompare(b.name, "ar")
+        : a.name.localeCompare(b.name, "ar"),
+    );
+  }, [items, status, sort]);
 
   const chip = (id: number, label: string) => (
     <button
@@ -96,6 +109,40 @@ export default function ItemsPage({ onMove }: { onMove: (kind: MoveKind, itemId?
             </label>
           </div>
 
+          <div className="mb-3 flex flex-wrap items-center gap-2">
+            {(
+              [
+                { v: "all", l: "الكل" },
+                { v: "low", l: "العجز فقط" },
+                { v: "near", l: "قارب على النفاد" },
+              ] as const
+            ).map((o) => (
+              <button
+                key={o.v}
+                type="button"
+                onClick={() => setStatus(o.v)}
+                className={cn(
+                  "rounded-full border px-3 py-1 text-xs transition-colors",
+                  status === o.v ? "border-primary bg-primary text-primary-foreground" : "bg-background hover:bg-accent",
+                )}
+              >
+                {o.l}
+              </button>
+            ))}
+            <span className="mx-2 h-5 border-s" />
+            <label className="flex items-center gap-2 text-sm text-muted-foreground">
+              ترتيب:
+              <select
+                className="h-8 rounded-md border bg-background px-2 text-sm"
+                value={sort}
+                onChange={(e) => setSort(e.target.value as "name" | "status")}
+              >
+                <option value="status">حسب الحالة (العجز أولاً)</option>
+                <option value="name">حسب الاسم</option>
+              </select>
+            </label>
+          </div>
+
           <Panel>
             <PanelHeader
               title="الأصناف والأرصدة"
@@ -104,6 +151,9 @@ export default function ItemsPage({ onMove }: { onMove: (kind: MoveKind, itemId?
                 <div className="flex items-end gap-5">
                   <PanelStat label="عدد الأصناف" className="text-end">
                     <span className="tabular">{items?.length ?? 0}</span>
+                  </PanelStat>
+                  <PanelStat label="قارب على النفاد" className="text-end">
+                    <span className="tabular">{items?.filter((i) => i.alert === "near").length ?? 0}</span>
                   </PanelStat>
                   <PanelStat label="منخفضة" tone="bad" className="text-end">
                     <span className="tabular">{items?.filter((i) => i.alert === "low").length ?? 0}</span>
@@ -114,7 +164,7 @@ export default function ItemsPage({ onMove }: { onMove: (kind: MoveKind, itemId?
             <div className="p-2">
               {items === null ? (
                 <Empty>جارٍ التحميل…</Empty>
-              ) : items.length === 0 ? (
+              ) : shownItems.length === 0 ? (
                 <Empty>لا توجد أصناف مطابقة.</Empty>
               ) : (
                 <Table stickyHeader>
@@ -129,7 +179,7 @@ export default function ItemsPage({ onMove }: { onMove: (kind: MoveKind, itemId?
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {items.map((i) => (
+                    {shownItems.map((i) => (
                       <TableRow key={i.id} className={i.isActive ? "" : "opacity-60"}>
                         <TableCell className="font-medium">
                           {i.name} {!i.isActive && <Badge variant="secondary">معطّل</Badge>}

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Input, Panel, PanelHeader, PanelStat, Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui";
 import { api, errMsg, type Named, type Report } from "@/lib/api";
-import { dayRange, monthRange, reportSheet } from "@/lib/shared";
+import { periodRange, reportSheet } from "@/lib/shared";
 import { Empty, ExportButton, FilterSelect, PageHeader, PrintButton, Th, TYPE_LABEL } from "@/components/common";
 import { BarChart3 } from "lucide-react";
 
@@ -18,6 +18,8 @@ export default function ReportsPage() {
   const [dept, setDept] = useState(ALL);
   const [period, setPeriod] = useState("month"); // all | day | month
   const [day, setDay] = useState("");
+  const [rangeFrom, setRangeFrom] = useState("");
+  const [rangeTo, setRangeTo] = useState("");
   const [month, setMonth] = useState(() => {
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
@@ -35,15 +37,14 @@ export default function ReportsPage() {
 
   const filter = useMemo(() => {
     let range: { from: string; to: string } | null = null;
-    if (period === "day" && day) range = dayRange(day);
-    if (period === "month" && month) range = monthRange(month);
+    range = periodRange(period, day, month, rangeFrom, rangeTo);
     return {
       warehouseId: wh === ALL ? 0 : Number(wh),
       departmentId: dept === ALL ? 0 : Number(dept),
       from: range?.from ?? "",
       to: range?.to ?? "",
     };
-  }, [wh, dept, period, day, month]);
+  }, [wh, dept, period, day, month, rangeFrom, rangeTo]);
 
   useEffect(() => {
     api.reports
@@ -97,10 +98,19 @@ export default function ReportsPage() {
           options={[
             { value: "all", label: "كل الفترات" },
             { value: "day", label: "يوم" },
-            { value: "month", label: "شهر" },
+            { value: "today", label: "اليوم" },
+{ value: "week", label: "آخر 7 أيام" },
+{ value: "month", label: "شهر" },
+{ value: "custom", label: "فترة مخصصة" },
           ]}
         />
-        {period === "day" && (
+        {period === "custom" && (
+<>
+<Input type="date" dir="ltr" className="w-40" value={rangeFrom} onChange={(e) => setRangeFrom(e.target.value)} />
+<Input type="date" dir="ltr" className="w-40" value={rangeTo} onChange={(e) => setRangeTo(e.target.value)} />
+</>
+)}
+{period === "day" && (
           <Input type="date" dir="ltr" className="w-44" value={day} onChange={(e) => setDay(e.target.value)} />
         )}
         {period === "month" && (

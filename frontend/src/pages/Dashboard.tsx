@@ -1,8 +1,9 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { useAppActions } from "@/lib/context";
 import { AlertTriangle, Bell, PackageX } from "lucide-react";
 import { toast } from "sonner";
 import { Empty, MovementTable, PageHeader } from "@/components/common";
-import { Panel, PanelHeader } from "@/components/ui";
+import { Panel, PanelHeader, Button } from "@/components/ui";
 import { api, errMsg, type Dashboard, type Item } from "@/lib/api";
 
 type StatTone = "neutral" | "bad" | "warn";
@@ -65,11 +66,18 @@ export default function DashboardPage() {
       .catch((e) => toast.error(errMsg(e)));
   }, []);
 
+  const { openMovement, goTo } = useAppActions();
+
   if (!d) return <div className="text-muted-foreground">جارٍ التحميل…</div>;
 
   return (
     <div>
-      <PageHeader title="لوحة التحكم" />
+      <PageHeader title="لوحة التحكم">
+        <Button onClick={() => openMovement()}>حركة جديدة</Button>
+        <Button variant="outline" onClick={() => goTo("inventory")}>بدء الجرد</Button>
+        <Button variant="outline" onClick={() => goTo("items")}>الأصناف والأرصدة</Button>
+        <Button variant="outline" onClick={() => goTo("reports")}>التقارير</Button>
+      </PageHeader>
       <div className="mb-5 grid grid-cols-2 gap-4 md:grid-cols-5">
         <Stat label="الأصناف النشطة" value={d.itemCount} />
         <Stat label="المستودعات" value={d.warehouseCount} />

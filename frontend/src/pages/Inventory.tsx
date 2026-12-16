@@ -1,3 +1,4 @@
+import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Button, Card, Input, Panel, PanelHeader, PanelStat, Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui";
@@ -89,6 +90,18 @@ export default function InventoryPage() {
     }
   };
 
+
+  // Enter في خانة الكمية ينقل التركيز إلى الكمية التالية في الجدول
+  const focusNextOnEnter = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== "Enter" || !(e.target instanceof HTMLInputElement)) return;
+    const inputs = Array.from(e.currentTarget.querySelectorAll<HTMLInputElement>("input"));
+    const idx = inputs.indexOf(e.target);
+    if (idx >= 0 && idx + 1 < inputs.length) {
+      e.preventDefault();
+      inputs[idx + 1].focus();
+    }
+  };
+
   return (
     <div>
       <PageHeader title="الجرد وتسوية الرصيد">
@@ -148,6 +161,7 @@ export default function InventoryPage() {
               {shown.length === 0 ? (
                 <Empty>لا توجد أصناف في هذا المستودع.</Empty>
               ) : (
+                <div onKeyDown={focusNextOnEnter}>
                 <Table stickyHeader>
                   <TableHeader>
                     <TableRow>
@@ -179,6 +193,7 @@ export default function InventoryPage() {
                     })}
                   </TableBody>
                 </Table>
+                </div>
               )}
             </div>
           </Panel>

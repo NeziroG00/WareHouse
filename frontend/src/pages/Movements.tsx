@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Button, Input, Panel, PanelFooter, PanelHeader, PanelStat } from "@/components/ui";
 import { api, errMsg, type Movement, type Named } from "@/lib/api";
-import { dayRange, monthRange, movementsSheet } from "@/lib/shared";
+import { movementsSheet, periodRange } from "@/lib/shared";
 import { ExportButton, FilterSelect, MovementTable, PageHeader, PrintButton } from "@/components/common";
 import { useSettings } from "@/lib/context";
 
@@ -27,6 +27,8 @@ export default function MovementsPage({ adminActive = false }: { adminActive?: b
 	const [type, setType] = useState(ALL);
 	const [period, setPeriod] = useState("all"); // all | day | month
 	const [day, setDay] = useState("");
+	const [rangeFrom, setRangeFrom] = useState("");
+	const [rangeTo, setRangeTo] = useState("");
 	const [month, setMonth] = useState("");
 	const [search, setSearch] = useState("");
 	const [offset, setOffset] = useState(0);
@@ -43,13 +45,12 @@ export default function MovementsPage({ adminActive = false }: { adminActive?: b
 	}, []);
 
 	// أي تغيير في الفلاتر يعيد الصفحة إلى البداية
-	useEffect(() => setOffset(0), [wh, dept, type, period, day, month, search]);
+	useEffect(() => setOffset(0), [wh, dept, type, period, day, month, search, rangeFrom, rangeTo]);
 
 	// الفلاتر الحالية (بدون ترقيم الصفحات) تُستخدم للعرض وللتصدير معاً
 	const filters = useMemo(() => {
 		let range: { from: string; to: string } | null = null;
-		if (period === "day" && day) range = dayRange(day);
-		if (period === "month" && month) range = monthRange(month);
+		range = periodRange(period, day, month, rangeFrom, rangeTo);
 		return {
 			warehouseId: wh === ALL ? 0 : Number(wh),
 			departmentId: dept === ALL ? 0 : Number(dept),
@@ -58,7 +59,7 @@ export default function MovementsPage({ adminActive = false }: { adminActive?: b
 			to: range?.to ?? "",
 			search,
 		};
-	}, [wh, dept, type, period, day, month, search]);
+	}, [wh, dept, type, period, day, month, search, rangeFrom, rangeTo]);
 
 	const load = useCallback(async () => {
 		try {
@@ -122,10 +123,19 @@ export default function MovementsPage({ adminActive = false }: { adminActive?: b
 					options={[
 						{ value: "all", label: "كل الفترات" },
 						{ value: "day", label: "يوم" },
-						{ value: "month", label: "شهر" },
+						{ value: "today", label: "اليوم" },
+{ value: "week", label: "آخر 7 أيام" },
+{ value: "month", label: "شهر" },
+{ value: "custom", label: "فترة مخصصة" },
 					]}
 				/>
-				{period === "day" && (
+				{period === "custom" && (
+<>
+<Input type="date" dir="ltr" className="w-40" value={rangeFrom} onChange={(e) => setRangeFrom(e.target.value)} />
+<Input type="date" dir="ltr" className="w-40" value={rangeTo} onChange={(e) => setRangeTo(e.target.value)} />
+</>
+)}
+{period === "day" && (
 					<Input type="date" dir="ltr" className="w-44" value={day} onChange={(e) => setDay(e.target.value)} />
 				)}
 				{period === "month" && (

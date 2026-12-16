@@ -10,6 +10,7 @@ import {
   Minus,
   PackageX,
   Printer,
+  ShieldAlert,
   type LucideIcon,
 } from "lucide-react";
 import {
@@ -633,33 +634,49 @@ function AlertGroup({ title, tone, icon, items }: { title: string; tone: string;
 }
 
 /** تنبيه يظهر مرة واحدة عند فتح البرنامج إذا وُجدت أصناف في العجز أو قاربت على النفاد. */
+/** يعيد رسالة تنبيه إن لم تُنشأ نسخة احتياطية منذ أسبوع أو أكثر، وإلا null. */
+const BACKUP_WARN_DAYS = 7;
+export function backupWarning(lastIso: string): string | null {
+  if (!lastIso) return "لم تُنشأ أي نسخة احتياطية بعد.";
+  const t = Date.parse(lastIso);
+  if (Number.isNaN(t)) return null;
+  const days = Math.floor((Date.now() - t) / 86_400_000);
+  return days >= BACKUP_WARN_DAYS ? `آخر نسخة احتياطية قبل ${days} يوماً.` : null;
+}
+
 export function StartupAlert() {
   const [open, setOpen] = useState(false);
   const [low, setLow] = useState<Item[]>([]);
   const [near, setNear] = useState<Item[]>([]);
+  const [backupMsg, setBackupMsg] = useState<string | null>(null);
   const checked = useRef(false);
 
   useEffect(() => {
     if (checked.current) return;
     checked.current = true;
-    api.dashboard
-      .get()
-      .then((d) => {
-        setLow(d.low);
-        setNear(d.near);
-        if (d.low.length + d.near.length > 0) setOpen(true);
-      })
-      .catch(() => {
-        /* التنبيه اختياري؛ لا نزعج المستخدم بخطأ هنا */
-      });
+    Promise.allSettled([api.dashboard.get(), api.backup.status()]).then(([dash, bk]) => {
+      let show = false;
+      if (dash.status === "fulfilled") {
+        setLow(dash.value.low);
+        setNear(dash.value.near);
+        if (dash.value.low.length + dash.value.near.length > 0) show = true;
+      }
+      // التنبيه اختياري؛ أي خطأ هنا يُتجاهل بصمت
+      if (bk.status === "fulfilled") {
+        const msg = backupWarning(bk.value.lastBackupAt);
+        setBackupMsg(msg);
+        if (msg) show = true;
+      }
+      if (show) setOpen(true);
+    });
   }, []);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent className="max-w-lg">
         <DialogHeader className="sm:text-start">
-          <DialogTitle>تنبيه المخزون</DialogTitle>
-          <DialogDescription>هناك أصناف تحتاج إلى انتباهك قبل بدء العمل.</DialogDescription>
+          <DialogTitle>تنبيهات عند بدء التشغيل</DialogTitle>
+          <DialogDescription>أمور تحتاج إلى انتباهك قبل بدء العمل.</DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
           <AlertGroup title="عجز" tone="text-red-600" icon={<PackageX className="size-4" />} items={low} />
@@ -669,6 +686,15 @@ export function StartupAlert() {
             icon={<AlertTriangle className="size-4" />}
             items={near}
           />
+          {backupMsg && (
+            <div className="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+              <ShieldAlert className="mt-0.5 size-4 shrink-0" />
+              <div>
+                <div className="font-semibold">النسخ الاحتياطي</div>
+                <div>{backupMsg} يُنصح بإنشاء نسخة من الإعدادات.</div>
+              </div>
+            </div>
+          )}
         </div>
         <DialogFooter className="sm:justify-start">
           <Button onClick={() => setOpen(false)}>حسناً</Button>
