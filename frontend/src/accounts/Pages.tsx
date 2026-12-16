@@ -30,7 +30,7 @@ export function AccountsLedgerPage() {
         {entries.length === 0 ? (
           <Empty>لا توجد حركات حسابات مسجلة.</Empty>
         ) : (
-          <Table>
+          <Table stickyHeader>
             <TableHeader>
               <TableRow>
                 <Th>الزبون</Th>
@@ -102,7 +102,7 @@ export function AccountsReportsPage() {
         {withDebt.length === 0 ? (
           <Empty>لا توجد أرصدة حالية.</Empty>
         ) : (
-          <Table>
+          <Table stickyHeader>
             <TableHeader>
               <TableRow>
                 <Th>الزبون</Th>

@@ -148,7 +148,7 @@ export default function InventoryPage() {
               {shown.length === 0 ? (
                 <Empty>لا توجد أصناف في هذا المستودع.</Empty>
               ) : (
-                <Table>
+                <Table stickyHeader>
                   <TableHeader>
                     <TableRow>
                       <Th>الصنف</Th>

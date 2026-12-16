@@ -117,7 +117,7 @@ export default function ItemsPage({ onMove }: { onMove: (kind: MoveKind, itemId?
               ) : items.length === 0 ? (
                 <Empty>لا توجد أصناف مطابقة.</Empty>
               ) : (
-                <Table>
+                <Table stickyHeader>
                   <TableHeader>
                     <TableRow>
                       <Th>الصنف</Th>

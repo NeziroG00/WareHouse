@@ -163,6 +163,15 @@ export function Th({ children, className }: { children?: ReactNode; className?: 
   return <TableHead className={cn("text-start", className)}>{children}</TableHead>;
 }
 
+/** عرض اختصار لوحة المفاتيح بشكل موحّد في كل الأزرار. */
+export function Kbd({ children }: { children: ReactNode }) {
+  return (
+    <kbd dir="ltr" className="ms-auto rounded bg-background/25 px-1.5 py-0.5 text-xs font-normal opacity-90">
+      {children}
+    </kbd>
+  );
+}
+
 export function Empty({
   children,
   icon: Icon = Inbox,

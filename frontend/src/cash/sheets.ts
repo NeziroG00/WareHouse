@@ -183,6 +183,43 @@ export function correctionsSheet(
 }
 
 /** كشف حساب زبون واحد: جميع حركاته بالترتيب الزمني مع الرصيد بعد كل حركة. */
+/** كشف جميع الذمم: إجماليات حسب الاتجاه، ثم الحسابات المفتوحة مرتبة بالرصيد. */
+export function balancesSheet(rows: CustomerBalance[], fmt: Fmt, mode: DateMode): SheetData {
+  const owed = rows.filter((r) => r.direction === "customer_owes");
+  const toCust = rows.filter((r) => r.direction !== "customer_owes");
+  const sum = (xs: CustomerBalance[]) => xs.reduce((s, r) => s + r.remainingMinor, 0);
+  const open = rows.filter((r) => r.remainingMinor > 0).sort((a, b) => b.remainingMinor - a.remainingMinor);
+  return {
+    kind: "balances",
+    title: "كشف الذمم",
+    subtitle: `عدد الحسابات: ${rows.length}  |  المفتوحة: ${open.length}`,
+    sections: [
+      {
+        columns: ["البند", "القيمة"],
+        rows: [
+          ["دَين على الزبائن (يدفعون لنا)", fmt(sum(owed))],
+          ["باقي للزبائن (ندفع لهم)", fmt(sum(toCust))],
+          ["عدد الحسابات المفتوحة", String(open.length)],
+        ],
+        numbered: false,
+      },
+      {
+        heading: "الحسابات المفتوحة",
+        columns: ["الزبون", "الهاتف", "النوع", "الرصيد", "آخر تحديث"],
+        rows: open.map((r) => [
+          r.customerName,
+          r.customerPhone || "—",
+          directionLabel(r.direction),
+          fmt(r.remainingMinor),
+          formatDateTime(r.updatedAt, mode),
+        ]),
+        emptyText: "لا توجد حسابات مفتوحة.",
+        numbered: true,
+      },
+    ],
+  };
+}
+
 export function customerSheet(r: CustomerBalance, fmt: Fmt, mode: DateMode): SheetData {
   const chrono = [...r.entries].sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id - b.id);
   const up = r.entries.reduce((sum, e) => sum + (e.deltaMinor > 0 ? e.deltaMinor : 0), 0);

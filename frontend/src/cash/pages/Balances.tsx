@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   Plus,
@@ -31,13 +31,21 @@ import {
 } from "@/components/ui";
 import { ConfirmDialog, Empty, PageHeader, PageSkeleton, PrintButton, Th } from "@/components/common";
 import { api, errMsg, type CustomerBalance, type CustomerBalanceEntry } from "@/cash/api";
-import { customerSheet } from "@/cash/sheets";
+import { balancesSheet, customerSheet } from "@/cash/sheets";
 import { trace } from "@/lib/trace";
 import { directionLabel, type BalanceDirection } from "@/cash/movements";
 import { MovementBadge } from "@/cash/components/MovementBadge";
 import { CorrectedBadge, Money, StatCard, TimeText, toInput, useCashSettings, useMoneyText } from "@/cash/ui";
 
 type AdjustKind = "increase" | "decrease" | "set";
+
+/** طلب «حساب جديد» من خارج الصفحة (الاختصار أو الشريط الجانبي): يُنفَّذ فوراً إن كانت الصفحة مفتوحة، وإلا عند فتحها. */
+let pendingNewAccount = false;
+let newAccountListener: (() => void) | null = null;
+export function requestNewAccount() {
+  if (newAccountListener) newAccountListener();
+  else pendingNewAccount = true;
+}
 
 /** نصوص الإجراء تختلف حسب الاتجاه: الدَين على الزبون عكس الباقي للزبون. */
 function actionText(dir: BalanceDirection, kind: AdjustKind) {
@@ -186,6 +194,21 @@ export default function BalancesPage() {
     setOpen(true);
   };
 
+  // تسجيل مستمع طلب الحساب الجديد (وتنفيذ الطلب المعلّق إن وُجد)
+  const openNewRef = useRef<() => void>(() => {});
+  openNewRef.current = () => openDialog(undefined, "increase");
+  useEffect(() => {
+    const run = () => openNewRef.current();
+    newAccountListener = run;
+    if (pendingNewAccount) {
+      pendingNewAccount = false;
+      run();
+    }
+    return () => {
+      if (newAccountListener === run) newAccountListener = null;
+    };
+  }, []);
+
   const info = actionText(dir, kind);
 
   const submit = async () => {
@@ -237,8 +260,9 @@ export default function BalancesPage() {
   return (
     <div>
       <PageHeader title="الذمم: دَين الزبائن وباقي الزبائن">
-        <Button variant="success" onClick={() => openDialog(undefined, "increase")}>
+        <Button title="Ctrl+N" onClick={() => openDialog(undefined, "increase")}>
           <Plus className="size-4" /> حساب جديد
+          <kbd dir="ltr" className="ms-1 rounded bg-white/20 px-1.5 py-0.5 text-xs">Ctrl+N</kbd>
         </Button>
       </PageHeader>
 
@@ -266,6 +290,11 @@ export default function BalancesPage() {
           description="كل حركة تُحفظ ولا تُحذف، ويُصحَّح الخطأ بحركة تصحيح. اضغط على الزبون لعرض سجل حركاته."
           trailing={
             <div className="flex flex-wrap items-center gap-2">
+              <PrintButton
+                size="sm"
+                label="طباعة الكشف"
+                build={() => balancesSheet(rows, fmt, settings.dateDisplay)}
+              />
               <div className="relative">
                 <Search className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
@@ -295,7 +324,7 @@ export default function BalancesPage() {
           ) : visible.length === 0 ? (
             <Empty icon={Search}>لا يوجد زبون يطابق البحث أو الفلتر.</Empty>
           ) : (
-            <Table>
+            <Table stickyHeader>
               <TableHeader>
                 <TableRow>
                   <Th>الزبون</Th>
@@ -322,7 +351,7 @@ export default function BalancesPage() {
                             )}
                             {r.customerName}
                             <span
-                              className={`rounded px-1.5 py-0.5 text-[11px] font-normal ${
+                              className={`rounded px-1.5 py-0.5 text-xs font-normal ${
                                 owesUs ? "bg-amber-50 text-amber-800" : "bg-emerald-50 text-emerald-800"
                               }`}
                             >

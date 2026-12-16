@@ -39,6 +39,7 @@ export const buttonVariants = cva(
         outline: "border border-border bg-background shadow-xs hover:bg-accent hover:text-accent-foreground",
         secondary: "bg-secondary text-secondary-foreground shadow-xs hover:bg-secondary/80",
         success: "bg-emerald-700 text-white shadow-xs hover:bg-emerald-800",
+        orange: "bg-orange-500 text-white shadow-xs hover:bg-orange-600",
         ghost: "hover:bg-accent hover:text-accent-foreground",
       },
       size: {

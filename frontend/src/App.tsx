@@ -21,8 +21,8 @@ import {
   Plus,
   Lock as LockIcon,
 } from "lucide-react";
-import { Button, Toaster } from "@/components/ui";
-import { AdminMode, GUIDE_PROMPT_ENABLED, GuidePrompt, StartupAlert } from "@/components/common";
+import { Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Toaster } from "@/components/ui";
+import { AdminMode, GUIDE_PROMPT_ENABLED, GuidePrompt, Kbd, StartupAlert } from "@/components/common";
 import { MovementDialog } from "@/components/MovementDialog";
 import { AppActionsProvider, SettingsProvider, TemplateProvider, type PageKey } from "@/lib/context";
 import type { MoveKind } from "@/lib/api";
@@ -42,11 +42,45 @@ import CashCorrectionsPage from "@/cash/pages/Corrections";
 import CashCurrentPage from "@/cash/pages/Current";
 import CashDaysPage from "@/cash/pages/Days";
 import CashReportsPage from "@/cash/pages/Reports";
-import BalancesPage from "@/cash/pages/Balances";
+import BalancesPage, { requestNewAccount } from "@/cash/pages/Balances";
 // صفحات الحسابات والذمم
 import { AccountsLedgerPage, AccountsReportsPage } from "@/accounts/Pages";
 
 type AppModule = "stock" | "cash" | "accounts";
+
+const SHORTCUT_GROUPS: { title: string; items: [string, string][] }[] = [
+  {
+    title: "عام",
+    items: [
+      ["Ctrl+/", "عرض هذه القائمة"],
+      ["F11", "ملء الشاشة"],
+      ["Esc", "الخروج من ملء الشاشة"],
+      ["Ctrl+Shift+1 / 2 / 3", "تبديل بين المخزن والصندوق والذمم"],
+    ],
+  },
+  {
+    title: "المخزن",
+    items: [
+      ["Ctrl+N", "حركة جديدة"],
+      ["Ctrl+1 … 8", "التنقل بين الصفحات"],
+    ],
+  },
+  {
+    title: "الصندوق",
+    items: [
+      ["Ctrl+M", "تسجيل مصروف"],
+      ["Ctrl+E", "إغلاق الجلسة"],
+    ],
+  },
+  {
+    title: "الذمم",
+    items: [
+      ["Ctrl+N", "حساب جديد (داخل الذمم)"],
+      ["Ctrl+Shift+N", "حساب جديد من أي وحدة"],
+      ["Ctrl+F", "البحث في الحسابات"],
+    ],
+  },
+];
 
 // يعتمد التنقل بين الوحدتين على الصفحة النشطة، ويمنع اختلاط أقسام المخزن والصندوق.
 const isCashPage = (key: PageKey) => key.startsWith("cash");
@@ -67,6 +101,7 @@ export default function App() {
   const fullscreenRef = useRef(false);
   const [cashExpenseOpen, setCashExpenseOpen] = useState(false);
   const [cashCloseOpen, setCashCloseOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [cashVersion, setCashVersion] = useState(0); // يتغيّر بعد أي تسجيل أو إغلاق في الصندوق
 
   const openMove = (kind: MoveKind = "in", itemId?: number) =>
@@ -79,10 +114,24 @@ export default function App() {
     else setPage("accountsCustomers");
   };
 
+  // فتح نافذة «حساب جديد» في الذمم، مع الانتقال إليها إن لم تكن مفتوحة.
+  const openNewAccount = () => {
+    setActiveModule("accounts");
+    setPage("accountsCustomers");
+    requestNewAccount();
+  };
+
   // اختصارات لوحة المفاتيح: نستخدم e.code لتعمل مع لوحة المفاتيح العربية.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+
+      // Ctrl+/ يعرض قائمة الاختصارات (يُغلقها إن كانت مفتوحة)
+      if (e.code === "Slash" && !e.shiftKey) {
+        e.preventDefault();
+        setShortcutsOpen((v) => !v);
+        return;
+      }
 
       // تبديل الوحدات باختصار منفصل لا يتعارض مع تنقل الصفحات.
       if (
@@ -101,6 +150,14 @@ export default function App() {
         return;
       }
 
+      // Ctrl+Shift+N: حساب جديد من أي وحدة
+      if (e.shiftKey && e.code === "KeyN") {
+        e.preventDefault();
+        if (document.querySelector('[role="dialog"]')) return;
+        openNewAccount();
+        return;
+      }
+
       if (e.shiftKey) return;
       const isN = e.code === "KeyN";
       const isM = e.code === "KeyM";
@@ -108,7 +165,9 @@ export default function App() {
       if (!isN && !isM && !isE) return;
       e.preventDefault();
       if (document.querySelector('[role="dialog"]')) return;
-      if (isN) {
+      if (isN && activeModule === "accounts") {
+        openNewAccount();
+      } else if (isN) {
         setActiveModule("stock");
         setMove({ open: true, kind: "in" });
       } else if (isM) {
@@ -121,7 +180,7 @@ export default function App() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [activeModule]);
 
   useEffect(() => {
     Promise.all([Window.IsMaximised(), Window.IsFullscreen()])
@@ -413,12 +472,7 @@ export default function App() {
                           title="Ctrl+N"
                         >
                           <Plus className="size-4" /> حركة
-                          <span
-                            dir="ltr"
-                            className="ms-auto text-xs opacity-70"
-                          >
-                            Ctrl+N
-                          </span>
+                          <Kbd>Ctrl+N</Kbd>
                         </Button>
                         {NAV.slice(0, 6).map(({ key, label, icon }) =>
                           navItem(key, label, icon),
@@ -443,17 +497,11 @@ export default function App() {
                           </div>
                         </div>
                         <Button
-                          variant="outline"
                           onClick={() => setCashExpenseOpen(true)}
                           title="Ctrl+M"
                         >
                           <Plus className="size-4" /> مصروف صندوق
-                          <span
-                            dir="ltr"
-                            className="ms-auto text-xs opacity-60"
-                          >
-                            Ctrl+M
-                          </span>
+                          <Kbd>Ctrl+M</Kbd>
                         </Button>
                         <Button
                           className="mb-1"
@@ -462,12 +510,7 @@ export default function App() {
                           title="Ctrl+E"
                         >
                           <LockIcon className="size-4" /> إغلاق الجلسة
-                          <span
-                            dir="ltr"
-                            className="ms-auto text-xs opacity-60"
-                          >
-                            Ctrl+E
-                          </span>
+                          <Kbd>Ctrl+E</Kbd>
                         </Button>
                         {CASH_NAV.map(({ key, label, icon }) =>
                           navItem(key, label, icon),
@@ -485,7 +528,7 @@ export default function App() {
                             />
                           </div>
                           <div className="min-w-0">
-                            <div className="text-sm font-bold">الذمئم</div>
+                            <div className="text-sm font-bold">الذمم</div>
                             <div className="text-xs text-muted-foreground">
                               العملاء والدفاتر
                             </div>
@@ -493,19 +536,11 @@ export default function App() {
                         </div>
                         <Button
                           className="mb-1"
-                          onClick={() => {
-                            setActiveModule("accounts");
-                            setPage("accountsCustomers");
-                          }}
-                          title="Ctrl+N"
+                          onClick={openNewAccount}
+                          title="Ctrl+N أو Ctrl+Shift+N"
                         >
                           <Plus className="size-4" /> حساب جديد
-                          <span
-                            dir="ltr"
-                            className="ms-auto text-xs opacity-70"
-                          >
-                            Ctrl+N
-                          </span>
+                          <Kbd>Ctrl+N</Kbd>
                         </Button>
                         {ACCOUNTS_NAV.map(({ key, label, icon }) =>
                           navItem(key, label, icon),
@@ -568,6 +603,30 @@ export default function App() {
                   </main>
                 </div>
               </div>
+
+              <Dialog open={shortcutsOpen} onOpenChange={setShortcutsOpen}>
+                <DialogContent className="max-w-md">
+                  <DialogHeader>
+                    <DialogTitle>لوحة الاختصارات</DialogTitle>
+                    <DialogDescription>اضغط Ctrl+/ في أي وقت لإظهار هذه القائمة أو إخفائها.</DialogDescription>
+                  </DialogHeader>
+                  <div className="space-y-4 text-sm">
+                    {SHORTCUT_GROUPS.map((g) => (
+                      <div key={g.title} className="space-y-1.5">
+                        <div className="font-semibold text-muted-foreground">{g.title}</div>
+                        {g.items.map(([keys, text]) => (
+                          <div key={keys} className="flex items-center justify-between gap-4">
+                            <span>{text}</span>
+                            <kbd dir="ltr" className="rounded border bg-muted px-2 py-0.5 text-xs">
+                              {keys}
+                            </kbd>
+                          </div>
+                        ))}
+                      </div>
+                    ))}
+                  </div>
+                </DialogContent>
+              </Dialog>
 
               <MovementDialog
                 open={move.open}
