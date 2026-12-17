@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
+import { loadAccessFlags } from "@/lib/access";
 import {
   AlertTriangle,
   ArrowDown,
@@ -579,6 +580,10 @@ export function AdminMode({ onStatus }: { onStatus: (active: boolean) => void })
         onStatus(false);
         return;
       }
+      if (silentRef.current) {
+        window.dispatchEvent(new Event("admin:arm"));
+        return;
+      }
       setPwd("");
       setErr("");
       setAskOpen(true);
@@ -612,6 +617,71 @@ export function AdminMode({ onStatus }: { onStatus: (active: boolean) => void })
     }, 30000);
     return () => window.clearInterval(timer);
   }, [active, onStatus]);
+
+  // الوضع الصامت: Ctrl+Alt+A يبدأ الالتقاط دون نافذة، ثم يكتب المستخدم الرقم ويضغط Ctrl+Enter.
+  // الخطأ لا يظهر شيئاً، والالتقاط يتوقف بعد 20 ثانية أو بالضغط على Esc.
+  const silentRef = useRef(false);
+  const armedRef = useRef(false);
+  const bufRef = useRef("");
+  const timerRef = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    const reload = () => {
+      void loadAccessFlags().then((f) => {
+        silentRef.current = f.silent;
+      });
+    };
+    reload();
+    window.addEventListener("access:changed", reload);
+    return () => window.removeEventListener("access:changed", reload);
+  }, []);
+  useEffect(() => {
+    const disarm = () => {
+      armedRef.current = false;
+      bufRef.current = "";
+      window.clearTimeout(timerRef.current);
+    };
+    const onArm = () => {
+      armedRef.current = true;
+      bufRef.current = "";
+      window.clearTimeout(timerRef.current);
+      timerRef.current = window.setTimeout(disarm, 20000);
+    };
+    const onKey = async (e: KeyboardEvent) => {
+      if (!armedRef.current) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return;
+      if (e.key === "Escape") {
+        disarm();
+        return;
+      }
+      if (e.ctrlKey && e.key === "Enter") {
+        e.preventDefault();
+        const digits = bufRef.current;
+        disarm();
+        if (!digits) return;
+        try {
+          if (await api.admin.enter(digits)) {
+            setActive(true);
+            onStatus(true);
+          }
+        } catch {
+          /* صامت عمداً */
+        }
+        return;
+      }
+      if (/^\d$/.test(e.key) && bufRef.current.length < 10) {
+        bufRef.current += e.key;
+        e.preventDefault();
+      }
+    };
+    window.addEventListener("admin:arm", onArm);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("admin:arm", onArm);
+      window.removeEventListener("keydown", onKey);
+      window.clearTimeout(timerRef.current);
+    };
+  }, [onStatus]);
 
   const submit = async () => {
     setBusy(true);

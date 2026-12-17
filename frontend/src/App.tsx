@@ -1,4 +1,5 @@
 import { LoginPage } from "@/components/LoginPage";
+import { loadAccessFlags } from "@/lib/access";
 import { Events, Window } from "@wailsio/runtime";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { DirectionProvider } from "@radix-ui/react-direction";
@@ -662,6 +663,13 @@ function AppShell() {
 
 export default function App() {
   const [open, setOpen] = useState(false);
-  if (!open) return <LoginPage onOpen={() => setOpen(true)} />;
+  const [required, setRequired] = useState<boolean | null>(null);
+  useEffect(() => {
+    void loadAccessFlags()
+      .then((f) => setRequired(f.required))
+      .catch(() => setRequired(false));
+  }, []);
+  if (required === null) return null;
+  if (required && !open) return <LoginPage onOpen={() => setOpen(true)} />;
   return <AppShell />;
 }

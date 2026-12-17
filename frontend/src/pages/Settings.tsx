@@ -23,6 +23,7 @@ import { cn, formatDate } from "@/lib/shared";
 import { useSettings } from "@/lib/context";
 import { DateText, PageHeader } from "@/components/common";
 import { CashSettingsCard } from "@/cash/ui";
+import { loadAccessFlags, saveAccessFlags, setOpenPassword, type AccessFlags } from "@/lib/access";
 
 const MODES: { value: DateMode; label: string }[] = [
   { value: "gregorian", label: "ميلادي" },
@@ -364,6 +365,74 @@ function BackupCard() {
 }
 
 // الوضع الإداري: 15 ضغطة متتالية على رقم الإصدار (كل ضغطة خلال ثانيتين من السابقة) تفتح نافذة الرقم السري.
+/** تغيير كلمة فتح البرنامج: يظهر للوضع الإداري فقط. */
+function OpenPasswordCard() {
+  const [cur, setCur] = useState("");
+  const [next, setNext] = useState("");
+  const [again, setAgain] = useState("");
+  const [busy, setBusy] = useState(false);
+  const save = async () => {
+    if (next !== again) return toast.error("كلمتا الفتح الجديدتان غير متطابقتين");
+    setBusy(true);
+    try {
+      await setOpenPassword(cur, next);
+      toast.success("تم تغيير كلمة فتح البرنامج");
+      setCur("");
+      setNext("");
+      setAgain("");
+    } catch (e) {
+      toast.error(errMsg(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>كلمة فتح البرنامج</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-2">
+        <Input type="password" dir="ltr" placeholder="الكلمة الحالية" value={cur} maxLength={32} onChange={(e) => setCur(e.target.value)} />
+        <Input type="password" dir="ltr" placeholder="الكلمة الجديدة" value={next} maxLength={32} onChange={(e) => setNext(e.target.value)} />
+        <Input type="password" dir="ltr" placeholder="تأكيد الجديدة" value={again} maxLength={32} onChange={(e) => setAgain(e.target.value)} />
+        <Button onClick={save} disabled={busy || !cur || !next || !again}>
+          تغيير كلمة الفتح
+        </Button>
+      </CardContent>
+    </Card>
+  );
+}
+
+/** إعدادات الدخول: طلب كلمة الفتح، والوضع الصامت. تظهر للوضع الإداري فقط. */
+function AccessSettingsCard() {
+  const [f, setF] = useState<AccessFlags | null>(null);
+  useEffect(() => {
+    void loadAccessFlags().then(setF).catch(() => undefined);
+  }, []);
+  if (!f) return null;
+  const update = async (patch: Partial<AccessFlags>) => {
+    setF({ ...f, ...patch });
+    await saveAccessFlags(patch);
+  };
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>الدخول</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        <label className="flex items-center justify-between gap-3 text-sm">
+          طلب كلمة الفتح عند تشغيل البرنامج
+          <input type="checkbox" className="size-4" checked={f.required} onChange={(e) => void update({ required: e.target.checked })} />
+        </label>
+        <label className="flex items-center justify-between gap-3 text-sm">
+          الوضع الصامت للوضع الإداري
+          <input type="checkbox" className="size-4" checked={f.silent} onChange={(e) => void update({ silent: e.target.checked })} />
+        </label>
+      </CardContent>
+    </Card>
+  );
+}
+
 /** صلاحيات المستخدم العادي: تظهر للوضع الإداري فقط. */
 function PermissionsCard() {
   const [p, setP] = useState<Permissions | null>(null);
@@ -427,6 +496,8 @@ export default function SettingsPage() {
         <CashSettingsCard />
         <BackupCard />
         {adminOn && <PermissionsCard />}
+        {adminOn && <OpenPasswordCard />}
+        {adminOn && <AccessSettingsCard />}
         <p
           className="cursor-default select-none pt-2 text-center text-xs text-muted-foreground"
           onClick={onVersionClick}
