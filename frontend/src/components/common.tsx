@@ -538,10 +538,15 @@ export function PageSkeleton({ variant }: { variant: "cards-table" | "table" | "
 }
 
 /* ---------- الوضع الإداري وتنبيه البدء ---------- */
+/** الوضع الإداري: يُفتح بالاختصار Ctrl+Alt+A أو بالضغط 15 مرة على رقم الإصدار، ويطلب الرقم السري. */
 export function AdminMode({ onStatus }: { onStatus: (active: boolean) => void }) {
-  const buffer = useRef("");
-  const lastKey = useRef(0);
   const [active, setActive] = useState(false);
+  const [askOpen, setAskOpen] = useState(false);
+  const [pwd, setPwd] = useState("");
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  // الاختصار لا يعمل إلا بعد فتح القفل من رقم الإصدار في كل تشغيل للبرنامج
+  const [unlocked, setUnlocked] = useState(false);
 
   useEffect(() => {
     void api.admin.status().then((v) => {
@@ -551,42 +556,37 @@ export function AdminMode({ onStatus }: { onStatus: (active: boolean) => void })
   }, [onStatus]);
 
   useEffect(() => {
-    const ctrlAlt = (e: KeyboardEvent) => e.ctrlKey && e.altKey;
     const onKey = async (e: KeyboardEvent) => {
-      if (ctrlAlt(e)) {
-        e.preventDefault();
-        if (e.repeat) return;
-        if (active) {
-          await api.admin.exit();
-          setActive(false);
-          onStatus(false);
-        } else {
-          buffer.current = "";
-          lastKey.current = Date.now();
-        }
+      if (!(e.ctrlKey && e.altKey && e.code === "KeyA")) return;
+      e.preventDefault();
+      if (e.repeat || !unlocked) return;
+      if (active) {
+        await api.admin.exit();
+        setActive(false);
+        onStatus(false);
         return;
       }
-      if (!active && /^\d$/.test(e.key)) {
-        const now = Date.now();
-        if (now - lastKey.current > 5000) buffer.current = "";
-        buffer.current += e.key;
-        lastKey.current = now;
-        if (buffer.current.length === 9) {
-          const entered = buffer.current;
-          buffer.current = "";
-          try {
-            const ok = await api.admin.enter(entered);
-            setActive(ok);
-            onStatus(ok);
-          } catch {
-            /* لا يظهر أي أثر للخطأ */
-          }
-        }
+      setPwd("");
+      setErr("");
+      setAskOpen(true);
+    };
+    const onOpen = () => {
+      if (!active) {
+        setPwd("");
+        setErr("");
+        setAskOpen(true);
       }
     };
+    const onUnlock = () => setUnlocked(true);
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [active, onStatus]);
+    window.addEventListener("admin:open", onOpen);
+    window.addEventListener("admin:unlock", onUnlock);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("admin:open", onOpen);
+      window.removeEventListener("admin:unlock", onUnlock);
+    };
+  }, [active, unlocked, onStatus]);
 
   useEffect(() => {
     if (!active) return;
@@ -600,8 +600,65 @@ export function AdminMode({ onStatus }: { onStatus: (active: boolean) => void })
     return () => window.clearInterval(timer);
   }, [active, onStatus]);
 
-  if (!active) return null;
-  return <span className="fixed top-2 left-2 z-50 size-3 rounded-full bg-red-600 shadow" title="الوضع الإداري" />;
+  const submit = async () => {
+    setBusy(true);
+    setErr("");
+    try {
+      const ok = await api.admin.enter(pwd);
+      if (ok) {
+        setActive(true);
+        onStatus(true);
+        setAskOpen(false);
+        setPwd("");
+      } else {
+        setErr("الرقم السري غير صحيح، أو أن المحاولات مؤقتاً موقوفة.");
+      }
+    } catch (e) {
+      setErr(errMsg(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <>
+      {active && <span className="fixed top-2 left-2 z-50 size-3 rounded-full bg-red-600 shadow" title="الوضع الإداري" />}
+      <Dialog open={askOpen} onOpenChange={setAskOpen}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>الوضع الإداري</DialogTitle>
+            <DialogDescription>أدخل الرقم السري لتفعيل العمليات الإدارية. يبقى مفعّلاً عشر دقائق.</DialogDescription>
+          </DialogHeader>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void submit();
+            }}
+            className="space-y-3"
+          >
+            <Input
+              type="password"
+              inputMode="numeric"
+              autoFocus
+              dir="ltr"
+              value={pwd}
+              onChange={(e) => setPwd(e.target.value.replace(/\D/g, "").slice(0, 10))}
+              placeholder="••••••••"
+            />
+            {err && <p className="text-sm text-red-600">{err}</p>}
+            <DialogFooter className="gap-2 sm:justify-start">
+              <Button type="submit" disabled={busy || pwd.length === 0}>
+                تفعيل
+              </Button>
+              <Button type="button" variant="outline" onClick={() => setAskOpen(false)}>
+                إلغاء
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
 }
 
 const MAX_SHOWN = 6;

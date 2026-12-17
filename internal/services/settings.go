@@ -191,10 +191,10 @@ func (s *BackupService) Restore() (string, error) {
 
 // ---------- الوضع الإداري ----------
 
-const adminPasswordLength = 9
+const adminPasswordLength = 10
 
 // بصمة bcrypt فقط؛ الكلمة السرية غير مخزنة أو مضمّنة في المستند.
-const adminPasswordHash = "$2a$12$leLTGvhAeia8xW8eAziyj.dmsLx9FcjpEvs4z7N2880A0isuHBkE"
+const adminPasswordHash = "$2a$12$OaavvpGR1EQegPluRrgai.yU4m2JMMF52WMJWyM6g5HoFoUo.5.IS"
 
 type AdminService struct {
 	base

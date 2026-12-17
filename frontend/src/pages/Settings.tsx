@@ -1,5 +1,5 @@
 import { APP_VERSION } from "@/lib/version";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   Button,
@@ -362,7 +362,22 @@ function BackupCard() {
   );
 }
 
+// الوضع الإداري: 15 ضغطة متتالية على رقم الإصدار (كل ضغطة خلال ثانيتين من السابقة) تفتح نافذة الرقم السري.
+const ADMIN_CLICKS = 15;
+const ADMIN_GAP_MS = 2000;
+
 export default function SettingsPage() {
+  const clicks = useRef({ n: 0, last: 0 });
+  const onVersionClick = () => {
+    const now = Date.now();
+    clicks.current = now - clicks.current.last > ADMIN_GAP_MS ? { n: 1, last: now } : { n: clicks.current.n + 1, last: now };
+    if (clicks.current.n >= ADMIN_CLICKS) {
+      clicks.current = { n: 0, last: 0 };
+      // الضغط الكامل يفتح القفل لهذا التشغيل فقط، والنافذة تُفتح بالاختصار Ctrl+Alt+A
+      window.dispatchEvent(new Event("admin:unlock"));
+    }
+  };
+
   return (
     <div>
       <PageHeader title="الإعدادات" />
@@ -370,7 +385,11 @@ export default function SettingsPage() {
         <GeneralCard />
         <CashSettingsCard />
         <BackupCard />
-        <p className="pt-2 text-center text-xs text-muted-foreground">
+        <p
+          className="cursor-default select-none pt-2 text-center text-xs text-muted-foreground"
+          onClick={onVersionClick}
+          title="الإصدار"
+        >
           الإصدار {APP_VERSION}
         </p>
       </div>
