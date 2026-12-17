@@ -1,4 +1,5 @@
 import { APP_VERSION } from "@/lib/version";
+import { loadPermissions, savePermissions, type Permissions } from "@/lib/prefs";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -363,11 +364,51 @@ function BackupCard() {
 }
 
 // الوضع الإداري: 15 ضغطة متتالية على رقم الإصدار (كل ضغطة خلال ثانيتين من السابقة) تفتح نافذة الرقم السري.
+/** صلاحيات المستخدم العادي: تظهر للوضع الإداري فقط. */
+function PermissionsCard() {
+  const [p, setP] = useState<Permissions | null>(null);
+  useEffect(() => {
+    void loadPermissions().then(setP).catch(() => undefined);
+  }, []);
+  if (!p) return null;
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>صلاحيات المستخدم</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <label className="flex items-center justify-between gap-3 text-sm">
+          تعديل قوالب الطباعة
+          <input
+            type="checkbox"
+            className="size-4"
+            checked={p.templates}
+            onChange={async (e) => {
+              const next = { ...p, templates: e.target.checked };
+              setP(next);
+              await savePermissions(next);
+            }}
+          />
+        </label>
+      </CardContent>
+    </Card>
+  );
+}
+
 const ADMIN_CLICKS = 15;
 const ADMIN_GAP_MS = 2000;
 
 export default function SettingsPage() {
   const clicks = useRef({ n: 0, last: 0 });
+  const [adminOn, setAdminOn] = useState(false);
+  useEffect(() => {
+    const sync = () => {
+      api.admin.status().then(setAdminOn).catch(() => setAdminOn(false));
+    };
+    sync();
+    window.addEventListener("admin:state", sync);
+    return () => window.removeEventListener("admin:state", sync);
+  }, []);
   const onVersionClick = () => {
     const now = Date.now();
     clicks.current = now - clicks.current.last > ADMIN_GAP_MS ? { n: 1, last: now } : { n: clicks.current.n + 1, last: now };
@@ -385,10 +426,10 @@ export default function SettingsPage() {
         <GeneralCard />
         <CashSettingsCard />
         <BackupCard />
+        {adminOn && <PermissionsCard />}
         <p
           className="cursor-default select-none pt-2 text-center text-xs text-muted-foreground"
           onClick={onVersionClick}
-          title="الإصدار"
         >
           الإصدار {APP_VERSION}
         </p>

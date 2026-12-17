@@ -94,3 +94,18 @@ export async function saveReceiptTemplate(t: PrintTemplate): Promise<void> {
   const all = await readAll();
   await api.backup.setUIPrefs(JSON.stringify({ ...all, receiptTemplate: { ...t, size: "80x82" } }));
 }
+
+/** صلاحيات المستخدم العادي، يحددها الوضع الإداري. الافتراضي: يُسمح بتعديل القوالب. */
+export interface Permissions {
+  templates: boolean;
+}
+
+export async function loadPermissions(): Promise<Permissions> {
+  const all = await readAll();
+  return { templates: true, ...((all.permissions ?? {}) as Partial<Permissions>) };
+}
+
+export async function savePermissions(p: Permissions): Promise<void> {
+  const all = await readAll();
+  await api.backup.setUIPrefs(JSON.stringify({ ...all, permissions: p }));
+}

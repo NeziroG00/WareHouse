@@ -1,9 +1,11 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { RC_PRESETS } from "@/lib/context";
 import { toast } from "sonner";
 import { Button, Card, Input } from "@/components/ui";
 import { ConfirmDialog, PageHeader } from "@/components/common";
 import { ReportSheet, ScaledPaper, SHEET_CSS, type SheetData } from "@/components/ReportPrint";
-import { errMsg } from "@/lib/api";
+import { api, errMsg } from "@/lib/api";
+import { loadPermissions } from "@/lib/prefs";
 import { cn, formatDate, formatDateTime } from "@/lib/shared";
 import {
   loadReceiptTemplate,
@@ -163,13 +165,49 @@ function ImagePicker({
 }
 
 /** مجموعة إعدادات قابلة للطيّ: تُنظّم البطاقة الطويلة إلى أقسام واضحة. */
+/** حالة الوضع الإداري وإخفاء الأقسام، تصل إلى كل قسم داخل المحرر. */
+const SectionCtx = createContext<{ admin: boolean; hidden: string[]; toggle: (id: string) => void }>({
+  admin: false,
+  hidden: [],
+  toggle: () => {},
+});
+
 function Group({ title, defaultOpen = true, children }: { title: string; defaultOpen?: boolean; children: ReactNode }) {
+  const { admin, hidden, toggle } = useContext(SectionCtx);
+  const isHidden = hidden.includes(title);
+  if (isHidden && !admin) return null;
   return (
-    <details open={defaultOpen} className="rounded-md border">
-      <summary className="cursor-pointer list-none px-3 py-2 text-sm font-semibold select-none">{title}</summary>
+    <details open={defaultOpen} className={cn("rounded-md border", isHidden && "opacity-60")}>
+      <summary className="flex cursor-pointer list-none items-center justify-between px-3 py-2 text-sm font-semibold select-none">
+        {title}
+        {admin && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              toggle(title);
+            }}
+            className="rounded px-2 py-0.5 text-xs font-normal text-muted-foreground hover:bg-accent"
+          >
+            {isHidden ? "إظهار للمستخدم" : "إخفاء عن المستخدم"}
+          </button>
+        )}
+      </summary>
       <div className="space-y-3 border-t p-3">{children}</div>
     </details>
   );
+}
+
+/** كود CSS الافتراضي للتصميم الحالي، يُعرض للتعديل ويُعاد إليه بزر إعادة الضبط. */
+function defaultDesignCss(t: PrintTemplate): string {
+  return [
+    `/* التصميم: ${t.tpl} */`,
+    `.rs-sheet { --accent: ${t.color}; }`,
+    `.rs-title { font-weight: var(--w-title, 700); }`,
+    `.rs-org { font-weight: var(--w-org, 700); }`,
+    `.rs-meta { font-weight: var(--w-meta, 400); }`,
+  ].join("\n");
 }
 
 const SELECT_CLS = "h-9 w-full rounded-md border bg-background px-2 text-sm";
@@ -227,6 +265,28 @@ function TemplateSection({
   const [saving, setSaving] = useState(false);
   const [bgRatio, setBgRatio] = useState(0);
   const [resetConfirm, setResetConfirm] = useState(false);
+  const [canEdit, setCanEdit] = useState(false);
+  const [userEdit, setUserEdit] = useState(true);
+  const editable = canEdit || userEdit;
+
+  useEffect(() => {
+    void loadPermissions().then((p) => setUserEdit(p.templates)).catch(() => undefined);
+  }, []);
+
+  const toggleHidden = (id: string) =>
+    set(
+      "hiddenSections",
+      draft.hiddenSections.includes(id) ? draft.hiddenSections.filter((x) => x !== id) : [...draft.hiddenSections, id],
+    );
+
+  useEffect(() => {
+    const sync = () => {
+      api.admin.status().then(setCanEdit).catch(() => setCanEdit(false));
+    };
+    sync();
+    window.addEventListener("admin:state", sync);
+    return () => window.removeEventListener("admin:state", sync);
+  }, []);
 
   useEffect(() => setDraft(saved), [saved]);
 
@@ -286,15 +346,17 @@ function TemplateSection({
           <h2 className="text-lg font-semibold">{title}</h2>
           <p className="text-sm text-muted-foreground">{description}</p>
         </div>
-        <Button variant="outline" onClick={() => setResetConfirm(true)}>
+        <Button variant="outline" onClick={() => setResetConfirm(true)} disabled={!editable}>
           استعادة الافتراضي
         </Button>
-        <Button onClick={doSave} disabled={!dirty || saving}>
+        <Button onClick={doSave} disabled={!editable || !dirty || saving}>
           {saving ? "جارٍ الحفظ…" : dirty ? "حفظ القالب" : "محفوظ"}
         </Button>
       </div>
 
       <div className="grid gap-5 lg:grid-cols-[340px_1fr]">
+        <SectionCtx.Provider value={{ admin: canEdit, hidden: draft.hiddenSections, toggle: toggleHidden }}>
+        <fieldset disabled={!editable} className="contents">
         <Card className="space-y-3 p-3">
           <Group title="المحتوى">
             <div>
@@ -404,15 +466,22 @@ function TemplateSection({
             {receipt && (
               <>
                 <Field label="عرض الطابعة">
-                  <Pills
-                    value={draft.rcWidth}
-                    options={[
-                      { value: 58, label: "58 ملم" },
-                      { value: 71, label: "71 ملم" },
-                      { value: 80, label: "80 ملم" },
-                    ]}
-                    onChange={(v) => set("rcWidth", v as PrintTemplate["rcWidth"])}
-                  />
+                  <div className="space-y-2">
+                    <Pills
+                      value={draft.rcWidth}
+                      options={RC_PRESETS.map((v) => ({ value: v, label: `${v} ملم` }))}
+                      onChange={(v) => set("rcWidth", v)}
+                    />
+                    <Input
+                      type="number"
+                      min={40}
+                      max={120}
+                      step={0.5}
+                      value={draft.rcWidth}
+                      onChange={(e) => set("rcWidth", Number(e.target.value))}
+                      aria-label="عرض مخصص بالملم"
+                    />
+                  </div>
                 </Field>
                 <Field label="طول الفاتورة (مم) للمعاينة">
                   <Input type="number" min={60} max={400} step={1} value={draft.rcHeight} onChange={(e) => set("rcHeight", Number(e.target.value))} />
@@ -459,7 +528,26 @@ function TemplateSection({
               </p>
             </Group>
           )}
+          {canEdit && (
+          <Group title="CSS التصميم" defaultOpen={false}>
+            <textarea
+              dir="ltr"
+              maxLength={4000}
+              value={draft.customCss || defaultDesignCss(draft)}
+              onChange={(e) => set("customCss", e.target.value)}
+              className="min-h-32 w-full rounded-md border bg-background p-2 font-mono text-xs"
+            />
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs text-muted-foreground">يُطبَّق داخل الورقة فقط.</p>
+              <Button variant="outline" size="sm" onClick={() => set("customCss", "")} disabled={!draft.customCss}>
+                إعادة ضبط الكود
+              </Button>
+            </div>
+          </Group>
+          )}
         </Card>
+        </fieldset>
+        </SectionCtx.Provider>
 
         <div className="min-w-0 space-y-2 rounded-md bg-muted p-4">
           <p className="text-xs text-muted-foreground">

@@ -288,7 +288,7 @@ export const ReportSheet = forwardRef<
   return (
     <div
       ref={ref}
-      className={`rs-sheet rs-t-${t.tpl}${t.size === "80x82" ? " rs-thermal" : ""}${grid ? " rs-grid" : ""}`}
+      className={`rs-sheet rs-t-${t.tpl}${t.size === "80x82" ? " rs-thermal" : ""}${grid ? " rs-grid" : ""}${t.customCss.trim() ? " rs-custom" : ""}`}
       style={{
         ...weightVars(t),
         ["--accent" as string]: t.color,
@@ -297,6 +297,7 @@ export const ReportSheet = forwardRef<
         height: t.size === "80x82" ? `${h}mm` : undefined,
       }}
     >
+      {t.customCss.trim() && <style>{scopedCss(t.customCss)}</style>}
       {t.bg && <div className="rs-bg" style={{ backgroundImage: `url("${t.bg}")` }} />}
       <table className="rs-page">
         <thead>
@@ -569,4 +570,13 @@ function weightVars(t: PrintTemplate): CSSProperties {
     "--ms": `${t.ms}mm`,
     "--fs": t.scale,
   } as CSSProperties;
+}
+
+/** يحصر CSS المتقدم داخل الورقة نفسها، ويمنع الاستيراد والروابط الخارجية. */
+function scopedCss(css: string): string {
+  const clean = css
+    .replace(/<\/?style[^>]*>/gi, "")
+    .replace(/@import[^;]*;?/gi, "")
+    .replace(/url\s*\([^)]*\)/gi, "none");
+  return `@scope (.rs-custom) {\n${clean}\n}`;
 }

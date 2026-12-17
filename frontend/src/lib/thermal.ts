@@ -8,10 +8,9 @@ import { api } from "@/lib/api";
 export const THERMAL_WIDTH = 576;
 
 /** يحوّل عرض الورق في القالب (مم) إلى عدد النقاط. */
+/** عدد النقاط القابلة للطباعة: 8 نقاط لكل ملم (203 dpi) بعد هامش 4 ملم من كل جانب. */
 export function widthDots(mm: number): number {
-  if (mm <= 58) return 384;
-  if (mm <= 71) return 504;
-  return THERMAL_WIDTH;
+  return Math.round(Math.max(20, mm - 8) * 8);
 }
 
 const PAD = 24;

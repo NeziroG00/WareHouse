@@ -93,8 +93,9 @@ export const WEIGHT_LABELS: Record<"org" | "title" | "meta" | "body", string> = 
   body: "نص الجدول",
 };
 export type PaperSize = "A4" | "A5" | "80x82";
-export const RC_WIDTHS = [58, 71, 80] as const;
-export type RcWidth = (typeof RC_WIDTHS)[number];
+/** مقاسات شائعة لورق الطابعات الحرارية، والعرض الحر مسموح بين 40 و120 ملم. */
+export const RC_PRESETS = [58, 60, 70, 72, 76, 80, 90] as const;
+export type RcWidth = number;
 export type Orient = "portrait" | "landscape";
 
 export interface PrintTemplate {
@@ -118,6 +119,10 @@ export interface PrintTemplate {
   /** عرض ورق الطابعة الحرارية بالمليمتر وارتفاع الفاتورة */
   rcWidth: RcWidth;
   rcHeight: number;
+  /** CSS متقدم يكتبه المختص (يظهر في الوضع الإداري فقط) */
+  customCss: string;
+  /** أقسام يخفيها الوضع الإداري عن المستخدم العادي (بعناوين الأقسام) */
+  hiddenSections: string[];
 }
 
 export const DEFAULT_TEMPLATE: PrintTemplate = {
@@ -139,6 +144,8 @@ export const DEFAULT_TEMPLATE: PrintTemplate = {
   scale: 1,
   rcWidth: 80,
   rcHeight: 120,
+  customCss: "",
+  hiddenSections: [],
 };
 
 export const TEMPLATE_LABELS: { key: TplKind; label: string; hint: string }[] = [
@@ -195,8 +202,12 @@ export function normalizeTemplate(raw: unknown): PrintTemplate {
     mt: clampNum(r.mt, 0, 30, d.mt),
     ms: clampNum(r.ms, 0, 30, d.ms),
     scale: (SCALES as readonly number[]).includes(Number(r.scale)) ? Number(r.scale) : d.scale,
-    rcWidth: (RC_WIDTHS as readonly number[]).includes(Number(r.rcWidth)) ? (Number(r.rcWidth) as RcWidth) : d.rcWidth,
+    rcWidth: clampNum(r.rcWidth, 40, 120, d.rcWidth),
     rcHeight: clampNum(r.rcHeight, 60, 400, d.rcHeight),
+    customCss: str(r.customCss, d.customCss, 4000),
+    hiddenSections: Array.isArray(r.hiddenSections)
+      ? r.hiddenSections.filter((x): x is string => typeof x === "string").slice(0, 30)
+      : d.hiddenSections,
     weights: {
       org: pickWeight(r.weights, "org", d.weights.org),
       title: pickWeight(r.weights, "title", d.weights.title),

@@ -547,6 +547,10 @@ export function AdminMode({ onStatus }: { onStatus: (active: boolean) => void })
   const [busy, setBusy] = useState(false);
   // الاختصار لا يعمل إلا بعد فتح القفل من رقم الإصدار في كل تشغيل للبرنامج
   const [unlocked, setUnlocked] = useState(false);
+  // يُعلم الصفحات بتغيّر حالة الوضع الإداري لتحدّث صلاحيات التعديل
+  useEffect(() => {
+    window.dispatchEvent(new Event("admin:state"));
+  }, [active]);
 
   useEffect(() => {
     void api.admin.status().then((v) => {
