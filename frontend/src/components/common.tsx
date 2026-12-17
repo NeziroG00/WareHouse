@@ -538,6 +538,15 @@ export function PageSkeleton({ variant }: { variant: "cards-table" | "table" | "
 }
 
 /* ---------- الوضع الإداري وتنبيه البدء ---------- */
+/** يبقى فتح القفل حياً لهذا التشغيل حتى قبل أن تُركَّب واجهة الوضع الإداري. */
+let adminUnlockedFlag = false;
+
+/** يُستدعى من صفحة الدخول بعد 15 ضغطة على رقم الإصدار. */
+export function markAdminUnlocked() {
+  adminUnlockedFlag = true;
+  window.dispatchEvent(new Event("admin:unlock"));
+}
+
 /** الوضع الإداري: يُفتح بالاختصار Ctrl+Alt+A أو بالضغط 15 مرة على رقم الإصدار، ويطلب الرقم السري. */
 export function AdminMode({ onStatus }: { onStatus: (active: boolean) => void }) {
   const [active, setActive] = useState(false);
@@ -546,7 +555,7 @@ export function AdminMode({ onStatus }: { onStatus: (active: boolean) => void })
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   // الاختصار لا يعمل إلا بعد فتح القفل من رقم الإصدار في كل تشغيل للبرنامج
-  const [unlocked, setUnlocked] = useState(false);
+  const [unlocked, setUnlocked] = useState(() => adminUnlockedFlag);
   // يُعلم الصفحات بتغيّر حالة الوضع الإداري لتحدّث صلاحيات التعديل
   useEffect(() => {
     window.dispatchEvent(new Event("admin:state"));

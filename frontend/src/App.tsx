@@ -1,3 +1,4 @@
+import { LoginPage } from "@/components/LoginPage";
 import { Events, Window } from "@wailsio/runtime";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { DirectionProvider } from "@radix-ui/react-direction";
@@ -122,7 +123,7 @@ function ModuleSwitch({
   );
 }
 
-export default function App() {
+function AppShell() {
   const [page, setPage] = useState<PageKey>("dashboard");
   const [activeModule, setActiveModule] = useState<AppModule>("stock");
   const [nonce, setNonce] = useState(0); // يعيد تحميل الصفحة الحالية بعد أي حركة
@@ -657,4 +658,10 @@ export default function App() {
       </SettingsProvider>
     </DirectionProvider>
   );
+}
+
+export default function App() {
+  const [open, setOpen] = useState(false);
+  if (!open) return <LoginPage onOpen={() => setOpen(true)} />;
+  return <AppShell />;
 }
