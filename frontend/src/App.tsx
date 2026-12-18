@@ -558,8 +558,11 @@ function AppShell() {
                         )}
                       </>
                     )}
+                    {NAV.slice(6, 7).map(({ key, label, icon }) =>
+                      navItem(key, label, icon),
+                    )}
                     <div className="mt-auto border-t pt-2" />
-                    {NAV.slice(6).map(({ key, label, icon }) =>
+                    {NAV.slice(7).map(({ key, label, icon }) =>
                       navItem(key, label, icon),
                     )}
                   </aside>
