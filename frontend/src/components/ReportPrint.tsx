@@ -97,6 +97,12 @@ export const SHEET_CSS = `
 .rs-sheet.rs-thermal .rs-table th{border-bottom:1.5px solid #000!important}
 .rs-sheet.rs-thermal .rs-logo{filter:grayscale(1) contrast(1000%)}
 .rs-sheet.rs-thermal{background:#fff!important}
+.rs-sum td{padding:5px 4px;font-size:calc(13px*var(--fs,1))}
+.rs-sum td:last-child{text-align:left;font-variant-numeric:tabular-nums;font-weight:700}
+.rs-sum tr:last-child td{border-top:1.5px solid #111827;font-weight:800;font-size:calc(15px*var(--fs,1))}
+.rs-t-rcCenter .rs-sec,.rs-t-rcList .rs-sec{color:#111827}
+.rs-t-rcCenter .rs-rule,.rs-t-rcList .rs-rule{border-top:1px dashed #111827}
+.rs-t-rcCenter .rs-table th,.rs-t-rcList .rs-table th{background:transparent;border-bottom:1.5px solid #111827}
 `;
 
 const PRINT_CSS = `
@@ -246,7 +252,7 @@ export const ReportSheet = forwardRef<
             {s.rows.length === 0 ? (
               ph("rs-empty", s.emptyText ?? "لا توجد بيانات")
             ) : (
-              <table className="rs-table">
+              <table className={s.columns.length === 2 ? "rs-table rs-sum" : "rs-table"}>
                 <thead>
                   <tr>
                     {numbered && <th>م</th>}
@@ -497,7 +503,8 @@ export function PrintPreview({ data, onClose }: { data: SheetData; onClose: () =
           </select>
         )}
         {receipt && (
-          <>
+          <div className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/30 px-2 py-1.5">
+            <span className="text-xs font-semibold text-muted-foreground">الطابعة الحرارية</span>
             <input
               dir="ltr"
               className="h-9 w-48 rounded-md border bg-background px-2 text-sm"
@@ -512,7 +519,7 @@ export function PrintPreview({ data, onClose }: { data: SheetData; onClose: () =
             <Button onClick={printDirect} disabled={busy}>
               <Printer className="size-4" /> طباعة مباشرة
             </Button>
-          </>
+          </div>
         )}
         <select
           className="h-9 rounded-md border bg-background px-2 text-sm"
