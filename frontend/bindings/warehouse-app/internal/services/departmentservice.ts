@@ -3,16 +3,14 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Create } from "@wailsio/runtime";
+import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
 import * as $models from "./models.js";
 
-export function List(includeInactive: boolean): $CancellablePromise<$models.Named[]> {
-    return $Call.ByID(3664594854, includeInactive).then(($result: any) => {
-        return $$createType1($result);
-    });
+export function List(includeInactive: boolean): $CancellablePromise<$models.Named[] | null> {
+    return $Call.ByID(3664594854, includeInactive);
 }
 
 export function Save($in: $models.NamedInput): $CancellablePromise<void> {
@@ -22,7 +20,3 @@ export function Save($in: $models.NamedInput): $CancellablePromise<void> {
 export function SetActive(id: number, active: boolean): $CancellablePromise<void> {
     return $Call.ByID(2947264028, id, active);
 }
-
-// Private type creation functions
-const $$createType0 = $models.Named.createFrom;
-const $$createType1 = $Create.Array($$createType0);

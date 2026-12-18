@@ -8,7 +8,7 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Create } from "@wailsio/runtime";
+import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -18,39 +18,24 @@ import * as $models from "./models.js";
  * الواجهات العامة تكتب كل عملية في سجل التتبع، ثم تعيد النتيجة كما هي.
  */
 export function Adjust($in: $models.BalanceAdjustInput): $CancellablePromise<$models.CustomerBalanceDTO | null> {
-    return $Call.ByID(3238866847, $in).then(($result: any) => {
-        return $$createType1($result);
-    });
+    return $Call.ByID(3238866847, $in);
 }
 
 export function CorrectDebt($in: $models.CorrectDebtInput): $CancellablePromise<$models.CustomerBalanceDTO | null> {
-    return $Call.ByID(1252926151, $in).then(($result: any) => {
-        return $$createType1($result);
-    });
+    return $Call.ByID(1252926151, $in);
 }
 
 export function CorrectPayout($in: $models.CorrectPayoutInput): $CancellablePromise<$models.CustomerBalanceDTO | null> {
-    return $Call.ByID(1204683324, $in).then(($result: any) => {
-        return $$createType1($result);
-    });
+    return $Call.ByID(1204683324, $in);
 }
 
 /**
  * List يعيد أرصدة الزبائن مرتبة بالأحدث.
  */
-export function List(): $CancellablePromise<$models.CustomerBalanceDTO[]> {
-    return $Call.ByID(1585848600).then(($result: any) => {
-        return $$createType2($result);
-    });
+export function List(): $CancellablePromise<$models.CustomerBalanceDTO[] | null> {
+    return $Call.ByID(1585848600);
 }
 
 export function SetDirection($in: $models.SetDirectionInput): $CancellablePromise<$models.CustomerBalanceDTO | null> {
-    return $Call.ByID(3176238465, $in).then(($result: any) => {
-        return $$createType1($result);
-    });
+    return $Call.ByID(3176238465, $in);
 }
-
-// Private type creation functions
-const $$createType0 = $models.CustomerBalanceDTO.createFrom;
-const $$createType1 = $Create.Nullable($$createType0);
-const $$createType2 = $Create.Array($$createType0);
