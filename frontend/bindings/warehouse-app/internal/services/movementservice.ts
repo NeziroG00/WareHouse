@@ -3,7 +3,7 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Create } from "@wailsio/runtime";
+import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -18,43 +18,25 @@ export function Correct(id: number): $CancellablePromise<void> {
 }
 
 export function DirectPurchase($in: $models.MoveInput): $CancellablePromise<$models.MoveResult | null> {
-    return $Call.ByID(2579981507, $in).then(($result: any) => {
-        return $$createType1($result);
-    });
+    return $Call.ByID(2579981507, $in);
 }
 
 export function Issue($in: $models.MoveInput): $CancellablePromise<$models.MoveResult | null> {
-    return $Call.ByID(1565494300, $in).then(($result: any) => {
-        return $$createType1($result);
-    });
+    return $Call.ByID(1565494300, $in);
 }
 
 export function List(f: $models.MovementFilter): $CancellablePromise<$models.MovementPage | null> {
-    return $Call.ByID(1349321925, f).then(($result: any) => {
-        return $$createType3($result);
-    });
+    return $Call.ByID(1349321925, f);
 }
 
 export function Receive($in: $models.MoveInput): $CancellablePromise<$models.MoveResult | null> {
-    return $Call.ByID(2079586078, $in).then(($result: any) => {
-        return $$createType1($result);
-    });
+    return $Call.ByID(2079586078, $in);
 }
 
 export function Transfer($in: $models.MoveInput): $CancellablePromise<$models.MoveResult | null> {
-    return $Call.ByID(3094338170, $in).then(($result: any) => {
-        return $$createType1($result);
-    });
+    return $Call.ByID(3094338170, $in);
 }
 
 export function Waste($in: $models.MoveInput): $CancellablePromise<$models.MoveResult | null> {
-    return $Call.ByID(3519610121, $in).then(($result: any) => {
-        return $$createType1($result);
-    });
+    return $Call.ByID(3519610121, $in);
 }
-
-// Private type creation functions
-const $$createType0 = $models.MoveResult.createFrom;
-const $$createType1 = $Create.Nullable($$createType0);
-const $$createType2 = $models.MovementPage.createFrom;
-const $$createType3 = $Create.Nullable($$createType2);

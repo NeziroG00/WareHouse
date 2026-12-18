@@ -189,6 +189,23 @@ export interface SectionsConfig {
   items: SectionItemFlag[];
 }
 
+export interface ReturnRow {
+  id: number;
+  at: string;
+  department: string;
+  itemName: string;
+  baseUnit: string;
+  qty: number;
+  note: string;
+}
+
+export interface PostPreviewRow {
+  department: string;
+  itemName: string;
+  baseUnit: string;
+  qty: number;
+}
+
 export interface StockLine {
   itemId: number;
   name: string;
@@ -205,6 +222,9 @@ export const api = {
     stock: (deptId: number) => call<StockLine[]>(SectionService.Stock(deptId)),
     ret: (deptId: number, itemId: number, qty: number, note: string) =>
       call<number>(SectionService.Return(deptId, itemId, qty, note)),
+    returnHistory: (limit: number) => call<ReturnRow[]>(SectionService.ReturnHistory(limit)),
+    postPreview: () => call<PostPreviewRow[]>(SectionService.PostPreview()),
+    postAll: () => call<number>(SectionService.PostAllNow()),
   },
   warehouses: {
     list: (includeInactive = false) => list<Named>(WarehouseService.List(includeInactive)),

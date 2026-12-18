@@ -30,7 +30,7 @@ export {
     WarehouseService
 };
 
-export {
+export type {
     BackupStatus,
     CountInput,
     CountLine,
@@ -47,9 +47,11 @@ export {
     MovementPage,
     Named,
     NamedInput,
+    PostPreviewRow,
     QtyRow,
     ReportDTO,
     ReportFilter,
+    ReturnRow,
     SectionRow,
     SectionsConfig,
     SettingsDTO,

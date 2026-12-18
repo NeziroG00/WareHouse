@@ -18,7 +18,7 @@ import {
   Input,
   Label,
 } from "@/components/ui";
-import { api, errMsg, type BackupStatus, type DateMode, type SectionsConfig, type StockLine } from "@/lib/api";
+import { api, errMsg, type BackupStatus, type DateMode } from "@/lib/api";
 import { cn, formatDate } from "@/lib/shared";
 import { useSettings } from "@/lib/context";
 import { DateText, PageHeader } from "@/components/common";
@@ -365,137 +365,6 @@ function BackupCard() {
 }
 
 // الوضع الإداري: 15 ضغطة متتالية على رقم الإصدار (كل ضغطة خلال ثانيتين من السابقة) تفتح نافذة الرقم السري.
-/** الأقسام والترجيع: طريقة كل قسم، ووقت الترحيل، والمتبقي عند كل قسم، والأصناف القابلة للترجيع. */
-function SectionsCard() {
-  const [cfg, setCfg] = useState<SectionsConfig | null>(null);
-  const [time, setTime] = useState("23:30");
-  const [deptId, setDeptId] = useState<number | null>(null);
-  const [lines, setLines] = useState<StockLine[]>([]);
-  const reload = () =>
-    api.sections
-      .config()
-      .then((c) => {
-        setCfg(c);
-        setTime(c.postTime);
-      })
-      .catch((e) => toast.error(errMsg(e)));
-  useEffect(() => {
-    void reload();
-  }, []);
-  if (!cfg) return null;
-  const showStock = async (id: number) => {
-    setDeptId(id);
-    setLines(await api.sections.stock(id));
-  };
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>الأقسام والترجيع</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="space-y-2">
-          {cfg.departments.map((d) => (
-            <div key={d.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
-              <span>{d.name}</span>
-              <div className="flex items-center gap-2">
-                <select
-                  className="h-8 rounded-md border bg-background px-2"
-                  value={d.mode}
-                  onChange={async (e) => {
-                    try {
-                      await api.sections.setMode(d.id, e.target.value);
-                      await reload();
-                    } catch (er) {
-                      toast.error(errMsg(er));
-                    }
-                  }}
-                >
-                  <option value="none">استهلاك مباشر</option>
-                  <option value="return">يسمح بالترجيع</option>
-                  <option value="auto">ترحيل تلقائي</option>
-                </select>
-                <button type="button" className="text-xs underline" onClick={() => void showStock(d.id)}>
-                  المتبقي
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-        <div className="flex items-center gap-2 text-sm">
-          وقت الترحيل التلقائي
-          <input dir="ltr" className="h-8 w-24 rounded-md border bg-background px-2" value={time} onChange={(e) => setTime(e.target.value)} />
-          <button
-            type="button"
-            className="text-xs underline"
-            onClick={async () => {
-              try {
-                await api.sections.setPostTime(time);
-                toast.success("تم حفظ وقت الترحيل");
-                await reload();
-              } catch (er) {
-                toast.error(errMsg(er));
-              }
-            }}
-          >
-            حفظ
-          </button>
-        </div>
-        {deptId !== null && (
-          <div className="space-y-2 border-t pt-3 text-sm">
-            <div className="font-semibold">المتبقي عند القسم</div>
-            {lines.length === 0 && <div className="text-muted-foreground">لا يوجد متبقٍّ</div>}
-            {lines.map((l) => (
-              <div key={l.itemId} className="flex items-center justify-between gap-2">
-                <span>
-                  {l.name}: {l.qty} {l.baseUnit}
-                </span>
-                <button
-                  type="button"
-                  className="text-xs underline"
-                  onClick={async () => {
-                    const v = window.prompt(`كمية الترجيع بـ ${l.baseUnit}`, String(l.qty));
-                    if (!v) return;
-                    try {
-                      await api.sections.ret(deptId, l.itemId, Number(v), "");
-                      toast.success("تم الترجيع");
-                      setLines(await api.sections.stock(deptId));
-                    } catch (er) {
-                      toast.error(errMsg(er));
-                    }
-                  }}
-                >
-                  ترجيع
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
-        <div className="space-y-1 border-t pt-3 text-sm">
-          <div className="font-semibold">الأصناف القابلة للترجيع</div>
-          {cfg.items.map((it) => (
-            <label key={it.id} className="flex items-center justify-between gap-2">
-              <span>{it.name}</span>
-              <input
-                type="checkbox"
-                className="size-4"
-                checked={it.returnable}
-                onChange={async (e) => {
-                  try {
-                    await api.sections.setReturnable(it.id, e.target.checked);
-                    await reload();
-                  } catch (er) {
-                    toast.error(errMsg(er));
-                  }
-                }}
-              />
-            </label>
-          ))}
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
-
 /** تغيير كلمة فتح البرنامج: يظهر للوضع الإداري فقط. */
 function OpenPasswordCard() {
   const [cur, setCur] = useState("");
@@ -626,7 +495,6 @@ export default function SettingsPage() {
         <GeneralCard />
         <CashSettingsCard />
         <BackupCard />
-        <SectionsCard />
         {adminOn && <PermissionsCard />}
         {adminOn && <OpenPasswordCard />}
         {adminOn && <AccessSettingsCard />}

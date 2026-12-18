@@ -153,3 +153,41 @@ func AutoPost(tx *sql.Tx, now time.Time, postTime string) (int64, error) {
 	}
 	return int64(len(pending)), nil
 }
+
+// PostAll يرحّل فوراً المتبقي عند كل الأقسام التي تسمح بالترجيع أو بالترحيل، كاستهلاك نهائي.
+// مثل الترحيل التلقائي: لا حركة مخزون جديدة، ويُسجَّل في section_postings، وآمن للتكرار.
+func PostAll(tx *sql.Tx, now time.Time) (int64, error) {
+	day := now.Format("2006-01-02")
+	type row struct{ dept, item, qty int64 }
+	var pending []row
+	rows, err := tx.Query(`SELECT s.department_id, s.item_id, s.qty FROM section_stock s
+		JOIN section_settings g ON g.department_id = s.department_id
+		WHERE g.mode IN (?, ?) AND s.qty > 0`, ModeReturn, ModeAuto)
+	if err != nil {
+		return 0, err
+	}
+	for rows.Next() {
+		var r row
+		if err := rows.Scan(&r.dept, &r.item, &r.qty); err != nil {
+			rows.Close()
+			return 0, err
+		}
+		pending = append(pending, r)
+	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return 0, err
+	}
+	rows.Close()
+	for _, r := range pending {
+		if _, err := tx.Exec(`INSERT INTO section_postings(department_id, item_id, post_date, qty) VALUES(?, ?, ?, ?)
+			ON CONFLICT(department_id, item_id, post_date) DO UPDATE SET qty = qty + excluded.qty`,
+			r.dept, r.item, day, r.qty); err != nil {
+			return 0, err
+		}
+		if _, err := tx.Exec(`UPDATE section_stock SET qty = 0 WHERE department_id = ? AND item_id = ?`, r.dept, r.item); err != nil {
+			return 0, err
+		}
+	}
+	return int64(len(pending)), nil
+}

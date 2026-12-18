@@ -199,3 +199,86 @@ func StartAutoPost(m *db.Manager) {
 		}
 	}()
 }
+
+// ReturnRow سطر في سجل الترجيع.
+type ReturnRow struct {
+	ID         int64  `json:"id"`
+	At         string `json:"at"`
+	Department string `json:"department"`
+	ItemName   string `json:"itemName"`
+	BaseUnit   string `json:"baseUnit"`
+	Qty        int64  `json:"qty"`
+	Note       string `json:"note"`
+}
+
+// ReturnHistory يعيد آخر عمليات الترجيع من الأقسام إلى المخزن، الأحدث أولاً.
+func (s *SectionService) ReturnHistory(limit int64) ([]ReturnRow, error) {
+	if limit <= 0 || limit > 500 {
+		limit = 100
+	}
+	rows, err := s.m.DB().Query(`SELECT m.id, m.created_at, COALESCE(d.name, ''), i.name, i.base_unit, m.delta, COALESCE(m.note, '')
+		FROM movements m
+		JOIN items i ON i.id = m.item_id
+		LEFT JOIN departments d ON d.id = m.department_id
+		WHERE m.type = 'in' AND m.department_id IS NOT NULL
+		ORDER BY m.id DESC LIMIT ?`, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []ReturnRow{}
+	for rows.Next() {
+		var r ReturnRow
+		if err := rows.Scan(&r.ID, &r.At, &r.Department, &r.ItemName, &r.BaseUnit, &r.Qty, &r.Note); err != nil {
+			return nil, err
+		}
+		out = append(out, r)
+	}
+	return out, rows.Err()
+}
+
+// PostPreviewRow سطر في تقرير ما سيُرحَّل نهائياً.
+type PostPreviewRow struct {
+	Department string `json:"department"`
+	ItemName   string `json:"itemName"`
+	BaseUnit   string `json:"baseUnit"`
+	Qty        int64  `json:"qty"`
+}
+
+// PostPreview يعرض ما سيُرحَّل إن ضُغط «ترحيل الكل»، دون أي تعديل.
+func (s *SectionService) PostPreview() ([]PostPreviewRow, error) {
+	rows, err := s.m.DB().Query(`SELECT d.name, i.name, i.base_unit, s.qty
+		FROM section_stock s
+		JOIN section_settings g ON g.department_id = s.department_id
+		JOIN departments d ON d.id = s.department_id
+		JOIN items i ON i.id = s.item_id
+		WHERE g.mode IN ('return', 'auto') AND s.qty > 0
+		ORDER BY d.name, i.name`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []PostPreviewRow{}
+	for rows.Next() {
+		var r PostPreviewRow
+		if err := rows.Scan(&r.Department, &r.ItemName, &r.BaseUnit, &r.Qty); err != nil {
+			return nil, err
+		}
+		out = append(out, r)
+	}
+	return out, rows.Err()
+}
+
+// PostAllNow يرحّل فوراً كل المتبقي عند الأقسام التي تسمح بالترجيع أو بالترحيل.
+func (s *SectionService) PostAllNow() (int64, error) {
+	tx, err := s.m.DB().Begin()
+	if err != nil {
+		return 0, err
+	}
+	defer tx.Rollback()
+	n, err := stock.PostAll(tx, time.Now())
+	if err != nil {
+		return 0, err
+	}
+	return n, tx.Commit()
+}
