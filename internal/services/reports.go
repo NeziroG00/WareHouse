@@ -19,6 +19,8 @@ type DashboardDTO struct {
 	WarehouseCount  int64         `json:"warehouseCount"`
 	DepartmentCount int64         `json:"departmentCount"`
 	Recent          []MovementDTO `json:"recent"`
+	// عدد الأصناف المتبقية عند الأقسام ولم تُستهلك بعد (تنبيه)
+	SectionPending int64 `json:"sectionPending"`
 }
 
 type DashboardService struct{ base }
@@ -53,6 +55,10 @@ func (s *DashboardService) Get() (*DashboardDTO, error) {
 		return nil, err
 	}
 	out.Recent = page.Rows
+	if err := d.QueryRow(`SELECT COUNT(*) FROM section_stock s JOIN departments dp ON dp.id = s.department_id
+		WHERE s.qty > 0 AND dp.is_active = 1`).Scan(&out.SectionPending); err != nil {
+		return nil, err
+	}
 	return out, nil
 }
 
@@ -242,6 +248,10 @@ func buildReport(q stock.Q, f ReportFilter) (*ReportDTO, error) {
 	if r.Consumption, err = qtyRows(q, stock.TypeOut, true, f, from, to); err != nil {
 		return nil, err
 	}
+	// المرتجع من الأقسام يُطرح من صرفها: الاستهلاك الفعلي = صرف − ترجيع
+	if r.Consumption, err = netSectionReturns(q, r.Consumption, f, from, to); err != nil {
+		return nil, err
+	}
 	if r.Waste, err = qtyRows(q, stock.TypeWaste, false, f, from, to); err != nil {
 		return nil, err
 	}
@@ -278,4 +288,55 @@ func buildReport(q stock.Q, f ReportFilter) (*ReportDTO, error) {
 		r.Counts = append(r.Counts, t)
 	}
 	return r, rows.Err()
+}
+
+// netSectionReturns يطرح الكميات المرجّعة من الأقسام من صرفها، لكل قسم وصنف.
+func netSectionReturns(q stock.Q, consumption []QtyRow, f ReportFilter, from, to string) ([]QtyRow, error) {
+	where := "m.type = 'in' AND m.department_id IS NOT NULL"
+	args := []any{}
+	if f.WarehouseID > 0 {
+		where += " AND m.warehouse_id = ?"
+		args = append(args, f.WarehouseID)
+	}
+	if f.DepartmentID > 0 {
+		where += " AND m.department_id = ?"
+		args = append(args, f.DepartmentID)
+	}
+	if from != "" {
+		where += " AND m.created_at >= ?"
+		args = append(args, from)
+	}
+	if to != "" {
+		where += " AND m.created_at < ?"
+		args = append(args, to)
+	}
+	rows, err := q.Query(`SELECT COALESCE(d.name, ''), m.item_id, SUM(m.delta)
+		FROM movements m LEFT JOIN departments d ON d.id = m.department_id
+		WHERE `+where+` GROUP BY m.department_id, m.item_id`, args...)
+	if err != nil {
+		return nil, err
+	}
+	returned := map[string]int64{}
+	for rows.Next() {
+		var dept string
+		var item, qty int64
+		if err := rows.Scan(&dept, &item, &qty); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		returned[fmt.Sprintf("%s|%d", dept, item)] = qty
+	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return nil, err
+	}
+	rows.Close()
+	out := []QtyRow{}
+	for _, r := range consumption {
+		r.Total -= returned[fmt.Sprintf("%s|%d", r.Department, r.ItemID)]
+		if r.Total > 0 {
+			out = append(out, r)
+		}
+	}
+	return out, nil
 }

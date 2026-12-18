@@ -49,6 +49,8 @@ func main() {
 	}
 
 	_ = trace.Init(trace.DefaultDir())
+	// الترحيل التلقائي للأقسام: يفحص كل دقيقة في الخلفية
+	services.StartAutoPost(m)
 	app := application.New(application.Options{
 		OnShutdown: func() {
 			_ = trace.Close("")
@@ -77,6 +79,7 @@ func main() {
 			application.NewService(services.NewReportService(m)),
 			application.NewService(services.NewExportService(m)),
 			application.NewService(services.NewThermalService()),
+			application.NewService(services.NewSectionService(m)),
 			application.NewService(services.NewAdminService(m)),
 			// الصندوق (BoxMUT سابقاً): انظر internal/cash
 			application.NewService(cash.NewCashSessionService(m)),

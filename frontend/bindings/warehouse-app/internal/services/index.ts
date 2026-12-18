@@ -10,6 +10,7 @@ import * as InventoryService from "./inventoryservice.js";
 import * as ItemService from "./itemservice.js";
 import * as MovementService from "./movementservice.js";
 import * as ReportService from "./reportservice.js";
+import * as SectionService from "./sectionservice.js";
 import * as SettingsService from "./settingsservice.js";
 import * as ThermalService from "./thermalservice.js";
 import * as WarehouseService from "./warehouseservice.js";
@@ -23,12 +24,13 @@ export {
     ItemService,
     MovementService,
     ReportService,
+    SectionService,
     SettingsService,
     ThermalService,
     WarehouseService
 };
 
-export type {
+export {
     BackupStatus,
     CountInput,
     CountLine,
@@ -36,6 +38,7 @@ export type {
     DashboardDTO,
     ItemDTO,
     ItemFilter,
+    ItemFlag,
     ItemInput,
     MoveInput,
     MoveResult,
@@ -47,7 +50,10 @@ export type {
     QtyRow,
     ReportDTO,
     ReportFilter,
+    SectionRow,
+    SectionsConfig,
     SettingsDTO,
+    StockLine,
     TypeCount,
     UnitInput
 } from "./models.js";

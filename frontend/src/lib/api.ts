@@ -13,6 +13,7 @@ import {
   WarehouseService,
   AdminService,
   ThermalService,
+  SectionService,
 } from "../../bindings/warehouse-app/internal/services";
 
 export type AlertLevel = "ok" | "near" | "low";
@@ -122,6 +123,7 @@ export interface MoveInput {
 export interface Dashboard {
   low: Item[];
   near: Item[];
+  sectionPending: number;
   itemCount: number;
   warehouseCount: number;
   departmentCount: number;
@@ -168,7 +170,42 @@ export interface Report {
 const call = <T>(p: unknown) => p as Promise<T>;
 const list = <T>(p: unknown) => (p as Promise<T[] | null>).then((r) => r ?? []);
 
+export interface SectionRow {
+  id: number;
+  name: string;
+  mode: string;
+}
+
+export interface SectionItemFlag {
+  id: number;
+  name: string;
+  baseUnit: string;
+  returnable: boolean;
+}
+
+export interface SectionsConfig {
+  postTime: string;
+  departments: SectionRow[];
+  items: SectionItemFlag[];
+}
+
+export interface StockLine {
+  itemId: number;
+  name: string;
+  baseUnit: string;
+  qty: number;
+}
+
 export const api = {
+  sections: {
+    config: () => call<SectionsConfig>(SectionService.Config()),
+    setMode: (deptId: number, mode: string) => call<void>(SectionService.SetMode(deptId, mode)),
+    setPostTime: (hhmm: string) => call<void>(SectionService.SetPostTime(hhmm)),
+    setReturnable: (itemId: number, on: boolean) => call<void>(SectionService.SetReturnable(itemId, on)),
+    stock: (deptId: number) => call<StockLine[]>(SectionService.Stock(deptId)),
+    ret: (deptId: number, itemId: number, qty: number, note: string) =>
+      call<number>(SectionService.Return(deptId, itemId, qty, note)),
+  },
   warehouses: {
     list: (includeInactive = false) => list<Named>(WarehouseService.List(includeInactive)),
     save: (v: NamedInput) => call<void>(WarehouseService.Save(v as never)),

@@ -78,12 +78,13 @@ export default function DashboardPage() {
         <Button variant="outline" onClick={() => goTo("items")}>الأصناف والأرصدة</Button>
         <Button variant="outline" onClick={() => goTo("reports")}>التقارير</Button>
       </PageHeader>
-      <div className="mb-5 grid grid-cols-2 gap-4 md:grid-cols-5">
+      <div className="mb-5 grid grid-cols-2 gap-4 md:grid-cols-6">
         <Stat label="الأصناف النشطة" value={d.itemCount} />
         <Stat label="المستودعات" value={d.warehouseCount} />
         <Stat label="الأقسام" value={d.departmentCount} />
         <Stat label="أصناف في العجز" value={d.low.length} tone={d.low.length > 0 ? "bad" : "neutral"} />
         <Stat label="قارب على النفاد" value={d.near.length} tone={d.near.length > 0 ? "warn" : "neutral"} />
+        <Stat label="متبقٍّ عند الأقسام" value={d.sectionPending} tone={d.sectionPending > 0 ? "warn" : "neutral"} />
       </div>
 
       <div className="mb-5 grid grid-cols-2 gap-4">

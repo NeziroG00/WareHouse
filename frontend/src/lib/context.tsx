@@ -36,6 +36,7 @@ export type PageKey =
   | "dashboard"
   | "items"
   | "movements"
+  | "returns"
   | "inventory"
   | "reports"
   | "lookups"

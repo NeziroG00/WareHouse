@@ -42,8 +42,11 @@ var schemaV8 string
 //go:embed migration_v9_session_debts.sql
 var schemaV9 string
 
+//go:embed migration_v10_sections.sql
+var schemaV10 string
+
 // migrations[i] ترفع القاعدة إلى الإصدار i+1.
-var migrations = []string{schemaV1, schemaV2, schemaV3, schemaV4, schemaV5, schemaV6, schemaV7, schemaV8, schemaV9}
+var migrations = []string{schemaV1, schemaV2, schemaV3, schemaV4, schemaV5, schemaV6, schemaV7, schemaV8, schemaV9, schemaV10}
 
 // LatestVersion أحدث إصدار للمخطط يعرفه هذا البرنامج.
 var LatestVersion = len(migrations)
@@ -127,6 +130,8 @@ func migrate(d *sql.DB) error {
 			migrationErr = migrateV7(tx)
 		} else if v == 7 {
 			migrationErr = migrateV8(tx)
+		} else if v == 9 {
+			migrationErr = migrateV10(tx)
 		} else {
 			_, migrationErr = tx.Exec(migrations[v])
 		}
@@ -386,5 +391,20 @@ func migrateV8(tx *sql.Tx) error {
 		}
 	}
 	_, err := tx.Exec(migrations[7])
+	return err
+}
+
+// migrateV10 يضيف عمود الترجيع للأصناف إن لم يكن موجوداً (آمن عند إعادة التشغيل)، ثم يطبّق جداول الأقسام.
+func migrateV10(tx *sql.Tx) error {
+	var n int
+	if err := tx.QueryRow(`SELECT COUNT(*) FROM pragma_table_info('items') WHERE name = 'returnable'`).Scan(&n); err != nil {
+		return err
+	}
+	if n == 0 {
+		if _, err := tx.Exec(`ALTER TABLE items ADD COLUMN returnable INTEGER NOT NULL DEFAULT 1 CHECK (returnable IN (0,1))`); err != nil {
+			return err
+		}
+	}
+	_, err := tx.Exec(migrations[9])
 	return err
 }

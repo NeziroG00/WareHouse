@@ -23,6 +23,7 @@ import {
   Wallet,
   Plus,
   Lock as LockIcon,
+  Undo2,
 } from "lucide-react";
 import { Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Toaster } from "@/components/ui";
 import { AdminMode, GUIDE_PROMPT_ENABLED, GuidePrompt, Kbd, StartupAlert } from "@/components/common";
@@ -38,6 +39,7 @@ import LookupsPage from "@/pages/Lookups";
 import MovementsPage from "@/pages/Movements";
 import PrintTemplatePage, { ReceiptTemplatePage } from "@/pages/PrintTemplate";
 import SettingsPage from "@/pages/Settings";
+import ReturnsPage from "@/pages/Returns";
 // وحدة الصندوق (BoxMUT سابقاً): كل شيء في src/cash
 import { CashSettingsProvider } from "@/cash/ui";
 import { CloseDialog as CashCloseDialog, ExpenseDialog as CashExpenseDialog } from "@/cash/components/SessionDialogs";
@@ -312,6 +314,7 @@ function AppShell() {
     { key: "dashboard", label: "لوحة التحكم", icon: LayoutDashboard },
     { key: "items", label: "الأصناف والأرصدة", icon: Package },
     { key: "movements", label: "سجل الحركات", icon: ArrowLeftRight },
+    { key: "returns", label: "الترجيع", icon: Undo2 },
     { key: "inventory", label: "الجرد", icon: ClipboardCheck },
     { key: "reports", label: "التقارير", icon: BarChart3 },
     { key: "lookups", label: "المستودعات والأقسام", icon: Warehouse },
@@ -568,6 +571,7 @@ function AppShell() {
                       {page === "movements" && (
                         <MovementsPage key={nonce} adminActive={adminActive} />
                       )}
+                      {page === "returns" && <ReturnsPage key={nonce} />}
                       {page === "inventory" && <InventoryPage key={nonce} />}
                       {page === "reports" && <ReportsPage key={nonce} />}
                       {page === "lookups" && <LookupsPage key={nonce} />}

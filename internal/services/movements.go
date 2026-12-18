@@ -124,6 +124,9 @@ func (s *MovementService) run(typ string, in MoveInput) (*MoveResult, error) {
 			return nil, err
 		}
 		bal, err = stock.Apply(tx, stock.Entry{ItemID: in.ItemID, Delta: -qty, Type: typ, DepartmentID: in.DepartmentID, Note: note})
+		if err == nil {
+			err = stock.TrackIssue(tx, in.ItemID, in.DepartmentID, qty)
+		}
 	case stock.TypeWaste:
 		bal, err = stock.Apply(tx, stock.Entry{ItemID: in.ItemID, Delta: -qty, Type: typ, Note: note})
 	case stock.TypeTransferOut:
