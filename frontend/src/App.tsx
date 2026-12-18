@@ -313,11 +313,11 @@ function AppShell() {
   const NAV: { key: PageKey; label: string; icon: typeof Package }[] = [
     { key: "dashboard", label: "لوحة التحكم", icon: LayoutDashboard },
     { key: "items", label: "الأصناف والأرصدة", icon: Package },
-    { key: "lookups", label: "المستودعات والأقسام", icon: Warehouse },
     { key: "movements", label: "سجل الحركات", icon: ArrowLeftRight },
     { key: "returns", label: "الترجيع", icon: Undo2 },
     { key: "inventory", label: "الجرد", icon: ClipboardCheck },
     { key: "reports", label: "التقارير", icon: BarChart3 },
+    { key: "lookups", label: "المستودعات والأقسام", icon: Warehouse },
     { key: "template", label: "قالب الطباعة", icon: FileText },
     { key: "receiptTemplate", label: "قالب الفواتير", icon: Receipt },
     { key: "settings", label: "الإعدادات", icon: Settings },
