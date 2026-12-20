@@ -3,7 +3,7 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Create } from "@wailsio/runtime";
+import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -13,30 +13,19 @@ import * as $models from "./models.js";
  * Add يسجّل مبلغاً خرج من الدرج في الجلسة المفتوحة (وتُنشأ جلسة جديدة إن لم توجد).
  */
 export function Add($in: $models.ExpenseInput): $CancellablePromise<$models.ExpenseDTO | null> {
-    return $Call.ByID(2586713851, $in).then(($result: any) => {
-        return $$createType1($result);
-    });
+    return $Call.ByID(2586713851, $in);
 }
 
 /**
  * Correct يصحّح مصروفاً مسجلاً: لا حذف، وتبقى القيم القديمة وسبب التصحيح محفوظة وظاهرة.
  */
 export function Correct($in: $models.CorrectExpenseInput): $CancellablePromise<$models.ExpenseDTO | null> {
-    return $Call.ByID(805797750, $in).then(($result: any) => {
-        return $$createType1($result);
-    });
+    return $Call.ByID(805797750, $in);
 }
 
 /**
  * Purposes يعيد الأغراض الأكثر استخداماً (للاقتراح السريع عند الكتابة).
  */
-export function Purposes(): $CancellablePromise<string[]> {
-    return $Call.ByID(612373751).then(($result: any) => {
-        return $$createType2($result);
-    });
+export function Purposes(): $CancellablePromise<string[] | null> {
+    return $Call.ByID(612373751);
 }
-
-// Private type creation functions
-const $$createType0 = $models.ExpenseDTO.createFrom;
-const $$createType1 = $Create.Nullable($$createType0);
-const $$createType2 = $Create.Array($Create.Any);
