@@ -62,6 +62,7 @@ type MovementDTO struct {
 	SupplierName         string `json:"supplierName"`
 	InvoiceNo            string `json:"invoiceNo"`
 	FreeName             string `json:"freeName"`
+	SubType              string `json:"subType"` // return للترجيع من القسم، وفارغ لغيره
 }
 
 // ExportAll قيمة خاصة لـ MovementFilter.Limit تعني: بلا حد (للتصدير فقط).
@@ -223,7 +224,8 @@ func listMovements(q stock.Q, f MovementFilter) (*MovementPage, error) {
 			COALESCE(w.name,''), m.type, m.delta,
 			m.balance_after, COALESCE(d.name, ''), m.note, m.created_at,
 			COALESCE((SELECT w2.name FROM movements m2 JOIN warehouses w2 ON w2.id = m2.warehouse_id
-				WHERE m2.transfer_id = m.transfer_id AND m2.id <> m.id LIMIT 1), '')
+				WHERE m2.transfer_id = m.transfer_id AND m2.id <> m.id LIMIT 1), ''),
+			COALESCE(m.sub_type, '')
 		FROM movements m
 		LEFT JOIN items i ON i.id = m.item_id
 		LEFT JOIN warehouses w ON w.id = m.warehouse_id
@@ -241,7 +243,7 @@ func listMovements(q stock.Q, f MovementFilter) (*MovementPage, error) {
 		var base string
 		var balAfter int64
 		if err := rows.Scan(&d.ID, &d.ItemID, &d.ItemName, &base, &d.WarehouseID, &d.WarehouseName, &d.Type, &d.Delta,
-			&balAfter, &d.Department, &d.Note, &d.CreatedAt, &d.CounterpartWarehouse); err != nil {
+			&balAfter, &d.Department, &d.Note, &d.CreatedAt, &d.CounterpartWarehouse, &d.SubType); err != nil {
 			rows.Close()
 			return nil, err
 		}

@@ -98,6 +98,10 @@ func Return(tx *sql.Tx, itemID, deptID, qty int64, note string) (int64, error) {
 	if err != nil {
 		return 0, err
 	}
+	// الحركة الأخيرة لهذا الصنف في هذا القسم هي هذا الترجيع: تُعلَّم كترجيع ليظهر في السجل بدلاً من توريد
+	if _, err := tx.Exec(`UPDATE movements SET sub_type = 'return' WHERE id = (SELECT MAX(id) FROM movements WHERE item_id = ? AND department_id = ? AND type = 'in')`, itemID, deptID); err != nil {
+		return 0, err
+	}
 	if _, err := tx.Exec(`UPDATE section_stock SET qty = qty - ? WHERE department_id = ? AND item_id = ?`, qty, deptID, itemID); err != nil {
 		return 0, err
 	}

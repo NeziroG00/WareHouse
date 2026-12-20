@@ -461,7 +461,6 @@ func (s *CashCustomerBalanceService) balanceByID(id int64) (*CustomerBalanceDTO,
 	return nil, errors.New("تعذّر قراءة رصيد الزبون")
 }
 
-// SetDirectionInput يغيّر اتجاه حساب موجود (دَين على الزبون ↔ باقي للزبون).
 // RenameAccountInput تغيير اسم حساب ذمم موجود.
 type RenameAccountInput struct {
 	ID   int64  `json:"id"`
@@ -519,6 +518,7 @@ func (s *CashCustomerBalanceService) RenameAccount(in RenameAccountInput) (*Cust
 	return r, err
 }
 
+// SetDirectionInput يغيّر اتجاه حساب موجود (دَين على الزبون ↔ باقي للزبون).
 type SetDirectionInput struct {
 	ID        int64  `json:"id"`
 	Direction string `json:"direction"`
