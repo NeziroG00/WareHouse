@@ -483,8 +483,8 @@ func (s *CashCustomerBalanceService) renameAccount(in RenameAccountInput) (*Cust
 	}
 	defer tx.Rollback()
 
-	var cur string
-	err = tx.QueryRow(`SELECT customer_name FROM cash_customer_balances WHERE id = ?`, in.ID).Scan(&cur)
+	var cur, phone string
+	err = tx.QueryRow(`SELECT customer_name, customer_phone FROM cash_customer_balances WHERE id = ?`, in.ID).Scan(&cur, &phone)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, errors.New("الحساب غير موجود")
 	}
@@ -504,6 +504,13 @@ func (s *CashCustomerBalanceService) renameAccount(in RenameAccountInput) (*Cust
 	if _, err := tx.Exec(`UPDATE cash_customer_balances SET customer_name = ?,
 		updated_at = strftime('%Y-%m-%dT%H:%M:%SZ','now') WHERE id = ?`, name, in.ID); err != nil {
 		return nil, err
+	}
+	// يُسجَّل التغيير الفعلي فقط (إعادة الاسم نفسه لا تُدوَّن)، داخل المعاملة نفسها
+	if cur != name {
+		if _, err := tx.Exec(`INSERT INTO cash_customer_renames(balance_id, old_name, new_name, customer_phone) VALUES(?,?,?,?)`,
+			in.ID, cur, name, phone); err != nil {
+			return nil, err
+		}
 	}
 	if err := tx.Commit(); err != nil {
 		return nil, err

@@ -45,9 +45,12 @@ var schemaV9 string
 //go:embed migration_v10_sections.sql
 var schemaV10 string
 
+//go:embed migration_v12_customer_renames.sql
+var schemaV12 string
+
 // migrations[i] ترفع القاعدة إلى الإصدار i+1.
 // migrations[10] (الإصدار 11) لا يُنفَّذ كنص SQL: منطقه في migrateV11 لأنه يحتاج فحص الأعمدة قبل الإضافة.
-var migrations = []string{schemaV1, schemaV2, schemaV3, schemaV4, schemaV5, schemaV6, schemaV7, schemaV8, schemaV9, schemaV10, ""}
+var migrations = []string{schemaV1, schemaV2, schemaV3, schemaV4, schemaV5, schemaV6, schemaV7, schemaV8, schemaV9, schemaV10, "", schemaV12}
 
 // LatestVersion أحدث إصدار للمخطط يعرفه هذا البرنامج.
 var LatestVersion = len(migrations)
