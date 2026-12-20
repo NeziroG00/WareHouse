@@ -70,7 +70,7 @@ func TestV3AddsCashTablesKeepingWarehouseData(t *testing.T) {
 		t.Fatal(err)
 	}
 	// نعيد القاعدة إلى إصدار 2 وكأنها قديمة
-	for _, tbl := range []string{"cash_corrections", "cash_closings", "cash_expenses", "cash_sessions"} {
+	for _, tbl := range []string{"cash_corrections", "cash_closings", "cash_expenses", "cash_sessions", "cash_customer_renames"} {
 		if _, err := d.Exec(`DROP TABLE ` + tbl); err != nil {
 			t.Fatal(err)
 		}
@@ -86,7 +86,8 @@ func TestV3AddsCashTablesKeepingWarehouseData(t *testing.T) {
 	}
 	defer m2.Close()
 	var n int
-	if err := m2.DB().QueryRow(`SELECT count(*) FROM sqlite_master WHERE type='table' AND name LIKE 'cash_%'`).Scan(&n); err != nil || n != 6 {
+	// 7 جداول: الستة السابقة + cash_customer_renames (الترحيل 12)
+	if err := m2.DB().QueryRow(`SELECT count(*) FROM sqlite_master WHERE type='table' AND name LIKE 'cash_%'`).Scan(&n); err != nil || n != 7 {
 		t.Fatalf("جداول الصندوق: %d %v", n, err)
 	}
 	if err := m2.DB().QueryRow(`SELECT count(*) FROM warehouses`).Scan(&n); err != nil || n != 1 {

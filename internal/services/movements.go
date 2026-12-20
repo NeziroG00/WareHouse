@@ -187,6 +187,9 @@ func listMovements(q stock.Q, f MovementFilter) (*MovementPage, error) {
 	case "":
 	case "transfer":
 		where += " AND m.type IN ('transfer_out','transfer_in')"
+	case "return":
+		// الترجيع توريد مرتبط بقسم ومُعلَّم بنوعه الفرعي
+		where += " AND m.type = 'in' AND m.sub_type = 'return'"
 	case stock.TypeIn, stock.TypeOut, stock.TypeWaste, stock.TypeAdjust, stock.TypeDirectPurchase, stock.TypeCorrection:
 		where += " AND m.type = ?"
 		args = append(args, f.Type)

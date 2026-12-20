@@ -12,6 +12,7 @@ const ALL = "all";
 const TYPES = [
 	{ value: ALL, label: "كل الأنواع" },
 	{ value: "in", label: "توريد" },
+	{ value: "return", label: "ترجيع" },
 	{ value: "out", label: "صرف" },
 	{ value: "transfer", label: "تحويل" },
 	{ value: "waste", label: "تالف" },

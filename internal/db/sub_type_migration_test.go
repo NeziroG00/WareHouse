@@ -19,8 +19,8 @@ func TestV11FreshDatabaseHasSubTypeColumn(t *testing.T) {
 	if err := d.QueryRow("PRAGMA user_version").Scan(&version); err != nil {
 		t.Fatal(err)
 	}
-	if version != LatestVersion || LatestVersion != 11 {
-		t.Fatalf("الإصدار يجب أن يكون 11 والفعلي %d (LatestVersion=%d)", version, LatestVersion)
+	if version != LatestVersion || LatestVersion < 11 {
+		t.Fatalf("الإصدار يجب أن يطابق LatestVersion (%d) والفعلي %d", LatestVersion, version)
 	}
 	var n int
 	if err := d.QueryRow(`SELECT COUNT(*) FROM pragma_table_info('movements') WHERE name='sub_type'`).Scan(&n); err != nil || n != 1 {
@@ -41,6 +41,10 @@ func TestV11UpgradeClassifiesOldReturnsOnly(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, err := d.Exec(`ALTER TABLE movements DROP COLUMN sub_type`); err != nil {
+		t.Fatal(err)
+	}
+	// جدول الإعادة تسمية أنشأه v12 ويجب إسقاطه مع v11+ قبل إعادة تشغيل الترقية
+	if _, err := d.Exec(`DROP TABLE IF EXISTS cash_customer_renames`); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := d.Exec(`PRAGMA user_version = 10`); err != nil {
