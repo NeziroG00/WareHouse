@@ -49,6 +49,28 @@ export function ItemDialog({
   const [busy, setBusy] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [activeConfirm, setActiveConfirm] = useState(false);
+  const [adminOn, setAdminOn] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  useEffect(() => {
+    const sync = () => {
+      api.admin.status().then(setAdminOn).catch(() => setAdminOn(false));
+    };
+    sync();
+    window.addEventListener("admin:state", sync);
+    return () => window.removeEventListener("admin:state", sync);
+  }, []);
+  const deleteItem = async () => {
+    if (!item) return;
+    try {
+      await api.items.deleteEmpty(item.id);
+      toast.success("تم حذف الصنف نهائياً");
+      setDeleteOpen(false);
+      onOpenChange(false);
+      onDone();
+    } catch (e) {
+      toast.error(errMsg(e));
+    }
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -265,8 +287,27 @@ export function ItemDialog({
               {item.isActive ? "تعطيل الصنف" : "تفعيل الصنف"}
             </Button>
           )}
+          {item && adminOn && (
+            <Button variant="ghost" className="text-destructive" onClick={() => setDeleteOpen(true)}>
+              حذف نهائي
+            </Button>
+          )}
+          {item && adminOn && (
+            <Button variant="ghost" className="text-destructive" onClick={() => setDeleteOpen(true)}>
+              حذف نهائي
+            </Button>
+          )}
         </DialogFooter>
       </DialogContent>
+      <ConfirmDialog
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        title="حذف نهائي"
+        description="يُحذف الصنف نهائياً إن كان رصيده صفراً ولا توجد له أي حركة. هل تريد المتابعة؟"
+        confirmLabel="حذف نهائي"
+        destructive
+        onConfirm={deleteItem}
+      />
       <ConfirmDialog
         open={confirmOpen}
         onOpenChange={setConfirmOpen}

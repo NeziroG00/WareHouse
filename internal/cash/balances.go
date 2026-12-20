@@ -462,6 +462,63 @@ func (s *CashCustomerBalanceService) balanceByID(id int64) (*CustomerBalanceDTO,
 }
 
 // SetDirectionInput يغيّر اتجاه حساب موجود (دَين على الزبون ↔ باقي للزبون).
+// RenameAccountInput تغيير اسم حساب ذمم موجود.
+type RenameAccountInput struct {
+	ID   int64  `json:"id"`
+	Name string `json:"name"`
+}
+
+// renameAccount يغيّر الاسم فقط: الرصيد والحركات والتاريخ تبقى مرتبطة بالمعرّف كما هي.
+// لا يُسمح بتكرار الاسم لحساب آخر، والاسم يُقارن بعد الإزالة من الفراغ وبلا فرق حالة الأحرف.
+func (s *CashCustomerBalanceService) renameAccount(in RenameAccountInput) (*CustomerBalanceDTO, error) {
+	name := strings.TrimSpace(in.Name)
+	if name == "" {
+		return nil, errors.New("الاسم الجديد مطلوب")
+	}
+	if len([]rune(name)) > 80 {
+		return nil, errors.New("الاسم طويل جداً، الحد 80 حرفاً")
+	}
+	tx, err := s.m.DB().Begin()
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
+	var cur string
+	err = tx.QueryRow(`SELECT customer_name FROM cash_customer_balances WHERE id = ?`, in.ID).Scan(&cur)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, errors.New("الحساب غير موجود")
+	}
+	if err != nil {
+		return nil, err
+	}
+
+	var clash int
+	if err := tx.QueryRow(`SELECT COUNT(*) FROM cash_customer_balances
+		WHERE LOWER(TRIM(customer_name)) = LOWER(?) AND id <> ?`, name, in.ID).Scan(&clash); err != nil {
+		return nil, err
+	}
+	if clash > 0 {
+		return nil, errors.New("هذا الاسم مستخدم لحساب آخر")
+	}
+
+	if _, err := tx.Exec(`UPDATE cash_customer_balances SET customer_name = ?,
+		updated_at = strftime('%Y-%m-%dT%H:%M:%SZ','now') WHERE id = ?`, name, in.ID); err != nil {
+		return nil, err
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, err
+	}
+	return s.balanceByID(in.ID)
+}
+
+// RenameAccount يغيّر اسم حساب ذمم موجود مع الإبقاء على رصيده وحركاته.
+func (s *CashCustomerBalanceService) RenameAccount(in RenameAccountInput) (*CustomerBalanceDTO, error) {
+	r, err := s.renameAccount(in)
+	trace.Record("balance.rename", in, summarize(r), err)
+	return r, err
+}
+
 type SetDirectionInput struct {
 	ID        int64  `json:"id"`
 	Direction string `json:"direction"`

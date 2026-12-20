@@ -346,6 +346,8 @@ export const api = {
       ),
     setDirection: (v: { id: number; direction: string }) =>
       call<CustomerBalance>(CashCustomerBalanceService.SetDirection(v as never)),
+    renameAccount: (v: { id: number; name: string }) =>
+      call<CustomerBalance>(CashCustomerBalanceService.RenameAccount(v as never)),
     correctDebt: (v: { entryId: number; amount: string; reason: string }) =>
       call<CustomerBalance>(CashCustomerBalanceService.CorrectDebt(v as never)),
   },

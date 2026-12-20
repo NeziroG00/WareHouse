@@ -135,6 +135,32 @@ export default function BalancesPage() {
   const [fixConfirm, setFixConfirm] = useState(false);
   const [ask, setAsk] = useState(false);
   const [flip, setFlip] = useState<CustomerBalance | null>(null);
+  const [renameOf, setRenameOf] = useState<CustomerBalance | null>(null);
+  const [renameTo, setRenameTo] = useState("");
+  const [renaming, setRenaming] = useState(false);
+  const openRename = (r: CustomerBalance) => {
+    setRenameOf(r);
+    setRenameTo(r.customerName);
+  };
+  const saveRename = async () => {
+    if (!renameOf) return;
+    const name = renameTo.trim();
+    if (!name || name === renameOf.customerName.trim()) {
+      setRenameOf(null);
+      return;
+    }
+    setRenaming(true);
+    try {
+      await api.customerBalances.renameAccount({ id: renameOf.id, name });
+      toast.success("تم تغيير الاسم");
+      setRenameOf(null);
+      await load();
+    } catch (e) {
+      toast.error(errMsg(e));
+    } finally {
+      setRenaming(false);
+    }
+  };
   const [flipBusy, setFlipBusy] = useState(false);
   const [useSess, setUseSess] = useState(false);
 
@@ -436,6 +462,9 @@ export default function BalancesPage() {
                               <Button size="sm" variant="outline" onClick={() => setFlip(r)}>
                                 تغيير نوع الحساب
                               </Button>
+                              <Button size="sm" variant="outline" onClick={() => openRename(r)}>
+                                تغيير الاسم
+                              </Button>
                               <PrintButton
                                 build={() => customerSheet(r, fmt, settings.dateDisplay)}
                                 label="كشف حساب للطباعة"
@@ -619,6 +648,24 @@ export default function BalancesPage() {
               متابعة
             </Button>
             <Button variant="outline" onClick={() => setOpen(false)}>
+              إلغاء
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={renameOf !== null} onOpenChange={(o) => !o && !renaming && setRenameOf(null)}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>تغيير اسم الحساب</DialogTitle>
+            <DialogDescription>يحتفظ الحساب برصيده وحركاته وتاريخه، ويتغير الاسم فقط.</DialogDescription>
+          </DialogHeader>
+          <Input value={renameTo} maxLength={80} onChange={(e) => setRenameTo(e.target.value)} autoFocus />
+          <DialogFooter className="gap-2 sm:justify-start">
+            <Button onClick={saveRename} disabled={renaming || !renameTo.trim()}>
+              حفظ الاسم
+            </Button>
+            <Button variant="outline" onClick={() => setRenameOf(null)} disabled={renaming}>
               إلغاء
             </Button>
           </DialogFooter>

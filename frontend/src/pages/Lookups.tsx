@@ -21,13 +21,14 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui";
-import { Empty, PageHeader, Th } from "@/components/common";
+import { ConfirmDialog, Empty, PageHeader, Th } from "@/components/common";
 import { api, errMsg, type Named, type NamedInput } from "@/lib/api";
 
 interface NamedApi {
   list: (includeInactive: boolean) => Promise<Named[]>;
   save: (v: NamedInput) => Promise<void>;
   setActive: (id: number, active: boolean) => Promise<void>;
+  deleteEmpty: (id: number) => Promise<void>;
 }
 
 /** إدارة قائمة مسمّاة (مستودعات أو أقسام): إضافة، تعديل، تعطيل. */
@@ -76,6 +77,33 @@ function NamedManager({
       await load();
     } catch (e) {
       toast.error(errMsg(e));
+    }
+  };
+
+  const [adminOn, setAdminOn] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState<Named | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  useEffect(() => {
+    const sync = () => {
+      api.admin.status().then(setAdminOn).catch(() => setAdminOn(false));
+    };
+    sync();
+    window.addEventListener("admin:state", sync);
+    return () => window.removeEventListener("admin:state", sync);
+  }, []);
+
+  const confirmDelete = async () => {
+    if (!pendingDelete) return;
+    setDeleting(true);
+    try {
+      await targetApi.deleteEmpty(pendingDelete.id);
+      toast.success("تم الحذف نهائياً");
+      setPendingDelete(null);
+      await load();
+    } catch (e) {
+      toast.error(errMsg(e));
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -128,6 +156,11 @@ function NamedManager({
                       <Button variant="ghost" size="sm" onClick={() => toggle(r)}>
                         {r.isActive ? "تعطيل" : "تفعيل"}
                       </Button>
+                      {adminOn && (
+                        <Button variant="ghost" size="sm" className="text-destructive" onClick={() => setPendingDelete(r)}>
+                          حذف نهائي
+                        </Button>
+                      )}
                     </div>
                   </TableCell>
                 </TableRow>
@@ -135,6 +168,16 @@ function NamedManager({
             </TableBody>
           </Table>
         )}
+        <ConfirmDialog
+          open={pendingDelete !== null}
+          onOpenChange={(o) => !o && !deleting && setPendingDelete(null)}
+          title="حذف نهائي"
+          description={`سيُحذف «${pendingDelete?.name ?? ""}» نهائياً. لا يُحذف إلا إن كان فارغاً بلا أي حركة. هل تريد المتابعة؟`}
+          confirmLabel="حذف نهائي"
+          destructive
+          busy={deleting}
+          onConfirm={confirmDelete}
+        />
         <label className="mt-3 flex items-center gap-2 text-sm text-muted-foreground">
           <input type="checkbox" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} />
           إظهار المعطّلة

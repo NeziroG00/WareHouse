@@ -230,11 +230,13 @@ export const api = {
     list: (includeInactive = false) => list<Named>(WarehouseService.List(includeInactive)),
     save: (v: NamedInput) => call<void>(WarehouseService.Save(v as never)),
     setActive: (id: number, active: boolean) => call<void>(WarehouseService.SetActive(id, active)),
+    deleteEmpty: (id: number) => call<void>(WarehouseService.DeleteEmpty(id)),
   },
   departments: {
     list: (includeInactive = false) => list<Named>(DepartmentService.List(includeInactive)),
     save: (v: NamedInput) => call<void>(DepartmentService.Save(v as never)),
     setActive: (id: number, active: boolean) => call<void>(DepartmentService.SetActive(id, active)),
+    deleteEmpty: (id: number) => call<void>(DepartmentService.DeleteEmpty(id)),
   },
   items: {
     list: (f: { warehouseId?: number; search?: string; includeInactive?: boolean } = {}) =>
@@ -242,6 +244,7 @@ export const api = {
     create: (v: ItemInput) => call<Item>(ItemService.Create(v as never)),
     update: (v: ItemInput) => call<Item>(ItemService.Update(v as never)),
     setActive: (id: number, active: boolean) => call<void>(ItemService.SetActive(id, active)),
+    deleteEmpty: (id: number) => call<void>(ItemService.DeleteEmpty(id)),
   },
   movements: {
     receive: (v: MoveInput) => call<{ itemName: string; balanceText: string }>(MovementService.Receive(v as never)),

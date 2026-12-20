@@ -18,7 +18,7 @@ export {
     CashSettingsService
 };
 
-export type {
+export {
     BalanceAdjustInput,
     CashSettingsDTO,
     CloseInput,
@@ -40,6 +40,7 @@ export type {
     PreviewDTO,
     PreviewInput,
     PurposeRow,
+    RenameAccountInput,
     ReportDTO,
     ReportFilter,
     ReportTotals,
