@@ -16,6 +16,9 @@ func countRows(tx *sql.Tx, q string, args ...any) (int64, error) {
 // DeleteEmpty يحذف الصنف نهائياً فقط إذا كان رصيده صفراً، ولا توجد له حركات ولا ترحيلات أقسام.
 // صفوف رصيد الأقسام الفارغة (صفر) تُحذف معه لأنها لا تحمل تاريخاً.
 func (s *ItemService) DeleteEmpty(id int64) error {
+	if err := requireAdmin(); err != nil {
+		return err
+	}
 	tx, err := s.m.DB().Begin()
 	if err != nil {
 		return err
@@ -60,6 +63,9 @@ func (s *ItemService) DeleteEmpty(id int64) error {
 
 // DeleteEmpty يحذف المستودع نهائياً فقط إذا لم يكن فيه أي صنف ولا توجد له حركات.
 func (s *WarehouseService) DeleteEmpty(id int64) error {
+	if err := requireAdmin(); err != nil {
+		return err
+	}
 	tx, err := s.m.DB().Begin()
 	if err != nil {
 		return err
@@ -90,6 +96,9 @@ func (s *WarehouseService) DeleteEmpty(id int64) error {
 
 // DeleteEmpty يحذف القسم نهائياً فقط إذا لم تكن له حركات ولا ترحيلات ولا رصيد عنده.
 func (s *DepartmentService) DeleteEmpty(id int64) error {
+	if err := requireAdmin(); err != nil {
+		return err
+	}
 	tx, err := s.m.DB().Begin()
 	if err != nil {
 		return err

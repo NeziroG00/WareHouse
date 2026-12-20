@@ -206,8 +206,21 @@ type AdminService struct {
 	lockMinutes int
 }
 
+// adminGuard الوضع الإداري الحالي، تستعمله عمليات الحذف النهائي للتحقق في الخلفية.
+var adminGuard *AdminService
+
 func NewAdminService(m *db.Manager) *AdminService {
-	return &AdminService{base: base{m}, lockMinutes: 1}
+	s := &AdminService{base: base{m}, lockMinutes: 1}
+	adminGuard = s
+	return s
+}
+
+// requireAdmin يرفض العملية إن لم يكن الوضع الإداري مفعّلاً الآن.
+func requireAdmin() error {
+	if adminGuard == nil || !adminGuard.Status() {
+		return errors.New("هذا الإجراء يتطلب تفعيل الوضع الإداري")
+	}
+	return nil
 }
 
 func (s *AdminService) Status() bool {

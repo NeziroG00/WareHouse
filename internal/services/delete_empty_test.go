@@ -3,6 +3,7 @@ package services
 import (
 	"path/filepath"
 	"testing"
+	"time"
 
 	"warehouse-app/internal/db"
 	"warehouse-app/internal/stock"
@@ -15,6 +16,12 @@ func deleteFixture(t *testing.T) *db.Manager {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// الوضع الإداري مفعّل افتراضياً في الاختبارات، ويُعطَّل في اختبار الرفض.
+	a := NewAdminService(m)
+	a.mu.Lock()
+	a.active = true
+	a.activatedAt = time.Now()
+	a.mu.Unlock()
 	if _, err := m.DB().Exec(`INSERT INTO warehouses(id,name) VALUES(1,'مخزن'),(2,'فارغ');
 		INSERT INTO departments(id,name) VALUES(1,'مطبخ'),(2,'بوفية فارغة');
 		INSERT INTO items(id,warehouse_id,name,base_unit,balance) VALUES(1,1,'دجاج','غرام',0),(2,1,'فول','غرام',0)`); err != nil {
@@ -145,5 +152,26 @@ func TestDeleteDepartmentRemainderAndUnknown(t *testing.T) {
 	}
 	if err := NewItemService(m).DeleteEmpty(999); err == nil {
 		t.Fatal("صنف غير موجود يجب أن يُرفض")
+	}
+}
+
+// بدون الوضع الإداري لا يُنفَّذ أي حذف نهائي، حتى لو كان العنصر فارغاً.
+func TestDeleteRequiresAdminMode(t *testing.T) {
+	m := deleteFixture(t)
+	defer m.Close()
+	adminGuard.mu.Lock()
+	adminGuard.active = false
+	adminGuard.mu.Unlock()
+	if err := NewItemService(m).DeleteEmpty(2); err == nil {
+		t.Fatal("الحذف بدون الوضع الإداري يجب أن يُرفض")
+	}
+	if err := NewWarehouseService(m).DeleteEmpty(2); err == nil {
+		t.Fatal("حذف المستودع بدون الوضع الإداري يجب أن يُرفض")
+	}
+	if err := NewDepartmentService(m).DeleteEmpty(2); err == nil {
+		t.Fatal("حذف القسم بدون الوضع الإداري يجب أن يُرفض")
+	}
+	if countWhere(t, m, `SELECT COUNT(*) FROM items WHERE id=2`) != 1 {
+		t.Fatal("الصنف يجب أن يبقى")
 	}
 }
