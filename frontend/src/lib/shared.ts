@@ -1,7 +1,7 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 import { api, type DateMode, type Item, type Movement, type MovementFilter, type Report } from "@/lib/api";
-import { TYPE_LABEL } from "@/components/common";
+import { TYPE_LABEL, typeLabelOf } from "@/components/common";
 import type { SheetData } from "@/components/ReportPrint";
 
 export function cn(...inputs: ClassValue[]) {
@@ -159,7 +159,7 @@ export async function movementsSheet(
           formatDateTime(m.createdAt, mode),
           m.itemName,
           m.warehouseName,
-          TYPE_LABEL[m.type],
+          typeLabelOf(m.type, m.subType),
           arrow(m),
           target(m),
           m.balanceAfterText,

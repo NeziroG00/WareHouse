@@ -91,6 +91,7 @@ export interface Movement {
   supplierName?: string;
   invoiceNo?: string;
   freeName?: string;
+  subType?: string; // return للترجيع من القسم، وفارغ لغيره
 }
 
 export interface MovementFilter {

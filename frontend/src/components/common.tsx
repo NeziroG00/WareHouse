@@ -247,10 +247,19 @@ const TYPE_STYLE: Record<MoveType, string> = {
   correction: "border-orange-300 bg-orange-50 text-orange-700",
 };
 
-export function TypeBadge({ type }: { type: MoveType }) {
+/* الترجيع من القسم يُسجَّل بنوع in، فيُعرض بشارته الخاصة بدلاً من «توريد» */
+export function typeLabelOf(type: MoveType, subType?: string): string {
+  return subType === "return" ? "ترجيع" : TYPE_LABEL[type];
+}
+
+export function TypeBadge({ type, subType }: { type: MoveType; subType?: string }) {
+  const isReturn = subType === "return";
   return (
-    <Badge variant="outline" className={TYPE_STYLE[type]}>
-      {TYPE_LABEL[type]}
+    <Badge
+      variant="outline"
+      className={isReturn ? "border-teal-200 bg-teal-50 text-teal-700" : TYPE_STYLE[type]}
+    >
+      {typeLabelOf(type, subType)}
     </Badge>
   );
 }
@@ -317,7 +326,7 @@ export function MovementTable({
             <TableCell className="font-medium">{m.itemName}</TableCell>
             <TableCell>{m.warehouseName}</TableCell>
             <TableCell>
-              <TypeBadge type={m.type} />
+              <TypeBadge type={m.type} subType={m.subType} />
             </TableCell>
             <TableCell>
               <DeltaCell delta={m.delta} text={m.deltaText} />
