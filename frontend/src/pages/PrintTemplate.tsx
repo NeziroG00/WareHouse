@@ -7,16 +7,7 @@ import { ReportSheet, ScaledPaper, SHEET_CSS, type SheetData } from "@/component
 import { api, errMsg } from "@/lib/api";
 import { loadPermissions } from "@/lib/prefs";
 import { cn, formatDate, formatDateTime } from "@/lib/shared";
-import {
-  loadReceiptTemplate,
-  loadThermalOptions,
-  loadThermalTarget,
-  RECEIPT_DEFAULTS,
-  saveReceiptTemplate,
-  saveThermalOptions,
-  saveThermalTarget,
-} from "@/lib/prefs";
-import { DEFAULT_THERMAL_OPTIONS, printThermalSheet, widthDots, type ThermalOptions } from "@/lib/thermal";
+import { loadReceiptTemplate, RECEIPT_DEFAULTS, saveReceiptTemplate } from "@/lib/prefs";
 import {
   DEFAULT_TEMPLATE,
   normalizeTemplate,
@@ -206,7 +197,7 @@ function defaultDesignCss(t: PrintTemplate): string {
     `.rs-sheet { --accent: ${t.color}; }`,
     `.rs-title { font-weight: var(--w-title, 700); }`,
     `.rs-org { font-weight: var(--w-org, 700); }`,
-    `.rs-meta { font-weight: var(--w-meta, 400); }`,
+    `.rs-meta { font-weight: var(--w-meta, 500); }`,
   ].join("\n");
 }
 
@@ -549,7 +540,7 @@ function TemplateSection({
         </fieldset>
         </SectionCtx.Provider>
 
-        <div className="min-w-0 space-y-2 rounded-md bg-muted p-4">
+        <div className="min-w-0 space-y-2 rounded-md bg-muted p-4 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:self-start lg:overflow-auto">
           <p className="text-xs text-muted-foreground">
             المقاس الفعلي للورقة: {w.toFixed(0)} × {h.toFixed(0)} ملم
           </p>
@@ -580,90 +571,6 @@ function TemplateSection({
 }
 
 /** بطاقة الطابعة الحرارية: العنوان والقطع والدرج والنسخ، مع طباعة تجريبية. */
-function ThermalPrinterCard({ receiptTpl }: { receiptTpl: PrintTemplate }) {
-  const [target, setTarget] = useState("");
-  const [opts, setOpts] = useState<ThermalOptions>(DEFAULT_THERMAL_OPTIONS);
-  const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    void loadThermalTarget().then(setTarget).catch(() => undefined);
-    void loadThermalOptions().then(setOpts).catch(() => undefined);
-  }, []);
-
-  const changeTarget = (v: string) => {
-    setTarget(v);
-    void saveThermalTarget(v).catch(() => undefined);
-  };
-  const changeOpts = (o: ThermalOptions) => {
-    setOpts(o);
-    void saveThermalOptions(o).catch(() => undefined);
-  };
-
-  const testPrint = async () => {
-    setBusy(true);
-    try {
-      await printThermalSheet(SAMPLE_RECEIPT, target, {
-        ...opts,
-        widthPx: widthDots(receiptTpl.rcWidth),
-        header: receiptTpl.org || undefined,
-        footer: receiptTpl.footer || undefined,
-      });
-      toast.success("أُرسلت الفاتورة التجريبية إلى الطابعة");
-    } catch (e) {
-      toast.error(errMsg(e));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <Card className="space-y-4 p-4">
-      <div>
-        <div className="text-sm font-semibold">الطابعة الحرارية</div>
-        <p className="text-xs text-muted-foreground">
-          اكتب عنوان الطابعة ثم اطبع فاتورة تجريبية للتأكد من الاتصال. يُحفظ العنوان تلقائياً.
-        </p>
-      </div>
-      <Field label="العنوان">
-        <Input
-          dir="ltr"
-          value={target}
-          placeholder="tcp:192.168.1.50  أو  cups:اسم_الطابعة"
-          onChange={(e) => changeTarget(e.target.value)}
-        />
-      </Field>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="قطع الورق بعد الفاتورة">
-          <Pills
-            value={opts.cut}
-            options={[
-              { value: "partial" as const, label: "جزئي" },
-              { value: "full" as const, label: "كامل" },
-              { value: "none" as const, label: "بدون قطع" },
-            ]}
-            onChange={(v) => changeOpts({ ...opts, cut: v })}
-          />
-        </Field>
-        <Field label="عدد النسخ">
-          <Pills
-            value={opts.copies}
-            options={[1, 2, 3].map((n) => ({ value: n, label: String(n) }))}
-            onChange={(v) => changeOpts({ ...opts, copies: v })}
-          />
-        </Field>
-      </div>
-      <Check checked={opts.drawer} onChange={(v) => changeOpts({ ...opts, drawer: v })}>
-        فتح درج النقود مع كل طباعة (يحتاج الدرج متصلاً بالطابعة)
-      </Check>
-      <div className="flex justify-end">
-        <Button onClick={testPrint} disabled={busy || !target.trim()}>
-          طباعة فاتورة تجريبية
-        </Button>
-      </div>
-    </Card>
-  );
-}
-
 function SwitchLink({ to, label }: { to: "template" | "receiptTemplate"; label: string }) {
   const { goTo } = useAppActions();
   return (
@@ -730,7 +637,6 @@ export function ReceiptTemplatePage() {
           <SwitchLink to="template" label="→ الانتقال إلى قالب الطباعة العادية" />
         </div>
       </div>
-      <ThermalPrinterCard receiptTpl={receiptSaved} />
       <TemplateSection
         title="طابعة الفواتير 80 ملم"
         description="للفواتير الحرارية. يُطبَّق عند اختيار «طابعة الفواتير» في نافذة الطباعة، ومنها الطباعة المباشرة."
