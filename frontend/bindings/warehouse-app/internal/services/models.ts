@@ -12,6 +12,58 @@ import * as backup$0 from "../backup/models.js";
 // @ts-ignore: Unused imports
 import * as units$0 from "../units/models.js";
 
+/**
+ * AppInfo معلومات البرنامج كما تُعرض في صفحة المطوّر.
+ */
+export class AppInfo {
+    "name": string;
+    "version": string;
+    "developer": string;
+    "dbVersion": number;
+    "latestDbVersion": number;
+    "upgradeFrom": number;
+    "credits": string[];
+
+    /** Creates a new AppInfo instance. */
+    constructor($$source: Partial<AppInfo> = {}) {
+        if (!("name" in $$source)) {
+            this["name"] = "";
+        }
+        if (!("version" in $$source)) {
+            this["version"] = "";
+        }
+        if (!("developer" in $$source)) {
+            this["developer"] = "";
+        }
+        if (!("dbVersion" in $$source)) {
+            this["dbVersion"] = 0;
+        }
+        if (!("latestDbVersion" in $$source)) {
+            this["latestDbVersion"] = 0;
+        }
+        if (!("upgradeFrom" in $$source)) {
+            this["upgradeFrom"] = 0;
+        }
+        if (!("credits" in $$source)) {
+            this["credits"] = [];
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new AppInfo instance from a string or object.
+     */
+    static createFrom($$source: any = {}): AppInfo {
+        const $$createField6_0 = $$createType0;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("credits" in $$parsedSource) {
+            $$parsedSource["credits"] = $$createField6_0($$parsedSource["credits"]);
+        }
+        return new AppInfo($$parsedSource as Partial<AppInfo>);
+    }
+}
+
 export class BackupStatus {
     "dir": string;
 
@@ -56,7 +108,7 @@ export class BackupStatus {
      * Creates a new BackupStatus instance from a string or object.
      */
     static createFrom($$source: any = {}): BackupStatus {
-        const $$createField2_0 = $$createType1;
+        const $$createField2_0 = $$createType2;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("files" in $$parsedSource) {
             $$parsedSource["files"] = $$createField2_0($$parsedSource["files"]);
@@ -89,7 +141,7 @@ export class CountInput {
      * Creates a new CountInput instance from a string or object.
      */
     static createFrom($$source: any = {}): CountInput {
-        const $$createField2_0 = $$createType3;
+        const $$createField2_0 = $$createType4;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("lines" in $$parsedSource) {
             $$parsedSource["lines"] = $$createField2_0($$parsedSource["lines"]);
@@ -214,9 +266,9 @@ export class DashboardDTO {
      * Creates a new DashboardDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): DashboardDTO {
-        const $$createField0_0 = $$createType5;
-        const $$createField1_0 = $$createType5;
-        const $$createField5_0 = $$createType7;
+        const $$createField0_0 = $$createType6;
+        const $$createField1_0 = $$createType6;
+        const $$createField5_0 = $$createType8;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("low" in $$parsedSource) {
             $$parsedSource["low"] = $$createField0_0($$parsedSource["low"]);
@@ -319,7 +371,7 @@ export class ItemDTO {
      * Creates a new ItemDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): ItemDTO {
-        const $$createField15_0 = $$createType9;
+        const $$createField15_0 = $$createType10;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("units" in $$parsedSource) {
             $$parsedSource["units"] = $$createField15_0($$parsedSource["units"]);
@@ -451,7 +503,7 @@ export class ItemInput {
      * Creates a new ItemInput instance from a string or object.
      */
     static createFrom($$source: any = {}): ItemInput {
-        const $$createField4_0 = $$createType11;
+        const $$createField4_0 = $$createType12;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("units" in $$parsedSource) {
             $$parsedSource["units"] = $$createField4_0($$parsedSource["units"]);
@@ -760,7 +812,7 @@ export class MovementPage {
      * Creates a new MovementPage instance from a string or object.
      */
     static createFrom($$source: any = {}): MovementPage {
-        const $$createField0_0 = $$createType7;
+        const $$createField0_0 = $$createType8;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("rows" in $$parsedSource) {
             $$parsedSource["rows"] = $$createField0_0($$parsedSource["rows"]);
@@ -961,9 +1013,9 @@ export class ReportDTO {
      * Creates a new ReportDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): ReportDTO {
-        const $$createField0_0 = $$createType13;
-        const $$createField1_0 = $$createType13;
-        const $$createField2_0 = $$createType15;
+        const $$createField0_0 = $$createType14;
+        const $$createField1_0 = $$createType14;
+        const $$createField2_0 = $$createType16;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("consumption" in $$parsedSource) {
             $$parsedSource["consumption"] = $$createField0_0($$parsedSource["consumption"]);
@@ -1133,8 +1185,8 @@ export class SectionsConfig {
      * Creates a new SectionsConfig instance from a string or object.
      */
     static createFrom($$source: any = {}): SectionsConfig {
-        const $$createField1_0 = $$createType17;
-        const $$createField2_0 = $$createType19;
+        const $$createField1_0 = $$createType18;
+        const $$createField2_0 = $$createType20;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("departments" in $$parsedSource) {
             $$parsedSource["departments"] = $$createField1_0($$parsedSource["departments"]);
@@ -1272,23 +1324,24 @@ export class UnitInput {
 }
 
 // Private type creation functions
-const $$createType0 = backup$0.File.createFrom;
-const $$createType1 = $Create.Array($$createType0);
-const $$createType2 = CountLine.createFrom;
-const $$createType3 = $Create.Array($$createType2);
-const $$createType4 = ItemDTO.createFrom;
-const $$createType5 = $Create.Array($$createType4);
-const $$createType6 = MovementDTO.createFrom;
-const $$createType7 = $Create.Array($$createType6);
-const $$createType8 = units$0.Unit.createFrom;
-const $$createType9 = $Create.Array($$createType8);
-const $$createType10 = UnitInput.createFrom;
-const $$createType11 = $Create.Array($$createType10);
-const $$createType12 = QtyRow.createFrom;
-const $$createType13 = $Create.Array($$createType12);
-const $$createType14 = TypeCount.createFrom;
-const $$createType15 = $Create.Array($$createType14);
-const $$createType16 = SectionRow.createFrom;
-const $$createType17 = $Create.Array($$createType16);
-const $$createType18 = ItemFlag.createFrom;
-const $$createType19 = $Create.Array($$createType18);
+const $$createType0 = $Create.Array($Create.Any);
+const $$createType1 = backup$0.File.createFrom;
+const $$createType2 = $Create.Array($$createType1);
+const $$createType3 = CountLine.createFrom;
+const $$createType4 = $Create.Array($$createType3);
+const $$createType5 = ItemDTO.createFrom;
+const $$createType6 = $Create.Array($$createType5);
+const $$createType7 = MovementDTO.createFrom;
+const $$createType8 = $Create.Array($$createType7);
+const $$createType9 = units$0.Unit.createFrom;
+const $$createType10 = $Create.Array($$createType9);
+const $$createType11 = UnitInput.createFrom;
+const $$createType12 = $Create.Array($$createType11);
+const $$createType13 = QtyRow.createFrom;
+const $$createType14 = $Create.Array($$createType13);
+const $$createType15 = TypeCount.createFrom;
+const $$createType16 = $Create.Array($$createType15);
+const $$createType17 = SectionRow.createFrom;
+const $$createType18 = $Create.Array($$createType17);
+const $$createType19 = ItemFlag.createFrom;
+const $$createType20 = $Create.Array($$createType19);

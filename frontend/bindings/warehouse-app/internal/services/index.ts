@@ -6,6 +6,7 @@ import * as BackupService from "./backupservice.js";
 import * as DashboardService from "./dashboardservice.js";
 import * as DepartmentService from "./departmentservice.js";
 import * as ExportService from "./exportservice.js";
+import * as InfoService from "./infoservice.js";
 import * as InventoryService from "./inventoryservice.js";
 import * as ItemService from "./itemservice.js";
 import * as LockService from "./lockservice.js";
@@ -21,6 +22,7 @@ export {
     DashboardService,
     DepartmentService,
     ExportService,
+    InfoService,
     InventoryService,
     ItemService,
     LockService,
@@ -33,6 +35,7 @@ export {
 };
 
 export {
+    AppInfo,
     BackupStatus,
     CountInput,
     CountLine,
