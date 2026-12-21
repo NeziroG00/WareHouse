@@ -23,6 +23,7 @@ import { cn, formatDate } from "@/lib/shared";
 import { useSettings } from "@/lib/context";
 import { DateText, PageHeader } from "@/components/common";
 import { CashSettingsCard } from "@/cash/ui";
+import { SecretSettingsDialog } from "@/components/SecretSettingsDialog";
 import { loadAccessFlags, saveAccessFlags, setOpenPassword, type AccessFlags } from "@/lib/access";
 
 const MODES: { value: DateMode; label: string }[] = [
@@ -466,9 +467,12 @@ function PermissionsCard() {
 
 const ADMIN_CLICKS = 15;
 const ADMIN_GAP_MS = 2000;
+const SECRET_CLICKS = 20;
 
 export default function SettingsPage() {
   const clicks = useRef({ n: 0, last: 0 });
+  const secretClicks = useRef({ n: 0, last: 0 });
+  const [secretOpen, setSecretOpen] = useState(false);
   const [adminOn, setAdminOn] = useState(false);
   useEffect(() => {
     const sync = () => {
@@ -480,6 +484,18 @@ export default function SettingsPage() {
   }, []);
   const onVersionClick = () => {
     const now = Date.now();
+    if (adminOn) {
+      // داخل الوضع الإداري: 20 ضغطة إضافية تفتح الإعدادات السرية، ولا تعيد طلب كلمة الوضع الإداري
+      secretClicks.current =
+        now - secretClicks.current.last > ADMIN_GAP_MS
+          ? { n: 1, last: now }
+          : { n: secretClicks.current.n + 1, last: now };
+      if (secretClicks.current.n >= SECRET_CLICKS) {
+        secretClicks.current = { n: 0, last: 0 };
+        setSecretOpen(true);
+      }
+      return;
+    }
     clicks.current = now - clicks.current.last > ADMIN_GAP_MS ? { n: 1, last: now } : { n: clicks.current.n + 1, last: now };
     if (clicks.current.n >= ADMIN_CLICKS) {
       clicks.current = { n: 0, last: 0 };
@@ -504,6 +520,7 @@ export default function SettingsPage() {
         >
           الإصدار {APP_VERSION}
         </p>
+        <SecretSettingsDialog open={secretOpen} onOpenChange={setSecretOpen} />
       </div>
     </div>
   );

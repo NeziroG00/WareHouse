@@ -1,4 +1,7 @@
 import { LoginPage } from "@/components/LoginPage";
+import { LockScreen } from "@/components/LockScreen";
+import { Status } from "../bindings/warehouse-app/internal/services/lockservice";
+import { localRFC3339 } from "@/lib/time";
 import { loadAccessFlags } from "@/lib/access";
 import { Events, Window } from "@wailsio/runtime";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
@@ -681,7 +684,15 @@ export default function App() {
       .then((f) => setRequired(f.required))
       .catch(() => setRequired(false));
   }, []);
-  if (required === null) return null;
+  const [locked, setLocked] = useState<boolean | null>(null);
+  useEffect(() => {
+    // إن تعذّر التحقق من حالة القفل يُسمح بالدخول، لأن القفل رادع لا يجب أن يعطّل البرنامج بخطأ تقني
+    void Status(localRFC3339(new Date()))
+      .then(([l]) => setLocked(l))
+      .catch(() => setLocked(false));
+  }, []);
+  if (locked === null || required === null) return null;
+  if (locked) return <LockScreen onUnlocked={() => setLocked(false)} />;
   if (required && !open) return <LoginPage onOpen={() => setOpen(true)} />;
   return <AppShell />;
 }
