@@ -8,7 +8,7 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Create } from "@wailsio/runtime";
+import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
 
 /**
  * Activate يفعّل القفل بعد عدد من الأيام، أو يلغيه إن كان days = 0.
@@ -16,6 +16,13 @@ import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Cr
  */
 export function Activate(days: number, now: string): $CancellablePromise<string> {
     return $Call.ByID(3490161050, days, now);
+}
+
+/**
+ * ActivateTrial يجدول القفل بعد عدد من الدقائق للتجربة فقط، ويتطلب الوضع الإداري.
+ */
+export function ActivateTrial(minutes: number, now: string): $CancellablePromise<string> {
+    return $Call.ByID(875292206, minutes, now);
 }
 
 /**

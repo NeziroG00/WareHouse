@@ -7,7 +7,7 @@ import (
 )
 
 // appVersion يُضبط تلقائياً من آخر وسم Git بواسطة scripts/set-version.sh قبل البناء.
-const appVersion = "0.7.9.37"
+const appVersion = "0.7.9.40"
 
 // appDeveloper اسم المطوّر، ويُعرض في صفحة معلومات البرنامج.
 const appDeveloper = "FistortDev"

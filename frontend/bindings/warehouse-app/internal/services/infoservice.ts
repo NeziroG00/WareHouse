@@ -8,7 +8,7 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Create } from "@wailsio/runtime";
+import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -18,11 +18,5 @@ import * as $models from "./models.js";
  * Get يعيد الاسم والإصدار والمطوّر، وإصدار قاعدة البيانات الحالي، والإصدارات التي يُرقّى منها إلى الأحدث.
  */
 export function Get(): $CancellablePromise<$models.AppInfo | null> {
-    return $Call.ByID(3288400700).then(($result: any) => {
-        return $$createType1($result);
-    });
+    return $Call.ByID(3288400700);
 }
-
-// Private type creation functions
-const $$createType0 = $models.AppInfo.createFrom;
-const $$createType1 = $Create.Nullable($$createType0);

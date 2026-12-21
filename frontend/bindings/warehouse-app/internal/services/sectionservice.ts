@@ -8,7 +8,7 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Create } from "@wailsio/runtime";
+import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -18,9 +18,7 @@ import * as $models from "./models.js";
  * Config يعيد الأقسام والأصناف وإعدادات الترحيل.
  */
 export function Config(): $CancellablePromise<$models.SectionsConfig | null> {
-    return $Call.ByID(2568861007).then(($result: any) => {
-        return $$createType1($result);
-    });
+    return $Call.ByID(2568861007);
 }
 
 /**
@@ -33,10 +31,8 @@ export function PostAllNow(): $CancellablePromise<number> {
 /**
  * PostPreview يعرض ما سيُرحَّل إن ضُغط «ترحيل الكل»، دون أي تعديل.
  */
-export function PostPreview(): $CancellablePromise<$models.PostPreviewRow[]> {
-    return $Call.ByID(2608188217).then(($result: any) => {
-        return $$createType3($result);
-    });
+export function PostPreview(): $CancellablePromise<$models.PostPreviewRow[] | null> {
+    return $Call.ByID(2608188217);
 }
 
 /**
@@ -49,10 +45,8 @@ export function Return(deptID: number, itemID: number, qty: number, note: string
 /**
  * ReturnHistory يعيد آخر عمليات الترجيع من الأقسام إلى المخزن، الأحدث أولاً.
  */
-export function ReturnHistory(limit: number): $CancellablePromise<$models.ReturnRow[]> {
-    return $Call.ByID(56959609, limit).then(($result: any) => {
-        return $$createType5($result);
-    });
+export function ReturnHistory(limit: number): $CancellablePromise<$models.ReturnRow[] | null> {
+    return $Call.ByID(56959609, limit);
 }
 
 /**
@@ -86,18 +80,6 @@ export function SetReturnable(itemID: number, on: boolean): $CancellablePromise<
 /**
  * Stock يعيد ما بقي عند القسم من كل صنف.
  */
-export function Stock(deptID: number): $CancellablePromise<$models.StockLine[]> {
-    return $Call.ByID(2974261565, deptID).then(($result: any) => {
-        return $$createType7($result);
-    });
+export function Stock(deptID: number): $CancellablePromise<$models.StockLine[] | null> {
+    return $Call.ByID(2974261565, deptID);
 }
-
-// Private type creation functions
-const $$createType0 = $models.SectionsConfig.createFrom;
-const $$createType1 = $Create.Nullable($$createType0);
-const $$createType2 = $models.PostPreviewRow.createFrom;
-const $$createType3 = $Create.Array($$createType2);
-const $$createType4 = $models.ReturnRow.createFrom;
-const $$createType5 = $Create.Array($$createType4);
-const $$createType6 = $models.StockLine.createFrom;
-const $$createType7 = $Create.Array($$createType6);

@@ -463,7 +463,7 @@ function AppShell() {
                     {activeModule === "stock" ? (
                       <>
                         <div className="sidebar-brand mb-2 flex items-center gap-3 rounded-xl px-2 py-2">
-                          <div className="grid size-10 place-items-center overflow-hidden rounded-xl border border-amber-200 bg-blue-800">
+                          <div className="brand-mark grid size-10 place-items-center overflow-hidden rounded-xl">
                             <img
                               src="/warehouse-mark.png"
                               alt=""
@@ -494,7 +494,7 @@ function AppShell() {
                     ) : activeModule === "cash" ? (
                       <>
                         <div className="sidebar-brand mb-2 flex items-center gap-3 rounded-xl px-2 py-2">
-                          <div className="grid size-10 place-items-center overflow-hidden rounded-xl border border-amber-200 bg-orange-400">
+                          <div className="brand-mark grid size-10 place-items-center overflow-hidden rounded-xl">
                             <img
                               src="/cash-mark.png"
                               alt=""
@@ -533,7 +533,7 @@ function AppShell() {
                     ) : (
                       <>
                         <div className="sidebar-brand mb-2 flex items-center gap-3 rounded-xl px-2 py-2">
-                          <div className="grid size-10 place-items-center overflow-hidden rounded-xl border border-amber-200 bg-green-400">
+                          <div className="brand-mark grid size-10 place-items-center overflow-hidden rounded-xl">
                             <img
                               src="/debts-mark.png"
                               alt=""

@@ -211,3 +211,29 @@ func TestActivateKeepsLockWhenABackupCannotBeStamped(t *testing.T) {
 		t.Fatal("القفل لم يُحفظ")
 	}
 }
+
+func TestActivateTrialRequiresAdminAndSchedulesMinutes(t *testing.T) {
+	m := deleteFixture(t)
+	defer m.Close()
+	svc := NewLockService(m)
+	adminGuard.mu.Lock()
+	adminGuard.active = false
+	adminGuard.mu.Unlock()
+	if _, err := svc.ActivateTrial(5, fixedNow()); err == nil {
+		t.Fatal("التجربة بدون الوضع الإداري يجب أن تُرفض")
+	}
+	adminGuard.mu.Lock()
+	adminGuard.active = true
+	adminGuard.mu.Unlock()
+	at, err := svc.ActivateTrial(5, fixedNow())
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := fixedNow().Add(5 * time.Minute).Format(time.RFC3339)
+	if at != want {
+		t.Fatalf("لحظة التجربة = %s والمتوقع %s", at, want)
+	}
+	if _, err := svc.ActivateTrial(0, fixedNow()); err == nil {
+		t.Fatal("صفر دقائق يجب أن يُرفض")
+	}
+}
