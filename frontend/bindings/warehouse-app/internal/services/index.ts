@@ -8,6 +8,7 @@ import * as DepartmentService from "./departmentservice.js";
 import * as ExportService from "./exportservice.js";
 import * as InventoryService from "./inventoryservice.js";
 import * as ItemService from "./itemservice.js";
+import * as LockService from "./lockservice.js";
 import * as MovementService from "./movementservice.js";
 import * as ReportService from "./reportservice.js";
 import * as SectionService from "./sectionservice.js";
@@ -22,6 +23,7 @@ export {
     ExportService,
     InventoryService,
     ItemService,
+    LockService,
     MovementService,
     ReportService,
     SectionService,
@@ -30,7 +32,7 @@ export {
     WarehouseService
 };
 
-export type {
+export {
     BackupStatus,
     CountInput,
     CountLine,

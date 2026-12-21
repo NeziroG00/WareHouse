@@ -2,8 +2,10 @@
 package db
 
 import (
+	"crypto/rand"
 	"database/sql"
 	_ "embed"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -50,7 +52,7 @@ var schemaV12 string
 
 // migrations[i] ترفع القاعدة إلى الإصدار i+1.
 // migrations[10] (الإصدار 11) لا يُنفَّذ كنص SQL: منطقه في migrateV11 لأنه يحتاج فحص الأعمدة قبل الإضافة.
-var migrations = []string{schemaV1, schemaV2, schemaV3, schemaV4, schemaV5, schemaV6, schemaV7, schemaV8, schemaV9, schemaV10, "", schemaV12}
+var migrations = []string{schemaV1, schemaV2, schemaV3, schemaV4, schemaV5, schemaV6, schemaV7, schemaV8, schemaV9, schemaV10, "", schemaV12, ""}
 
 // LatestVersion أحدث إصدار للمخطط يعرفه هذا البرنامج.
 var LatestVersion = len(migrations)
@@ -138,6 +140,8 @@ func migrate(d *sql.DB) error {
 			migrationErr = migrateV10(tx)
 		} else if v == 10 {
 			migrationErr = migrateV11(tx)
+		} else if v == 12 {
+			migrationErr = migrateV13(tx)
 		} else {
 			_, migrationErr = tx.Exec(migrations[v])
 		}
@@ -429,5 +433,23 @@ func migrateV11(tx *sql.Tx) error {
 		}
 	}
 	_, err := tx.Exec(`UPDATE movements SET sub_type = 'return' WHERE type = 'in' AND note LIKE 'ترجيع من القسم:%' AND sub_type = ''`)
+	return err
+}
+
+// migrateV13 يضيف رمز تعريف عشوائياً لكل قاعدة بيانات (صف في settings لا يمس أي بيانات).
+// يُستعمل لتمييز القاعدة وقاعدة نسخها الاحتياطية، ولا يُعاد توليده إن كان موجوداً.
+func migrateV13(tx *sql.Tx) error {
+	var n int
+	if err := tx.QueryRow(`SELECT COUNT(*) FROM settings WHERE key = 'app_marker'`).Scan(&n); err != nil {
+		return err
+	}
+	if n > 0 {
+		return nil
+	}
+	buf := make([]byte, 16)
+	if _, err := rand.Read(buf); err != nil {
+		return err
+	}
+	_, err := tx.Exec(`INSERT INTO settings(key, value) VALUES ('app_marker', ?)`, hex.EncodeToString(buf))
 	return err
 }

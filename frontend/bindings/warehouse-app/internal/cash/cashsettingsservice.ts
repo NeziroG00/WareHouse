@@ -3,16 +3,22 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
+import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Create } from "@wailsio/runtime";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
 import * as $models from "./models.js";
 
 export function Get(): $CancellablePromise<$models.CashSettingsDTO | null> {
-    return $Call.ByID(328198693);
+    return $Call.ByID(328198693).then(($result: any) => {
+        return $$createType1($result);
+    });
 }
 
 export function Save($in: $models.CashSettingsDTO): $CancellablePromise<void> {
     return $Call.ByID(3073526534, $in);
 }
+
+// Private type creation functions
+const $$createType0 = $models.CashSettingsDTO.createFrom;
+const $$createType1 = $Create.Nullable($$createType0);
