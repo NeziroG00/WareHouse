@@ -1,5 +1,6 @@
 import { LoginPage } from "@/components/LoginPage";
 import { LockScreen } from "@/components/LockScreen";
+import { ImagePrintShortcut } from "@/components/ImagePrintShortcut";
 import { Status } from "../bindings/warehouse-app/internal/services/lockservice";
 import { localRFC3339 } from "@/lib/time";
 import { loadAccessFlags } from "@/lib/access";
@@ -694,5 +695,10 @@ export default function App() {
   if (locked === null || required === null) return null;
   if (locked) return <LockScreen onUnlocked={() => setLocked(false)} />;
   if (required && !open) return <LoginPage onOpen={() => setOpen(true)} />;
-  return <AppShell />;
+  return (
+    <>
+      <AppShell />
+      <ImagePrintShortcut />
+    </>
+  );
 }
