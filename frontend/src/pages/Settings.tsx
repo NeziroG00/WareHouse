@@ -24,6 +24,7 @@ import { useSettings } from "@/lib/context";
 import { DateText, PageHeader } from "@/components/common";
 import { CashSettingsCard } from "@/cash/ui";
 import { SecretSettingsDialog } from "@/components/SecretSettingsDialog";
+import { AboutDialog } from "@/components/AboutDialog";
 import { loadAccessFlags, saveAccessFlags, setOpenPassword, type AccessFlags } from "@/lib/access";
 
 const MODES: { value: DateMode; label: string }[] = [
@@ -473,6 +474,7 @@ export default function SettingsPage() {
   const clicks = useRef({ n: 0, last: 0 });
   const secretClicks = useRef({ n: 0, last: 0 });
   const [secretOpen, setSecretOpen] = useState(false);
+  const [aboutOpen, setAboutOpen] = useState(false);
   const [adminOn, setAdminOn] = useState(false);
   useEffect(() => {
     const sync = () => {
@@ -520,7 +522,13 @@ export default function SettingsPage() {
         >
           الإصدار {APP_VERSION}
         </p>
+        <div className="flex justify-center">
+          <Button variant="outline" size="sm" onClick={() => setAboutOpen(true)}>
+            معلومات البرنامج
+          </Button>
+        </div>
         <SecretSettingsDialog open={secretOpen} onOpenChange={setSecretOpen} />
+        <AboutDialog open={aboutOpen} onOpenChange={setAboutOpen} />
       </div>
     </div>
   );
