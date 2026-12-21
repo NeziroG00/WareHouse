@@ -25,6 +25,7 @@ import { DateText, PageHeader } from "@/components/common";
 import { CashSettingsCard } from "@/cash/ui";
 import { SecretSettingsDialog } from "@/components/SecretSettingsDialog";
 import { AboutSection } from "@/components/AboutSection";
+import { loadTheme, saveTheme, type ThemeMode } from "@/lib/theme";
 import { loadAccessFlags, saveAccessFlags, setOpenPassword, type AccessFlags } from "@/lib/access";
 
 const MODES: { value: DateMode; label: string }[] = [
@@ -474,6 +475,7 @@ export default function SettingsPage() {
   const clicks = useRef({ n: 0, last: 0 });
   const secretClicks = useRef({ n: 0, last: 0 });
   const [secretOpen, setSecretOpen] = useState(false);
+  const [theme, setTheme] = useState<ThemeMode>(loadTheme);
   const [version, setVersion] = useState("");
   useEffect(() => {
     void getAppInfo().then((i) => setVersion(i?.version ?? "")).catch(() => setVersion(""));
@@ -525,6 +527,27 @@ export default function SettingsPage() {
         >
           الإصدار {version}
         </p>
+        <Card>
+          <CardHeader>
+            <CardTitle>المظهر</CardTitle>
+            <CardDescription>اختر الوضع الذي يناسب ساعات العمل</CardDescription>
+          </CardHeader>
+          <CardContent className="flex gap-2">
+            {(["light", "dark", "system"] as ThemeMode[]).map((m) => (
+              <Button
+                key={m}
+                type="button"
+                variant={theme === m ? "default" : "outline"}
+                onClick={() => {
+                  saveTheme(m);
+                  setTheme(m);
+                }}
+              >
+                {m === "light" ? "فاتح" : m === "dark" ? "داكن" : "حسب النظام"}
+              </Button>
+            ))}
+          </CardContent>
+        </Card>
         <AboutSection />
         <SecretSettingsDialog open={secretOpen} onOpenChange={setSecretOpen} />
       </div>

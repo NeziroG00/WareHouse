@@ -1,6 +1,8 @@
 import { LoginPage } from "@/components/LoginPage";
 import { LockScreen } from "@/components/LockScreen";
 import { ImagePrintShortcut } from "@/components/ImagePrintShortcut";
+import { ThemeToggle } from "@/components/ThemeToggle";
+import { applyTheme, loadTheme } from "@/lib/theme";
 import { Status } from "../bindings/warehouse-app/internal/services/lockservice";
 import { localRFC3339 } from "@/lib/time";
 import { loadAccessFlags } from "@/lib/access";
@@ -569,6 +571,7 @@ function AppShell() {
                     {NAV.slice(7).map(({ key, label, icon }) =>
                       navItem(key, label, icon),
                     )}
+                    <ThemeToggle />
                   </aside>
 
                   <main className="flex-1 overflow-auto p-6">
@@ -678,6 +681,9 @@ function AppShell() {
 }
 
 export default function App() {
+  useEffect(() => {
+    applyTheme(loadTheme());
+  }, []);
   const [open, setOpen] = useState(false);
   const [required, setRequired] = useState<boolean | null>(null);
   useEffect(() => {

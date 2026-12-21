@@ -98,7 +98,7 @@ textarea {
   --module-accent: #2563eb;
   --module-accent-soft: #dbeafe;
   --module-accent-border: #93c5fd;
-  --module-workspace: #f1f5f9;
+  --module-workspace: #e9eef5;
 }
 
 /* بطاقة شعار الفرع تأخذ لون الفرع الحالي */
@@ -111,14 +111,14 @@ html[data-module="stock"] {
   --module-accent: #2563eb;
   --module-accent-soft: #dbeafe;
   --module-accent-border: #93c5fd;
-  --module-workspace: #f1f5f9;
+  --module-workspace: #e9eef5;
 }
 
 html[data-module="cash"] {
   --module-accent: #c27a12;
   --module-accent-soft: #fef3c7;
   --module-accent-border: #f5d38a;
-  --module-workspace: #f8f5ef;
+  --module-workspace: #f5efe3;
 
   /* عناصر shadcn تصبح عنبرية داخل الصندوق بدل اللون الأزرق الافتراضي للمخزن. */
   --primary: oklch(0.62 0.16 70);
@@ -132,7 +132,7 @@ html[data-module="accounts"] {
   --module-accent: #15803d;
   --module-accent-soft: #dcfce7;
   --module-accent-border: #86d6a4;
-  --module-workspace: #f2f7f3;
+  --module-workspace: #e8f1eb;
 
   --primary: oklch(0.52 0.13 155);
   --primary-foreground: oklch(0.99 0 0);
@@ -571,3 +571,26 @@ main.flex-1 {
     animation: none;
   }
 }
+
+/* ===== الوضع الداكن: قيم الثيم نفسها، فتتبعها كل المكونات تلقائياً ===== */
+.dark {
+  color-scheme: dark;
+  --background: oklch(0.17 0.02 265);
+  --foreground: oklch(0.96 0.01 265);
+  --card: oklch(0.22 0.02 265);
+  --card-foreground: oklch(0.96 0.01 265);
+  --popover: oklch(0.22 0.02 265);
+  --popover-foreground: oklch(0.96 0.01 265);
+  --secondary: oklch(0.28 0.02 265);
+  --secondary-foreground: oklch(0.96 0.01 265);
+  --muted: oklch(0.28 0.02 265);
+  --muted-foreground: oklch(0.72 0.02 265);
+  --accent: oklch(0.3 0.03 265);
+  --accent-foreground: oklch(0.96 0.01 265);
+  --border: oklch(1 0 0 / 12%);
+  --input: oklch(1 0 0 / 16%);
+  --ring: oklch(0.6 0.12 265);
+}
+.dark[data-module="stock"] { --module-workspace: #0f1622; --module-accent-soft: #1d2e4d; }
+.dark[data-module="cash"] { --module-workspace: #1a150c; --module-accent-soft: #3a2e15; }
+.dark[data-module="accounts"] { --module-workspace: #0f1a14; --module-accent-soft: #16301f; }
