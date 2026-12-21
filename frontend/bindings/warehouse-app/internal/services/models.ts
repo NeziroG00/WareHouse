@@ -15,6 +15,7 @@ export interface AppInfo {
     "name": string;
     "version": string;
     "developer": string;
+    "description": string;
     "dbVersion": number;
     "latestDbVersion": number;
     "upgradeFrom": number;

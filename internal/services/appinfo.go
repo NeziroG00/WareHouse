@@ -12,6 +12,9 @@ const appVersion = "0.7.9.40"
 // appDeveloper اسم المطوّر، ويُعرض في صفحة معلومات البرنامج.
 const appDeveloper = "FistortDev"
 
+// appDescription وصف البرنامج الذي يظهر في قسم المعلومات.
+const appDescription = "نظام لإدارة مخزن المطعم والصندوق والذمم، يعمل على جهاز واحد دون اتصال بالإنترنت."
+
 // appCredits قائمة الشكر والمساهمات، تُعبّأ لاحقاً من صاحب المشروع.
 var appCredits = []string{}
 
@@ -20,6 +23,7 @@ type AppInfo struct {
 	Name            string   `json:"name"`
 	Version         string   `json:"version"`
 	Developer       string   `json:"developer"`
+	Description     string   `json:"description"`
 	DBVersion       int      `json:"dbVersion"`
 	LatestDBVersion int      `json:"latestDbVersion"`
 	UpgradeFrom     int      `json:"upgradeFrom"`
@@ -41,6 +45,7 @@ func (s *InfoService) Get() (*AppInfo, error) {
 		Name:            "WareHouse",
 		Version:         appVersion,
 		Developer:       appDeveloper,
+		Description:     appDescription,
 		DBVersion:       dbv,
 		LatestDBVersion: db.LatestVersion,
 		UpgradeFrom:     1,

@@ -1,4 +1,4 @@
-import { APP_VERSION } from "@/lib/version";
+import { Get as getAppInfo } from "../../bindings/warehouse-app/internal/services/infoservice";
 import { loadPermissions, savePermissions, type Permissions } from "@/lib/prefs";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -474,6 +474,10 @@ export default function SettingsPage() {
   const clicks = useRef({ n: 0, last: 0 });
   const secretClicks = useRef({ n: 0, last: 0 });
   const [secretOpen, setSecretOpen] = useState(false);
+  const [version, setVersion] = useState("");
+  useEffect(() => {
+    void getAppInfo().then((i) => setVersion(i?.version ?? "")).catch(() => setVersion(""));
+  }, []);
   const [adminOn, setAdminOn] = useState(false);
   useEffect(() => {
     const sync = () => {
@@ -519,7 +523,7 @@ export default function SettingsPage() {
           className="cursor-default select-none pt-2 text-center text-xs text-muted-foreground"
           onClick={onVersionClick}
         >
-          الإصدار {APP_VERSION}
+          الإصدار {version}
         </p>
         <AboutSection />
         <SecretSettingsDialog open={secretOpen} onOpenChange={setSecretOpen} />
