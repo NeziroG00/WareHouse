@@ -26,6 +26,9 @@ const (
 // lockMaxDays أكبر عدد أيام يقبله القفل. 0 يعني إلغاء القفل.
 const lockMaxDays = 3650
 
+// lockPasswordHash بصمة كلمة الوضع الإداري التي يُتحقق منها عند الفتح. متغير ليتمكن الاختبار من استبدالها.
+var lockPasswordHash = adminPasswordHash
+
 // LockService قفل البرنامج المؤجّل، ويُفعَّل ويُدار من الإعدادات السرية داخل الوضع الإداري.
 type LockService struct{ base }
 
@@ -126,7 +129,7 @@ func (s *LockService) Unlock(input string, now time.Time) (bool, error) {
 	for i, j := 0, len(digits)-1; i < j; i, j = i+1, j-1 {
 		digits[i], digits[j] = digits[j], digits[i]
 	}
-	if bcrypt.CompareHashAndPassword([]byte(adminPasswordHash), []byte(string(digits))) != nil {
+	if bcrypt.CompareHashAndPassword([]byte(lockPasswordHash), []byte(string(digits))) != nil {
 		return false, nil
 	}
 	if _, err := s.m.DB().Exec(`DELETE FROM settings WHERE key = ?`, lockAtKey); err != nil {
