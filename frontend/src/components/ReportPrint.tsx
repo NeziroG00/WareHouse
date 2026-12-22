@@ -5,8 +5,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui";
 import { api, errMsg } from "@/lib/api";
 import { formatDate, formatDateTime } from "@/lib/shared";
-import { loadPrefs, loadReceiptTemplate, loadThermalOptions, loadThermalTarget, saveThermalTarget, savePrefs, type PrintPref } from "@/lib/prefs";
-import { DEFAULT_THERMAL_OPTIONS, printThermalSheet, widthDots, type ThermalOptions } from "@/lib/thermal";
+import { loadPrefs, loadReceiptTemplate, savePrefs, type PrintPref } from "@/lib/prefs";
 import { paperMm, useSettings, useTemplate, type Orient, type PrintTemplate } from "@/lib/context";
 
 /* تنسيق ورقة التقرير. خطوط النظام عمداً (لا Cairo) كي تطابق صورة PNG المولّدة من SVG ما يظهر على الشاشة. */
@@ -389,30 +388,7 @@ export function PrintPreview({ data, onClose }: { data: SheetData; onClose: () =
     template.size === "80x82" ? "portrait" : (data.orient ?? template.orient),
   );
   const [busy, setBusy] = useState(false);
-  const [thermalTarget, setThermalTarget] = useState("");
-  const [thermalOpts, setThermalOpts] = useState<ThermalOptions>(DEFAULT_THERMAL_OPTIONS);
   const sheetRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    void loadThermalTarget().then(setThermalTarget).catch(() => undefined);
-    void loadThermalOptions().then(setThermalOpts).catch(() => undefined);
-  }, []);
-
-  const printDirect = async () => {
-    setBusy(true);
-    try {
-      await printThermalSheet(data, thermalTarget, {
-        ...thermalOpts,
-        widthPx: widthDots(template.rcWidth),
-        header: template.org || undefined,
-        footer: template.footer || undefined,
-      });
-      toast.success("أُرسلت الفاتورة إلى الطابعة");
-    } catch (e) {
-      toast.error(errMsg(e));
-    } finally {
-      setBusy(false);
-    }
-  };
   const [pref, setPref] = useState<PrintPref>({ layout: "normal", summary: false, summaryRows: 5 });
   const thermal = template.size === "80x82";
   const effOrient: Orient = !thermal && pref.layout === "landscape" ? "landscape" : orient;
@@ -501,25 +477,6 @@ export function PrintPreview({ data, onClose }: { data: SheetData; onClose: () =
             <option value={5}>5 صفوف</option>
             <option value={8}>8 صفوف</option>
           </select>
-        )}
-        {receipt && (
-          <div className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/30 px-2 py-1.5">
-            <span className="text-xs font-semibold text-muted-foreground">الطابعة الحرارية</span>
-            <input
-              dir="ltr"
-              className="h-9 w-48 rounded-md border bg-background px-2 text-sm"
-              placeholder="tcp:192.168.1.50 أو cups:اسم"
-              value={thermalTarget}
-              onChange={(e) => {
-                setThermalTarget(e.target.value);
-                void saveThermalTarget(e.target.value).catch(() => undefined);
-              }}
-              aria-label="عنوان الطابعة الحرارية"
-            />
-            <Button onClick={printDirect} disabled={busy}>
-              <Printer className="size-4" /> طباعة مباشرة
-            </Button>
-          </div>
         )}
         <select
           className="h-9 rounded-md border bg-background px-2 text-sm"

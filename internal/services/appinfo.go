@@ -7,7 +7,7 @@ import (
 )
 
 // appVersion يُضبط تلقائياً من آخر وسم Git بواسطة scripts/set-version.sh قبل البناء.
-const appVersion = "0.7.9.40"
+const appVersion = "0.7.9.2"
 
 // appDeveloper اسم المطوّر، ويُعرض في صفحة معلومات البرنامج.
 const appDeveloper = "FistortDev"
@@ -20,10 +20,10 @@ var appCredits = []string{}
 
 // بيانات التواصل تُملأ قبل الإصدار. الحقل الفارغ لا يظهر في الواجهة.
 const (
-	appEmail    = ""
+	appEmail    = "fistort.games.dev@gmail.com"
 	appPhone    = ""
 	appWhatsApp = ""
-	appTelegram = ""
+	appTelegram = "Fistort"
 )
 
 // AppInfo معلومات البرنامج كما تُعرض في صفحة المطوّر.

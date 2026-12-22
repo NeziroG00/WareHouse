@@ -52,15 +52,15 @@ func (s *LockService) Activate(days int, now time.Time) (string, error) {
 	return s.schedule(at)
 }
 
-// ActivateTrial يجدول القفل بعد عدد من الدقائق للتجربة فقط، ويتطلب الوضع الإداري.
-func (s *LockService) ActivateTrial(minutes int, now time.Time) (string, error) {
+// ActivateTrial يجدول القفل بعد عدد من الساعات للتجربة فقط (من 1 إلى 168)، ويتطلب الوضع الإداري.
+func (s *LockService) ActivateTrial(hours int, now time.Time) (string, error) {
 	if err := requireAdmin(); err != nil {
 		return "", err
 	}
-	if minutes < 1 || minutes > 1440 {
-		return "", errors.New("عدد الدقائق يجب أن يكون بين 1 و1440")
+	if hours < 1 || hours > 168 {
+		return "", errors.New("عدد الساعات يجب أن يكون بين 1 و168")
 	}
-	return s.schedule(now.Add(time.Duration(minutes) * time.Minute))
+	return s.schedule(now.Add(time.Duration(hours) * time.Hour))
 }
 
 // schedule يحفظ لحظة القفل ويضع الوشم على النسخ الاحتياطية.

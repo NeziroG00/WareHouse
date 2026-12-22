@@ -212,7 +212,7 @@ func TestActivateKeepsLockWhenABackupCannotBeStamped(t *testing.T) {
 	}
 }
 
-func TestActivateTrialRequiresAdminAndSchedulesMinutes(t *testing.T) {
+func TestActivateTrialRequiresAdminAndSchedulesHours(t *testing.T) {
 	m := deleteFixture(t)
 	defer m.Close()
 	svc := NewLockService(m)
@@ -225,15 +225,17 @@ func TestActivateTrialRequiresAdminAndSchedulesMinutes(t *testing.T) {
 	adminGuard.mu.Lock()
 	adminGuard.active = true
 	adminGuard.mu.Unlock()
-	at, err := svc.ActivateTrial(5, fixedNow())
+	at, err := svc.ActivateTrial(2, fixedNow())
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := fixedNow().Add(5 * time.Minute).Format(time.RFC3339)
+	want := fixedNow().Add(2 * time.Hour).Format(time.RFC3339)
 	if at != want {
 		t.Fatalf("لحظة التجربة = %s والمتوقع %s", at, want)
 	}
-	if _, err := svc.ActivateTrial(0, fixedNow()); err == nil {
-		t.Fatal("صفر دقائق يجب أن يُرفض")
+	for _, h := range []int{0, 169} {
+		if _, err := svc.ActivateTrial(h, fixedNow()); err == nil {
+			t.Fatalf("عدد الساعات %d يجب أن يُرفض", h)
+		}
 	}
 }

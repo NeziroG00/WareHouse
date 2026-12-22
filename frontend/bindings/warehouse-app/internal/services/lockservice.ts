@@ -19,10 +19,10 @@ export function Activate(days: number, now: string): $CancellablePromise<string>
 }
 
 /**
- * ActivateTrial يجدول القفل بعد عدد من الدقائق للتجربة فقط، ويتطلب الوضع الإداري.
+ * ActivateTrial يجدول القفل بعد عدد من الساعات للتجربة فقط (من 1 إلى 168)، ويتطلب الوضع الإداري.
  */
-export function ActivateTrial(minutes: number, now: string): $CancellablePromise<string> {
-    return $Call.ByID(875292206, minutes, now);
+export function ActivateTrial(hours: number, now: string): $CancellablePromise<string> {
+    return $Call.ByID(875292206, hours, now);
 }
 
 /**

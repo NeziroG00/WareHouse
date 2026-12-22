@@ -77,7 +77,7 @@ export function DevicePanel() {
   );
 }
 
-/* التواصل: كل وسيلة تظهر فقط إذا أُضيفت بياناتها. */
+/* التواصل: البريد والهاتف وواتساب وتليجرام. الفارغ يُعلَن «غير متوفر» بدل أن يختفي. */
 export function ContactPanel() {
   const { info, err } = useInfo();
   if (err) return <p className="text-sm text-red-600">{err}</p>;
@@ -88,19 +88,17 @@ export function ContactPanel() {
     { label: "البريد الإلكتروني", value: info.email, href: info.email ? `mailto:${info.email}` : undefined },
     { label: "الهاتف", value: info.phone, href: phoneDigits ? `tel:+${phoneDigits}` : undefined },
     { label: "واتساب", value: info.whatsapp, href: phoneDigits ? `https://wa.me/${phoneDigits}` : undefined },
-    { label: "تليجرام", value: info.telegram ? `@${telegram}` : "", href: telegram ? `https://t.me/${telegram}` : undefined },
+    { label: "تليجرام", value: telegram ? `@${telegram}` : "", href: telegram ? `https://t.me/${telegram}` : undefined },
   ];
-  const visible = rows.filter((r) => r.value !== "");
   return (
     <div className="rounded-md border bg-background p-5">
-      {visible.length === 0 && (
-        <p className="text-sm text-muted-foreground">لم تُضف بيانات التواصل بعد.</p>
-      )}
-      {visible.map((r) => (
+      {rows.map((r) => (
         <div key={r.label} className="flex items-baseline justify-between gap-6 border-b py-2.5 text-sm last:border-b-0">
           <span className="text-muted-foreground">{r.label}</span>
-          {r.href ? (
-            <a href={r.href} className="font-medium text-primary underline-offset-4 hover:underline" dir="ltr">
+          {r.value === "" ? (
+            <span className="text-muted-foreground">غير متوفر</span>
+          ) : r.href ? (
+            <a href={r.href} target="_blank" rel="noreferrer" className="font-medium text-primary underline-offset-4 hover:underline" dir="ltr">
               {r.value}
             </a>
           ) : (

@@ -10,3 +10,4 @@ case "$VERSION" in
   *[!0-9.]*|"") echo "الإصدار المستخرج غير صالح: $VERSION" >&2; exit 1 ;;
 esac
 sed -i -E "s/^const appVersion = \"[^\"]*\"/const appVersion = \"$VERSION\"/" internal/services/appinfo.go
+sed -i -E "s/^export const APP_VERSION = \"[^\"]*\";/export const APP_VERSION = \"$VERSION\";/" frontend/src/lib/version.ts

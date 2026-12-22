@@ -91,6 +91,16 @@ else
   ok "لا يوجد float في كود الصندوق"
 fi
 
+step "11) تطابق رقم الإصدار (مصدر واحد)"
+SRC_V=$(grep -oE 'const appVersion = "[^"]*"' internal/services/appinfo.go | cut -d'"' -f2)
+UI_V=$(grep -oE 'APP_VERSION = "[^"]*"' frontend/src/lib/version.ts | cut -d'"' -f2)
+GIT_V=$(git log -n 200 --format=%s 2>/dev/null | grep -m1 -E '^v[0-9]+(\.[0-9]+)+' | sed -E 's/^v([0-9]+(\.[0-9]+)+).*/\1/')
+if [ -n "$SRC_V" ] && [ "$SRC_V" = "$UI_V" ] && [ "$SRC_V" = "$GIT_V" ]; then
+  ok "الإصدار $SRC_V في الخلفية والواجهة وسجل Git"
+else
+  bad "الإصدار غير متطابق: الخلفية=$SRC_V الواجهة=$UI_V آخر commit=$GIT_V (شغّل scripts/set-version.sh)"
+fi
+
 echo
 echo "المدة: $(( $(date +%s) - START ))s | السجلات: $LOG_DIR"
 if [ "$FAILED" -eq 0 ]; then echo "النتيجة: كل الخطوات نجحت ✓"; else echo "النتيجة: توجد خطوات فاشلة ✗"; fi

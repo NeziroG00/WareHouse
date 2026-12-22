@@ -48,8 +48,8 @@ export function SecretSettingsDialog({
       toast.error("أدخل عدد أيام بين 1 و3650");
       return;
     }
-    if (isTrial && (!Number.isInteger(Number(custom)) || Number(custom) < 1 || Number(custom) > 1440)) {
-      toast.error("أدخل عدد دقائق بين 1 و1440");
+    if (isTrial && (!Number.isInteger(Number(custom)) || Number(custom) < 1 || Number(custom) > 168)) {
+      toast.error("أدخل عدد ساعات بين 1 و168");
       return;
     }
     setBusy(true);
@@ -71,7 +71,7 @@ export function SecretSettingsDialog({
     { value: "none", label: "بلا قفل" },
     { value: "24", label: "بعد 24 يوماً" },
     { value: "custom", label: "عدد أيام محدد" },
-    { value: "trial", label: "تجربة (بعد دقائق)" },
+    { value: "trial", label: "تجربة (بعد ساعات)" },
   ];
 
   return (
@@ -103,7 +103,7 @@ export function SecretSettingsDialog({
             <Input
               dir="ltr"
               inputMode="numeric"
-              placeholder={isTrial ? "عدد الدقائق (1 - 1440)" : "عدد الأيام (1 - 3650)"}
+              placeholder={isTrial ? "عدد الساعات (1 - 168)" : "عدد الأيام (1 - 3650)"}
               value={custom}
               onChange={(e) => setCustom(e.target.value.replace(/\D/g, ""))}
             />

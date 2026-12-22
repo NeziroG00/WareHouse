@@ -1,6 +1,5 @@
 import { LoginPage } from "@/components/LoginPage";
 import { LockScreen } from "@/components/LockScreen";
-import { ImagePrintShortcut } from "@/components/ImagePrintShortcut";
 import { applyTheme, loadTheme } from "@/lib/theme";
 import { Status } from "../bindings/warehouse-app/internal/services/lockservice";
 import { localRFC3339 } from "@/lib/time";
@@ -702,7 +701,6 @@ export default function App() {
   return (
     <>
       <AppShell />
-      <ImagePrintShortcut />
     </>
   );
 }
