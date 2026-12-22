@@ -292,11 +292,6 @@ export function ItemDialog({
               حذف نهائي
             </Button>
           )}
-          {item && adminOn && (
-            <Button variant="ghost" className="text-destructive" onClick={() => setDeleteOpen(true)}>
-              حذف نهائي
-            </Button>
-          )}
         </DialogFooter>
       </DialogContent>
       <ConfirmDialog

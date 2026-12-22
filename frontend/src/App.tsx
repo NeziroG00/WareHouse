@@ -32,6 +32,7 @@ import {
 import { Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Toaster } from "@/components/ui";
 import { AdminMode, GUIDE_PROMPT_ENABLED, GuidePrompt, Kbd, StartupAlert } from "@/components/common";
 import { MovementDialog } from "@/components/MovementDialog";
+import { ImagePrintShortcut } from "@/components/ImagePrintShortcut";
 import { AppActionsProvider, SettingsProvider, TemplateProvider, type PageKey } from "@/lib/context";
 import type { MoveKind } from "@/lib/api";
 import { cn } from "@/lib/shared";
@@ -286,7 +287,8 @@ function AppShell() {
       key={key}
       type="button"
       onClick={() => {
-        if (key !== "template" && key !== "settings") {
+        // القوالب والإعدادات مشتركة بين الوحدات، فلا تغيّر الوحدة الحالية
+        if (key !== "template" && key !== "receiptTemplate" && key !== "settings") {
           setActiveModule(
             isAccountsPage(key)
               ? "accounts"
@@ -562,9 +564,8 @@ function AppShell() {
                         )}
                       </>
                     )}
-                    {NAV.slice(6, 7).map(({ key, label, icon }) =>
-                      navItem(key, label, icon),
-                    )}
+                    {activeModule === "stock" &&
+                      NAV.slice(6, 7).map(({ key, label, icon }) => navItem(key, label, icon))}
                     <div className="mt-auto border-t pt-2" />
                     {NAV.slice(7).map(({ key, label, icon }) =>
                       navItem(key, label, icon),
@@ -701,6 +702,7 @@ export default function App() {
   return (
     <>
       <AppShell />
+      <ImagePrintShortcut />
     </>
   );
 }
