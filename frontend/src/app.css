@@ -698,3 +698,81 @@ main.flex-1 {
 .dark .sidebar-module-switch {
   background: var(--card);
 }
+
+/* ===== الوضع الداكن: لوحة هادئة لكل وحدة، بتباين مريح وتلوين خفيف للخلفية =====
+   المبدأ: الخلفية والبطاقات متقاربتان في الإضاءة، والتمييز يأتي من الحدود الناعمة،
+   ولون الوحدة يظهر في الأزرار والعناصر النشطة فقط، ولا يغمر الشاشة. */
+.dark {
+  --background: oklch(0.16 0.012 265);
+  --foreground: oklch(0.93 0.008 265);
+  --card: oklch(0.21 0.014 265);
+  --card-foreground: oklch(0.93 0.008 265);
+  --popover: oklch(0.23 0.014 265);
+  --popover-foreground: oklch(0.93 0.008 265);
+  --muted: oklch(0.26 0.014 265);
+  --muted-foreground: oklch(0.72 0.012 265);
+  --border: oklch(1 0 0 / 9%);
+  --input: oklch(1 0 0 / 12%);
+}
+
+.dark[data-module="stock"] {
+  --module-workspace: oklch(0.16 0.014 255);
+  --module-accent: oklch(0.8 0.1 255);
+  --module-accent-soft: color-mix(in oklab, oklch(0.8 0.1 255) 14%, oklch(0.21 0.014 265));
+  --module-accent-border: color-mix(in oklab, oklch(0.8 0.1 255) 28%, transparent);
+  --primary: oklch(0.74 0.11 255);
+  --primary-foreground: oklch(0.2 0.02 265);
+  --ring: oklch(0.74 0.11 255);
+}
+
+.dark[data-module="cash"] {
+  --module-workspace: oklch(0.16 0.01 75);
+  --module-accent: oklch(0.82 0.1 75);
+  --module-accent-soft: color-mix(in oklab, oklch(0.82 0.1 75) 14%, oklch(0.21 0.014 265));
+  --module-accent-border: color-mix(in oklab, oklch(0.82 0.1 75) 28%, transparent);
+  --primary: oklch(0.78 0.1 75);
+  --primary-foreground: oklch(0.2 0.02 75);
+  --ring: oklch(0.78 0.1 75);
+}
+
+.dark[data-module="accounts"] {
+  --module-workspace: oklch(0.16 0.01 155);
+  --module-accent: oklch(0.8 0.1 155);
+  --module-accent-soft: color-mix(in oklab, oklch(0.8 0.1 155) 14%, oklch(0.21 0.014 265));
+  --module-accent-border: color-mix(in oklab, oklch(0.8 0.1 155) 28%, transparent);
+  --primary: oklch(0.76 0.1 155);
+  --primary-foreground: oklch(0.2 0.02 155);
+  --ring: oklch(0.76 0.1 155);
+}
+
+/* العنصر النشط في القائمة: خط حاد بلون الوحدة مع توهج خفيف جداً */
+.dark .sidebar button[data-active="true"] {
+  box-shadow: inset 3px 0 0 var(--module-accent), 0 0 18px -10px var(--module-accent);
+}
+
+/* الشريط الأعلى والمبدّل: حدود ناعمة بدل الحدود البيضاء */
+.dark .sidebar-module-switch,
+.dark .fullscreen-module-switch,
+.dark .module-switch {
+  border-color: var(--border);
+}
+
+/* ===== التمرير والعناصر الثانوية في الوضع الداكن: بظلال من لون الوحدة لا بالرمادي المزرق ===== */
+.dark[data-module="stock"] {
+  --accent: color-mix(in oklab, oklch(0.8 0.1 255) 16%, oklch(0.21 0.014 265));
+  --accent-foreground: oklch(0.93 0.008 265);
+  --secondary: color-mix(in oklab, oklch(0.8 0.1 255) 10%, oklch(0.24 0.014 265));
+  --secondary-foreground: oklch(0.93 0.008 265);
+}
+.dark[data-module="cash"] {
+  --accent: color-mix(in oklab, oklch(0.82 0.1 75) 16%, oklch(0.21 0.014 265));
+  --accent-foreground: oklch(0.93 0.008 265);
+  --secondary: color-mix(in oklab, oklch(0.82 0.1 75) 10%, oklch(0.24 0.014 265));
+  --secondary-foreground: oklch(0.93 0.008 265);
+}
+.dark[data-module="accounts"] {
+  --accent: color-mix(in oklab, oklch(0.8 0.1 155) 16%, oklch(0.21 0.014 265));
+  --accent-foreground: oklch(0.93 0.008 265);
+  --secondary: color-mix(in oklab, oklch(0.8 0.1 155) 10%, oklch(0.24 0.014 265));
+  --secondary-foreground: oklch(0.93 0.008 265);
+}
