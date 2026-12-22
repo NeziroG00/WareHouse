@@ -83,7 +83,8 @@ export const SHEET_CSS = `
 .rs-thermal .rs-t-letter .rs-title{padding:1px 6px}
 .rs-thermal .rs-sec{font-size:7.5px;margin:2px 0 1px}
 .rs-thermal .rs-empty{font-size:6.5px;margin:1px 0}
-.rs-thermal .rs-table{font-size:calc(12.5px*var(--fs,1));line-height:1.3;width:100%;border-collapse:collapse}
+.rs-thermal .rs-table{font-size:calc(12.5px*var(--fs,1));line-height:1.3;width:100%;border-collapse:collapse;table-layout:fixed}
+.rs-thermal .rs-table th,.rs-thermal .rs-table td{overflow-wrap:anywhere;word-break:break-word}
 .rs-thermal .rs-table th,.rs-thermal .rs-table td{padding:4px 3px;border-bottom:1px solid #e5e7eb}
 .rs-thermal .rs-table th{font-weight:700;border-bottom:1.5px solid #111827}
 .rs-thermal .rs-table td.n{width:22px}
@@ -156,6 +157,18 @@ function sheetToPngBase64(sheet: HTMLElement): Promise<string> {
     img.onerror = () => reject(new Error("svg"));
     img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
   });
+}
+
+/** يزيل الأعمدة المخفية من كل الأقسام (الفهارس بالنسبة لقسم الفواتير الرئيسي). */
+export function hideColumns(data: SheetData, hidden: number[]): SheetData {
+  return {
+    ...data,
+    sections: data.sections.map((s) => ({
+      ...s,
+      columns: s.columns.filter((_, i) => !hidden.includes(i)),
+      rows: s.rows.map((r) => r.filter((_, i) => !hidden.includes(i))),
+    })),
+  };
 }
 
 export interface SheetSection {
@@ -392,7 +405,10 @@ export function PrintPreview({ data, onClose }: { data: SheetData; onClose: () =
   const [pref, setPref] = useState<PrintPref>({ layout: "normal", summary: false, summaryRows: 5 });
   const thermal = template.size === "80x82";
   const effOrient: Orient = !thermal && pref.layout === "landscape" ? "landscape" : orient;
-  const shown = pref.summary && thermal ? summarizeSheet(data, pref.summaryRows) : data;
+  const hidden = pref.hidden ?? [];
+  const base = thermal && hidden.length > 0 ? hideColumns(data, hidden) : data;
+  const shown = pref.summary && thermal ? summarizeSheet(base, pref.summaryRows) : base;
+  const columnNames = data.sections[0]?.columns ?? [];
 
   useEffect(() => {
     void loadPrefs(data.kind ?? "report").then(setPref).catch(() => undefined);
@@ -477,6 +493,30 @@ export function PrintPreview({ data, onClose }: { data: SheetData; onClose: () =
             <option value={5}>5 صفوف</option>
             <option value={8}>8 صفوف</option>
           </select>
+        )}
+        {thermal && columnNames.length > 0 && (
+          <details className="relative">
+            <summary className="inline-flex h-9 cursor-pointer list-none items-center rounded-md border bg-background px-3 text-sm">
+              الأعمدة في الفاتورة
+            </summary>
+            <div className="absolute z-20 mt-1 grid min-w-48 gap-1 rounded-md border bg-card p-2 text-sm shadow-md">
+              {columnNames.map((name, i) => (
+                <label key={i} className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={!hidden.includes(i)}
+                    onChange={() =>
+                      changePref({
+                        ...pref,
+                        hidden: hidden.includes(i) ? hidden.filter((x) => x !== i) : [...hidden, i],
+                      })
+                    }
+                  />
+                  {name || `عمود ${i + 1}`}
+                </label>
+              ))}
+            </div>
+          </details>
         )}
         <select
           className="h-9 rounded-md border bg-background px-2 text-sm"

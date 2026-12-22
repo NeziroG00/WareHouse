@@ -8,6 +8,8 @@ export interface PrintPref {
   layout: "normal" | "landscape" | "table";
   summary: boolean;
   summaryRows: number;
+  /** فهرس الأعمدة المخفية في الفاتورة (لا تظهر في العرض ولا في الطباعة) */
+  hidden?: number[];
 }
 
 /** افتراضيات قالب الفاتورة الحرارية: هوامش ضيقة ونص أكبر. */
