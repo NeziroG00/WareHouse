@@ -48,6 +48,8 @@ export function ItemDialog({
   const [warn, setWarn] = useState("20");
   const [busy, setBusy] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  // «حفظ وإضافة آخر»: يبقي النافذة مفتوحة بكل الإعدادات ويفرّغ الاسم فقط
+  const [keepNext, setKeepNext] = useState(false);
   const [activeConfirm, setActiveConfirm] = useState(false);
   const [adminOn, setAdminOn] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -104,7 +106,7 @@ export function ItemDialog({
   const setRow = (i: number, patch: Partial<Row>) =>
     setRows((rs) => rs.map((r, k) => (k === i ? { ...r, ...patch } : r)));
 
-  const save = async () => {
+  const save = async (keepOpen = false) => {
     if (!name.trim()) return toast.error("أدخل اسم الصنف");
     if (!warehouseId) return toast.error("اختر المستودع");
     if (!baseUnit.trim()) return toast.error("أدخل وحدة الأساس (أصغر وحدة)");
@@ -126,6 +128,11 @@ export function ItemDialog({
       else await api.items.create(input);
       toast.success(item ? "تم حفظ التعديلات" : "تمت إضافة الصنف");
       setConfirmOpen(false);
+      if (keepOpen === true && !item) {
+        setName("");
+        onDone();
+        return;
+      }
       onOpenChange(false);
       onDone();
     } catch (e) {
@@ -275,9 +282,27 @@ export function ItemDialog({
 
         <DialogFooter className="gap-2 sm:justify-between">
           <div className="flex gap-2">
-            <Button onClick={() => setConfirmOpen(true)} disabled={busy}>
+            <Button
+              onClick={() => {
+                setKeepNext(false);
+                setConfirmOpen(true);
+              }}
+              disabled={busy}
+            >
               {busy ? "جارٍ الحفظ…" : "حفظ"}
             </Button>
+            {!item && (
+              <Button
+                variant="outline"
+                disabled={busy}
+                onClick={() => {
+                  setKeepNext(true);
+                  setConfirmOpen(true);
+                }}
+              >
+                حفظ وإضافة آخر بنفس الإعدادات
+              </Button>
+            )}
             <Button variant="outline" onClick={() => onOpenChange(false)}>
               إلغاء
             </Button>
@@ -310,7 +335,7 @@ export function ItemDialog({
         description={`هل تريد ${item ? "حفظ تعديلات" : "إضافة"} الصنف «${name || "المحدد"}»؟`}
         confirmLabel="تأكيد وإكمال العملية"
         busy={busy}
-        onConfirm={() => { void save(); }}
+        onConfirm={() => { void save(keepNext); }}
       />
       <ConfirmDialog
         open={activeConfirm}

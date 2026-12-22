@@ -38,7 +38,9 @@ export function ProgramPanel() {
   return (
     <div className="rounded-md border bg-background p-5">
       <div className="mb-4 flex items-center gap-4 border-b pb-4">
-        <img src="/warehouse-mark.png" alt="" className="size-14 object-contain" draggable={false} />
+        <div className="brand-mark grid size-16 shrink-0 place-items-center rounded-2xl">
+          <img src="/warehouse-mark.png" alt="" className="size-12 object-contain" draggable={false} />
+        </div>
         <div>
           <p className="text-lg font-bold">{info.name}</p>
           <p className="text-sm text-muted-foreground" dir="ltr">v{info.version}</p>
