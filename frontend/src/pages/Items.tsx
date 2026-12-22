@@ -8,7 +8,13 @@ import { AlertBadge, Empty, ExportButton, PageHeader, PrintButton, Th } from "@/
 import { ItemDialog } from "@/components/ItemDialog";
 import { useAppActions } from "@/lib/context";
 
-export default function ItemsPage({ onMove }: { onMove: (kind: MoveKind, itemId?: number) => void }) {
+export default function ItemsPage({
+  onMove,
+  reloadTick = 0,
+}: {
+  onMove: (kind: MoveKind, itemId?: number) => void;
+  reloadTick?: number;
+}) {
   const [warehouses, setWarehouses] = useState<Named[]>([]);
   const [wh, setWh] = useState(0); // 0 = الكل
   const [search, setSearch] = useState("");
@@ -34,9 +40,10 @@ export default function ItemsPage({ onMove }: { onMove: (kind: MoveKind, itemId?
     }
   }, [wh, search, showInactive]);
 
+  // يُعاد التحميل عند أي حركة دون إعادة تركيب الصفحة، فتبقى الفلاتر والبحث كما هي
   useEffect(() => {
     void load();
-  }, [load]);
+  }, [load, reloadTick]);
 
   // الفلاتر والترتيب يعملان على القائمة المحمّلة (أسرع من إعادة الاستعلام)
   const shownItems = useMemo(() => {

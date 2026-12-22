@@ -578,7 +578,7 @@ function AppShell() {
                     >
                       {page === "dashboard" && <DashboardPage key={nonce} />}
                       {page === "items" && (
-                        <ItemsPage key={nonce} onMove={openMove} />
+                        <ItemsPage onMove={openMove} reloadTick={nonce} />
                       )}
                       {page === "movements" && (
                         <MovementsPage key={nonce} adminActive={adminActive} />
