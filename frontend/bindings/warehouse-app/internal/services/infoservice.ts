@@ -15,6 +15,13 @@ import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wails
 import * as $models from "./models.js";
 
 /**
+ * Device يقرأ معلومات الجهاز الحالي. أي حقل لا يُقرأ يبقى فارغاً ولا يُعدّ خطأً.
+ */
+export function Device(): $CancellablePromise<$models.DeviceInfo | null> {
+    return $Call.ByID(3630122442);
+}
+
+/**
  * Get يعيد الاسم والإصدار والمطوّر، وإصدار قاعدة البيانات الحالي، والإصدارات التي يُرقّى منها إلى الأحدث.
  */
 export function Get(): $CancellablePromise<$models.AppInfo | null> {

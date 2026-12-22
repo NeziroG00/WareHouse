@@ -41,6 +41,7 @@ export type {
     CountLine,
     CountResult,
     DashboardDTO,
+    DeviceInfo,
     ItemDTO,
     ItemFilter,
     ItemFlag,

@@ -18,6 +18,14 @@ const appDescription = "نظام لإدارة مخزن المطعم والصند
 // appCredits قائمة الشكر والمساهمات، تُعبّأ لاحقاً من صاحب المشروع.
 var appCredits = []string{}
 
+// بيانات التواصل تُملأ قبل الإصدار. الحقل الفارغ لا يظهر في الواجهة.
+const (
+	appEmail    = ""
+	appPhone    = ""
+	appWhatsApp = ""
+	appTelegram = ""
+)
+
 // AppInfo معلومات البرنامج كما تُعرض في صفحة المطوّر.
 type AppInfo struct {
 	Name            string   `json:"name"`
@@ -28,6 +36,10 @@ type AppInfo struct {
 	LatestDBVersion int      `json:"latestDbVersion"`
 	UpgradeFrom     int      `json:"upgradeFrom"`
 	Credits         []string `json:"credits"`
+	Email           string   `json:"email"`
+	Phone           string   `json:"phone"`
+	WhatsApp        string   `json:"whatsapp"`
+	Telegram        string   `json:"telegram"`
 }
 
 // InfoService يعيد معلومات البرنامج وحالة قاعدة البيانات الحالية.
@@ -50,5 +62,9 @@ func (s *InfoService) Get() (*AppInfo, error) {
 		LatestDBVersion: db.LatestVersion,
 		UpgradeFrom:     1,
 		Credits:         appCredits,
+		Email:           appEmail,
+		Phone:           appPhone,
+		WhatsApp:        appWhatsApp,
+		Telegram:        appTelegram,
 	}, nil
 }

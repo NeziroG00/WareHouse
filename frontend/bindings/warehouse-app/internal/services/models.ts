@@ -20,6 +20,10 @@ export interface AppInfo {
     "latestDbVersion": number;
     "upgradeFrom": number;
     "credits": string[] | null;
+    "email": string;
+    "phone": string;
+    "whatsapp": string;
+    "telegram": string;
 }
 
 export interface BackupStatus {
@@ -89,6 +93,18 @@ export interface DashboardDTO {
      * عدد الأصناف المتبقية عند الأقسام ولم تُستهلك بعد (تنبيه)
      */
     "sectionPending": number;
+}
+
+/**
+ * DeviceInfo معلومات الجهاز كما تُعرض في تبويب «الجهاز».
+ */
+export interface DeviceInfo {
+    "os": string;
+    "arch": string;
+    "cpu": string;
+    "cores": number;
+    "ram": string;
+    "hostname": string;
 }
 
 export interface ItemDTO {
