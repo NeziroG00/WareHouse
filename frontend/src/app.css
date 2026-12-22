@@ -676,3 +676,25 @@ main.flex-1 {
 .dark .border-slate-200, .dark .border-slate-300 { border-color: var(--border); }
 .dark .text-slate-700, .dark .text-slate-800, .dark .text-slate-900 { color: var(--foreground); }
 .dark .text-slate-500, .dark .text-slate-600 { color: var(--muted-foreground); }
+
+/* ===== القائمة الجانبية وأزرار الوحدات في الوضع الداكن: تأخذ الألوان من الثيم لا من قيم فاتحة ثابتة ===== */
+.dark .sidebar {
+  background: color-mix(in oklab, var(--card) 96%, transparent);
+  border-color: var(--border);
+  box-shadow: none;
+}
+.dark .sidebar-brand {
+  border-color: var(--border);
+  background: linear-gradient(135deg, var(--module-accent-soft), var(--card));
+}
+.dark .titlebar-module:hover {
+  background: var(--accent);
+}
+.dark .titlebar-module.active {
+  background: var(--card);
+  color: var(--module-accent);
+}
+.dark .fullscreen-module-switch,
+.dark .sidebar-module-switch {
+  background: var(--card);
+}
