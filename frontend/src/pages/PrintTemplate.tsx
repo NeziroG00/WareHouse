@@ -170,8 +170,8 @@ function Group({ title, defaultOpen = true, children }: { title: string; default
   const isHidden = hidden.includes(title);
   if (isHidden && !admin) return null;
   return (
-    <details open={defaultOpen} className={cn("rounded-md border", isHidden && "opacity-60")}>
-      <summary className="flex cursor-pointer list-none items-center justify-between px-3 py-2 text-sm font-semibold select-none">
+    <details open={defaultOpen} className={cn("rounded-xl border bg-card shadow-sm", isHidden && "opacity-60")}>
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-sm font-semibold select-none">
         {title}
         {admin && (
           <button
@@ -187,7 +187,7 @@ function Group({ title, defaultOpen = true, children }: { title: string; default
           </button>
         )}
       </summary>
-      <div className="space-y-3 border-t p-3">{children}</div>
+      <div className="space-y-3 border-t p-4">{children}</div>
     </details>
   );
 }
@@ -552,18 +552,16 @@ function TemplateSection({
           {canEdit && (
           <Group title="CSS التصميم" defaultOpen={false}>
             <CssEditor value={draft.customCss || defaultDesignCss(draft)} onChange={(v) => set("customCss", v)} maxLength={4000} />
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-xs text-muted-foreground">يُطبَّق داخل الورقة فقط.</p>
-              <div className="flex gap-2">
-                <Button variant="outline" size="sm" onClick={() => setAiOpen(true)}>
-                  وصف التصميم بالذكاء الاصطناعي
-                </Button>
-                <Button variant="outline" size="sm" onClick={() => set("customCss", "")} disabled={!draft.customCss}>
-                  إعادة ضبط الكود
-                </Button>
-              </div>
-              <AiDesignDialog open={aiOpen} onOpenChange={setAiOpen} context={designContext(draft)} />
+            <p className="text-xs text-muted-foreground">يُطبَّق داخل الورقة فقط، وأمثلة الأصناف معلّقة في الكود الافتراضي.</p>
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" onClick={() => setAiOpen(true)}>
+                وصف التصميم بالذكاء الاصطناعي
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => set("customCss", "")} disabled={!draft.customCss}>
+                إعادة ضبط الكود
+              </Button>
             </div>
+            <AiDesignDialog open={aiOpen} onOpenChange={setAiOpen} context={designContext(draft)} />
           </Group>
           )}
         </Card>
