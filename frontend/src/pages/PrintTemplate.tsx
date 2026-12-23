@@ -1,3 +1,5 @@
+import { CssEditor } from "@/components/CssEditor";
+import { AiDesignDialog } from "@/components/AiDesignDialog";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { RC_PRESETS } from "@/lib/context";
 import { toast } from "sonner";
@@ -198,6 +200,33 @@ function defaultDesignCss(t: PrintTemplate): string {
     `.rs-title { font-weight: var(--w-title, 700); }`,
     `.rs-org { font-weight: var(--w-org, 700); }`,
     `.rs-meta { font-weight: var(--w-meta, 500); }`,
+    ``,
+    `/* أمثلة معلّقة لكل عناصر القالب، فعّلها بإزالة /* و */ حول السطر */`,
+    `/* .rs-orgline { font-size: 0.9em; } */`,
+    `/* .rs-logo { max-height: 18mm; } */`,
+    `/* .rs-rule { border-color: var(--accent); } */`,
+    `/* .rs-head { border-bottom: 1px solid #ccc; padding-bottom: 4mm; } */`,
+    `/* .rs-metarow { gap: 4mm; } */`,
+    `/* .rs-table { font-size: 11px; } */`,
+    `/* .rs-table th { background: #f1f5f9; } */`,
+    `/* .rs-table td { padding: 2px 4px; border-bottom: 1px dashed #ddd; } */`,
+    `/* .rs-sec { margin-top: 4mm; } */`,
+    `/* .rs-sum { font-weight: 700; } */`,
+    `/* .rs-foot { color: #666; font-size: 10px; } */`,
+    `/* .rs-sign { margin-top: 10mm; } */`,
+    `/* .rs-thermal .rs-table td { font-size: 11px; } */`,
+    `/* .rs-custom { white-space: pre-line; } */`,
+  ].join("\n");
+}
+
+/* معلومات تصميم القالب فقط، بلا بيانات المطعم أو الهاتف أو العناوين */
+function designContext(t: PrintTemplate): string {
+  return [
+    `القالب: ${t.tpl}، الورقة: ${t.size}، الاتجاه: ${t.orient}، اللون الأساسي: ${t.color}`,
+    `عرض الفاتورة الحرارية: ${t.rcWidth} ملم`,
+    "",
+    "الكود الحالي:",
+    t.customCss || defaultDesignCss(t),
   ].join("\n");
 }
 
@@ -254,6 +283,7 @@ function TemplateSection({
   const { settings } = useSettings();
   const [draft, setDraft] = useState<PrintTemplate>(saved);
   const [saving, setSaving] = useState(false);
+  const [aiOpen, setAiOpen] = useState(false);
   const [bgRatio, setBgRatio] = useState(0);
   const [resetConfirm, setResetConfirm] = useState(false);
   const [canEdit, setCanEdit] = useState(false);
@@ -521,18 +551,18 @@ function TemplateSection({
           )}
           {canEdit && (
           <Group title="CSS التصميم" defaultOpen={false}>
-            <textarea
-              dir="ltr"
-              maxLength={4000}
-              value={draft.customCss || defaultDesignCss(draft)}
-              onChange={(e) => set("customCss", e.target.value)}
-              className="min-h-32 w-full rounded-md border bg-background p-2 font-mono text-xs"
-            />
+            <CssEditor value={draft.customCss || defaultDesignCss(draft)} onChange={(v) => set("customCss", v)} maxLength={4000} />
             <div className="flex items-center justify-between gap-2">
               <p className="text-xs text-muted-foreground">يُطبَّق داخل الورقة فقط.</p>
-              <Button variant="outline" size="sm" onClick={() => set("customCss", "")} disabled={!draft.customCss}>
-                إعادة ضبط الكود
-              </Button>
+              <div className="flex gap-2">
+                <Button variant="outline" size="sm" onClick={() => setAiOpen(true)}>
+                  وصف التصميم بالذكاء الاصطناعي
+                </Button>
+                <Button variant="outline" size="sm" onClick={() => set("customCss", "")} disabled={!draft.customCss}>
+                  إعادة ضبط الكود
+                </Button>
+              </div>
+              <AiDesignDialog open={aiOpen} onOpenChange={setAiOpen} context={designContext(draft)} />
             </div>
           </Group>
           )}

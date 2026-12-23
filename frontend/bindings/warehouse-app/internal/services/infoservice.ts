@@ -27,3 +27,10 @@ export function Device(): $CancellablePromise<$models.DeviceInfo | null> {
 export function Get(): $CancellablePromise<$models.AppInfo | null> {
     return $Call.ByID(3288400700);
 }
+
+/**
+ * OpenExternal يفتح رابطاً في متصفح الجهاز. مسموح فقط لعناوين Google، لأي رابط آخر يُرفض.
+ */
+export function OpenExternal(url: string): $CancellablePromise<void> {
+    return $Call.ByID(3294239295, url);
+}
