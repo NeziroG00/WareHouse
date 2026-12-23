@@ -776,3 +776,10 @@ main.flex-1 {
   --secondary: color-mix(in oklab, oklch(0.8 0.1 155) 10%, oklch(0.24 0.014 265));
   --secondary-foreground: oklch(0.93 0.008 265);
 }
+
+/* انتقال ناعم بين النهاري والليلي: يُفعَّل لحظة التبديل فقط ثم يُزال */
+.theme-switching,
+.theme-switching * {
+  transition: background-color 0.35s ease, border-color 0.35s ease, color 0.35s ease,
+    fill 0.35s ease, stroke 0.35s ease, box-shadow 0.35s ease !important;
+}

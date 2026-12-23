@@ -1,6 +1,6 @@
 import { LoginPage } from "@/components/LoginPage";
 import { LockScreen } from "@/components/LockScreen";
-import { applyTheme, loadTheme } from "@/lib/theme";
+import { applyTheme, loadTheme, startThemeWatcher } from "@/lib/theme";
 import { Status } from "../bindings/warehouse-app/internal/services/lockservice";
 import { localRFC3339 } from "@/lib/time";
 import { loadAccessFlags } from "@/lib/access";
@@ -681,6 +681,7 @@ function AppShell() {
 export default function App() {
   useEffect(() => {
     applyTheme(loadTheme());
+    return startThemeWatcher();
   }, []);
   const [open, setOpen] = useState(false);
   const [required, setRequired] = useState<boolean | null>(null);

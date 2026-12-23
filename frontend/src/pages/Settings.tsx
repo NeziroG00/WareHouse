@@ -26,7 +26,7 @@ import { CashSettingsCard } from "@/cash/ui";
 import { SecretSettingsDialog } from "@/components/SecretSettingsDialog";
 import { ProgramPanel, DevicePanel, ContactPanel } from "@/components/AboutPanels";
 import { cn as cnTabs } from "@/lib/shared";
-import { loadTheme, saveTheme, type ThemeMode } from "@/lib/theme";
+import { loadSchedule, loadTheme, saveSchedule, saveTheme, type ThemeMode, type ThemeSchedule } from "@/lib/theme";
 import { loadAccessFlags, saveAccessFlags, setOpenPassword, type AccessFlags } from "@/lib/access";
 
 const MODES: { value: DateMode; label: string }[] = [
@@ -479,6 +479,7 @@ export default function SettingsPage() {
   const secretClicks = useRef({ n: 0, last: 0 });
   const [secretOpen, setSecretOpen] = useState(false);
   const [theme, setTheme] = useState<ThemeMode>(loadTheme);
+  const [schedule, setSchedule] = useState<ThemeSchedule>(loadSchedule);
   const [tab, setTab] = useState<SettingsTab>("general");
   const [version, setVersion] = useState("");
   useEffect(() => {
@@ -556,8 +557,9 @@ export default function SettingsPage() {
               <CardTitle>المظهر</CardTitle>
               <CardDescription>اختر الوضع الذي يناسب ساعات العمل</CardDescription>
             </CardHeader>
-            <CardContent className="flex gap-2">
-              {(["light", "dark", "system"] as ThemeMode[]).map((m) => (
+            <CardContent className="flex flex-col gap-4">
+            <div className="flex flex-wrap gap-2">
+              {(["light", "dark", "system", "schedule"] as ThemeMode[]).map((m) => (
                 <Button
                   key={m}
                   type="button"
@@ -567,9 +569,47 @@ export default function SettingsPage() {
                     setTheme(m);
                   }}
                 >
-                  {m === "light" ? "فاتح" : m === "dark" ? "داكن" : "حسب النظام"}
+                  {m === "light" ? "فاتح" : m === "dark" ? "داكن" : m === "system" ? "حسب النظام" : "حسب الوقت"}
                 </Button>
               ))}
+            </div>
+            {theme === "schedule" && (
+              <div className="flex flex-wrap items-end gap-4 rounded-md border bg-muted/40 p-3 text-sm">
+                <label className="grid gap-1">
+                  <span className="text-muted-foreground">يبدأ الداكن</span>
+                  <input
+                    type="time"
+                    dir="ltr"
+                    value={schedule.from}
+                    onChange={(e) => {
+                      if (!e.target.value) return;
+                      const next = { ...schedule, from: e.target.value };
+                      setSchedule(next);
+                      saveSchedule(next);
+                      saveTheme("schedule");
+                    }}
+                    className="h-9 rounded-md border bg-background px-2"
+                  />
+                </label>
+                <label className="grid gap-1">
+                  <span className="text-muted-foreground">ينتهي الداكن</span>
+                  <input
+                    type="time"
+                    dir="ltr"
+                    value={schedule.to}
+                    onChange={(e) => {
+                      if (!e.target.value) return;
+                      const next = { ...schedule, to: e.target.value };
+                      setSchedule(next);
+                      saveSchedule(next);
+                      saveTheme("schedule");
+                    }}
+                    className="h-9 rounded-md border bg-background px-2"
+                  />
+                </label>
+                <p className="text-xs text-muted-foreground">يتبدل الوضع تلقائياً عند الوقت المحدد، ويمكن أن تعبر الفترة منتصف الليل.</p>
+              </div>
+            )}
             </CardContent>
           </Card>
         )}
