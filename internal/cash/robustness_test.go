@@ -106,7 +106,8 @@ func TestCashShortageRequiresReason(t *testing.T) {
 	if _, err := exp.Add(ExpenseInput{Amount: "100", Purpose: "مصروف"}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := sess.Close(CloseInput{Paper: "0", Counted: "0"}); err == nil {
+	// الكشف الورقي 1000 والمبلغ الفعلي 0: عجز حقيقي، ويجب أن يُرفض بلا سبب
+	if _, err := sess.Close(CloseInput{Paper: "1000", Counted: "0"}); err == nil {
 		t.Fatal("إغلاق بعجز بلا سبب يجب أن يُرفض")
 	}
 	checkCashInvariants(t, m, "بعد رفض العجز")
