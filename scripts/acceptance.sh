@@ -55,6 +55,10 @@ step "5) الترجيع والأقسام"
 run_go_tests "الأقسام" ./internal/services/ "Section|Return|PostAll"
 
 step "6) كل اختبارات الخلفية"
+step "5b) تصحيح الحركات والتسديدات"
+run_go_tests "تصحيح التسديدات والديون" ./internal/cash/ "Correct"
+run_go_tests "تصحيح حركات المخزن والقسم" ./internal/stock/ "Correct"
+
 run_go_tests "الخلفية كاملة" ./internal/... "."
 
 step "7) ربط الواجهة بالخلفية (bindings)"

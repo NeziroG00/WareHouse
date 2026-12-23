@@ -29,6 +29,7 @@ export function loadSchedule(): ThemeSchedule {
 
 export function saveSchedule(s: ThemeSchedule): void {
   localStorage.setItem(SCHEDULE_KEY, JSON.stringify(s));
+  window.dispatchEvent(new Event(THEME_CHANGED));
 }
 
 function isTime(v: unknown): v is string {
@@ -68,16 +69,52 @@ export function applyTheme(mode: ThemeMode): void {
   root.classList.toggle("dark", dark);
 }
 
+const THEME_CHANGED = "warehouse-theme-changed";
+
 export function saveTheme(mode: ThemeMode): void {
   localStorage.setItem(KEY, mode);
   applyTheme(mode);
+  window.dispatchEvent(new Event(THEME_CHANGED));
 }
 
-/* يعيد فحص الوقت كل 30 ثانية ليتبدل وضع «حسب الوقت» عند موعده. يعيد دالة الإيقاف. */
+/* أقرب لحظة قادمة لبداية الداكن أو نهايته (بالملّي ثانية)، مع هامش صغير بعد اللحظة نفسها. */
+export function msToNextBoundary(s: ThemeSchedule, now: Date): number {
+  const candidates: number[] = [];
+  for (const t of [s.from, s.to]) {
+    const [h, m] = t.split(":").map(Number);
+    const at = new Date(now);
+    at.setHours(h, m, 0, 0);
+    if (at.getTime() <= now.getTime()) at.setDate(at.getDate() + 1);
+    candidates.push(at.getTime() - now.getTime());
+  }
+  return Math.min(...candidates) + 250;
+}
+
+/* ينتقل الوضع عند موعده بالضبط، لا بعد تأخير المؤقت. يُعاد الفحص فوراً عند ظهور النافذة أو تغيير الإعداد،
+   ومرة كل دقيقة احتياطاً. يعيد دالة الإيقاف. */
 export function startThemeWatcher(): () => void {
-  const id = window.setInterval(() => {
+  let timer: number | undefined;
+  const tick = () => {
     const mode = loadTheme();
     if (mode === "schedule" || mode === "system") applyTheme(mode);
-  }, 30_000);
-  return () => window.clearInterval(id);
+    window.clearTimeout(timer);
+    if (mode === "schedule") {
+      timer = window.setTimeout(tick, msToNextBoundary(loadSchedule(), new Date()));
+    }
+  };
+  const onVisible = () => {
+    if (!document.hidden) tick();
+  };
+  const safety = window.setInterval(tick, 60_000);
+  window.addEventListener("visibilitychange", onVisible);
+  window.addEventListener("focus", tick);
+  window.addEventListener(THEME_CHANGED, tick);
+  tick();
+  return () => {
+    window.clearTimeout(timer);
+    window.clearInterval(safety);
+    window.removeEventListener("visibilitychange", onVisible);
+    window.removeEventListener("focus", tick);
+    window.removeEventListener(THEME_CHANGED, tick);
+  };
 }
