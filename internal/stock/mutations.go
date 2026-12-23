@@ -136,6 +136,12 @@ func DeleteMovement(tx *sql.Tx, movementID int64) error {
 			return e
 		}
 	}
+	// عكس أثر كل حركة على رصيد القسم قبل حذفها: الصرف إلى قسم رفع رصيده، فيُنقص عند حذفه، والترجيع العكس
+	for _, id := range ids {
+		if e := reverseSection(tx, id); e != nil {
+			return e
+		}
+	}
 	for _, id := range ids {
 		if _, e := tx.Exec(`DELETE FROM movements WHERE id=?`, id); e != nil {
 			return e
