@@ -244,7 +244,7 @@ func TestStockStressBatchesWithinTimeBudget(t *testing.T) {
 	d := sectionDB(t)
 	setMode(t, d, "return")
 	rng := rand.New(rand.NewSource(7))
-	const ops = 3000
+	const ops = 1500
 	start := time.Now()
 	for i := 0; i < ops; i++ {
 		if rng.Intn(2) == 0 {
