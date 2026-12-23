@@ -216,6 +216,11 @@ func CorrectMovement(tx *sql.Tx, movementID int64) error {
 				rows.Close()
 				return e
 			}
+			// أثر صف التصحيح على القسم هو عكس قيمته (كما في أي حركة قسم)
+			if e := applySectionChange(tx, dep, iid, -inverse); e != nil {
+				rows.Close()
+				return e
+			}
 		}
 		rows.Close()
 		return rebuildTransfer(tx, transfer)
@@ -225,6 +230,10 @@ func CorrectMovement(tx *sql.Tx, movementID int64) error {
 		(user_id,item_id,warehouse_id,type,delta,balance_after,department_id,note,created_at,corrected_movement_id,correction_id)
 		VALUES(1,?,?, 'correction', ?,0,?,?, ?,?,?)`,
 		itemID, warehouseID, inverse, dept, note+" — تصحيح", Now(), movementID, movementID); err != nil {
+		return err
+	}
+	// تصحيح صرف إلى قسم يعيد الكمية إلى رصيد القسم، لا يكتفي بإعادة المخزن
+	if err := applySectionChange(tx, dept, itemID, -inverse); err != nil {
 		return err
 	}
 	return rebuildItem(tx, itemID)
