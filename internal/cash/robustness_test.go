@@ -91,9 +91,12 @@ func TestCashRejectsNegativeAndEmptyExpense(t *testing.T) {
 func TestCashCloseWithoutOpenSessionIsRefused(t *testing.T) {
 	m := newTestManager(t)
 	sess := NewCashSessionService(m)
+	ensureOpenSession(sess)
+	if _, err := sess.Close(CloseInput{Paper: "0", Counted: "0"}); err != nil {
+		t.Fatalf("الإغلاق الأول يجب أن ينجح: %v", err)
+	}
 	if _, err := sess.Close(CloseInput{Paper: "0", Counted: "0"}); err == nil {
-		// إن كانت هناك جلسة مفتوحة من إعداد سابق، الإغلاق مقبول؛ نتحقق فقط من الاتساق
-		t.Log("توجد جلسة مفتوحة من الإعداد، لم يُختبر الرفض")
+		t.Fatal("إغلاق جلسة مغلقة يجب أن يُرفض")
 	}
 	checkCashInvariants(t, m, "بعد محاولة الإغلاق")
 }
