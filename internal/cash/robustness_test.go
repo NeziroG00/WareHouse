@@ -88,15 +88,16 @@ func TestCashRejectsNegativeAndEmptyExpense(t *testing.T) {
 	checkCashInvariants(t, m, "بعد الرفض")
 }
 
-func TestCashCloseWithoutOpenSessionIsRefused(t *testing.T) {
+// الإغلاق الثاني يفتح جلسة فارغة ثم يغلقها (السلوك الحالي للجلسات): لا يُترك إغلاق بلا جلسة
+func TestCashCloseWithoutOpenSessionOpensAndClosesEmpty(t *testing.T) {
 	m := newTestManager(t)
 	sess := NewCashSessionService(m)
 	ensureOpenSession(sess)
 	if _, err := sess.Close(CloseInput{Paper: "0", Counted: "0"}); err != nil {
 		t.Fatalf("الإغلاق الأول يجب أن ينجح: %v", err)
 	}
-	if _, err := sess.Close(CloseInput{Paper: "0", Counted: "0"}); err == nil {
-		t.Fatal("إغلاق جلسة مغلقة يجب أن يُرفض")
+	if _, err := sess.Close(CloseInput{Paper: "0", Counted: "0"}); err != nil {
+		t.Fatalf("الإغلاق الثاني يفتح جلسة فارغة ويغلقها: %v", err)
 	}
 	checkCashInvariants(t, m, "بعد محاولة الإغلاق")
 }

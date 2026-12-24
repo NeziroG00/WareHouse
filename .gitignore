@@ -17,14 +17,3 @@ build/ios/xcode/overlay.json
 build/ios/xcode/gen/
 build/android/overlay.json
 build/android/gen/
-
-# كاش Godot المولّد تلقائياً
-.godot/
-
-# ملفات مؤقتة
-*.tmp
-*.bak
-*~
-
-# إعدادات تصدير محلية قد تحتوي مسارات أو مفاتيح خاصة بجهازك
-export_presets.cfg.local

@@ -72,6 +72,10 @@ func TestFullFlow(t *testing.T) {
 	}
 	_ = e3
 
+	// تصحيح مصروف في جلسة مغلقة: مسموح في هذا السيناريو لأنه بالوضع الإداري (القيد للمستخدم العادي يُختبر في closed_correction_test)
+	oldAdmin := AdminAllowed
+	AdminAllowed = func() bool { return true }
+	t.Cleanup(func() { AdminAllowed = oldAdmin })
 	// تصحيح مصروف في جلسة مغلقة: يظهر مصحَّحاً مع المبلغ الأصلي، ويتغيّر الفرق الحالي ويُعلَّم أنه تغيّر بعد الإغلاق
 	if _, err := exp.Correct(CorrectExpenseInput{ID: e1.ID, Amount: "20", Purpose: "ماء", Note: "كراتين"}); err == nil {
 		t.Fatal("كان يجب اشتراط سبب التصحيح")
