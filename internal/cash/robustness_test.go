@@ -35,9 +35,12 @@ func checkCashInvariants(t *testing.T, m *db.Manager, step string) {
 	if n != 0 {
 		t.Fatalf("%s: يوجد %d رصيد زبون سالب", step, n)
 	}
+	// الإغلاق المحفوظ يبقى تاريخياً: إن صُحّح مصروف بعد إغلاق جلسته يُعلَّم الإغلاق قديماً عند العرض،
+	// فلا يُقارن هنا (التحقق يشمل الجلسات التي لم تُصحَّح مصروفاتها بعد الإغلاق)
 	rows, err := d.Query(`SELECT cl.session_id, cl.expenses_minor,
 		COALESCE((SELECT SUM(e.amount_minor) FROM cash_expenses e WHERE e.session_id = cl.session_id), 0)
-		FROM cash_closings cl`)
+		FROM cash_closings cl
+		WHERE NOT EXISTS (SELECT 1 FROM cash_corrections c WHERE c.session_id = cl.session_id AND c.entity = 'expense')`)
 	if err != nil {
 		t.Fatalf("%s: %v", step, err)
 	}

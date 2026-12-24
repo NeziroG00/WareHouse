@@ -168,12 +168,6 @@ func (s *CashExpenseService) Correct(in CorrectExpenseInput) (*ExpenseDTO, error
 		amount, purpose, note, customerName, customerPhone, remaining, in.ID); err != nil {
 		return nil, friendly(err)
 	}
-	// الإغلاق المحفوظ يُعاد حسابه بعد أي تغيير على مصروف جلسة مغلقة، حتى يطابق المصروفات الفعلية
-	if closedAt.Valid {
-		if err := recomputeClosing(tx, sid); err != nil {
-			return nil, err
-		}
-	}
 	if err := insertCorrection(tx, "expense", in.ID, sid, before, after, why); err != nil {
 		return nil, friendly(err)
 	}
