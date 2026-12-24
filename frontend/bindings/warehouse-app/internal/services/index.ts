@@ -34,7 +34,7 @@ export {
     WarehouseService
 };
 
-export type {
+export {
     AppInfo,
     BackupStatus,
     CountInput,

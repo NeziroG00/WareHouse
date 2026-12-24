@@ -11,6 +11,7 @@ import (
 	"golang.org/x/crypto/bcrypt"
 
 	"warehouse-app/internal/backup"
+	"warehouse-app/internal/cash"
 	"warehouse-app/internal/db"
 )
 
@@ -212,6 +213,8 @@ var adminGuard *AdminService
 func NewAdminService(m *db.Manager) *AdminService {
 	s := &AdminService{base: base{m}, lockMinutes: 1}
 	adminGuard = s
+	// الصندوق يسأل عن الوضع الإداري عند تصحيح المصروفات بعد الإغلاق
+	cash.AdminAllowed = func() bool { return adminGuard != nil && adminGuard.Status() }
 	return s
 }
 

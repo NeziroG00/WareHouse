@@ -18,7 +18,7 @@ export {
     CashSettingsService
 };
 
-export type {
+export {
     BalanceAdjustInput,
     CashSettingsDTO,
     CloseInput,

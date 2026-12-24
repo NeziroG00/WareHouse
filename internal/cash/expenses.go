@@ -147,6 +147,14 @@ func (s *CashExpenseService) Correct(in CorrectExpenseInput) (*ExpenseDTO, error
 	if err != nil {
 		return nil, err
 	}
+	// مصروف جلسة مغلقة: التصحيح للوضع الإداري أو لمن منحه المدير الإذن فقط، حتى لا يتغيّر إغلاق محفوظ دون علم
+	var closedAt sql.NullString
+	if err := tx.QueryRow(`SELECT closed_at FROM cash_sessions WHERE id = ?`, sid).Scan(&closedAt); err != nil {
+		return nil, err
+	}
+	if closedAt.Valid && !CorrectClosedAllowed(tx) {
+		return nil, errors.New("لا يمكن تصحيح مصروف بعد إغلاق جلسته إلا من الوضع الإداري أو بإذن من المدير")
+	}
 	if amount == oldAmount && purpose == oldPurpose && note == oldNote &&
 		customerName == oldCustomerName && customerPhone == oldCustomerPhone && remaining == oldRemaining {
 		return nil, errors.New("لم يتغيّر أي شيء في المصروف")
@@ -159,6 +167,12 @@ func (s *CashExpenseService) Correct(in CorrectExpenseInput) (*ExpenseDTO, error
 	if _, err := tx.Exec(`UPDATE cash_expenses SET amount_minor = ?, purpose = ?, note = ?, customer_name = ?, customer_phone = ?, remaining_minor = ? WHERE id = ?`,
 		amount, purpose, note, customerName, customerPhone, remaining, in.ID); err != nil {
 		return nil, friendly(err)
+	}
+	// الإغلاق المحفوظ يُعاد حسابه بعد أي تغيير على مصروف جلسة مغلقة، حتى يطابق المصروفات الفعلية
+	if closedAt.Valid {
+		if err := recomputeClosing(tx, sid); err != nil {
+			return nil, err
+		}
 	}
 	if err := insertCorrection(tx, "expense", in.ID, sid, before, after, why); err != nil {
 		return nil, friendly(err)

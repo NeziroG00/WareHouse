@@ -8,7 +8,7 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
+import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Create } from "@wailsio/runtime";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -18,14 +18,18 @@ import * as $models from "./models.js";
  * Device يقرأ معلومات الجهاز الحالي. أي حقل لا يُقرأ يبقى فارغاً ولا يُعدّ خطأً.
  */
 export function Device(): $CancellablePromise<$models.DeviceInfo | null> {
-    return $Call.ByID(3630122442);
+    return $Call.ByID(3630122442).then(($result: any) => {
+        return $$createType1($result);
+    });
 }
 
 /**
  * Get يعيد الاسم والإصدار والمطوّر، وإصدار قاعدة البيانات الحالي، والإصدارات التي يُرقّى منها إلى الأحدث.
  */
 export function Get(): $CancellablePromise<$models.AppInfo | null> {
-    return $Call.ByID(3288400700);
+    return $Call.ByID(3288400700).then(($result: any) => {
+        return $$createType3($result);
+    });
 }
 
 /**
@@ -34,3 +38,9 @@ export function Get(): $CancellablePromise<$models.AppInfo | null> {
 export function OpenExternal(url: string): $CancellablePromise<void> {
     return $Call.ByID(3294239295, url);
 }
+
+// Private type creation functions
+const $$createType0 = $models.DeviceInfo.createFrom;
+const $$createType1 = $Create.Nullable($$createType0);
+const $$createType2 = $models.AppInfo.createFrom;
+const $$createType3 = $Create.Nullable($$createType2);

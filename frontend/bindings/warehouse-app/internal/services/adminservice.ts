@@ -3,7 +3,14 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
+import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Create } from "@wailsio/runtime";
+
+/**
+ * CorrectClosedGrant يعيد هل الإذن ممنوح حالياً، وهو مقروء للجميع لعرضه في الواجهة.
+ */
+export function CorrectClosedGrant(): $CancellablePromise<boolean> {
+    return $Call.ByID(1741509477);
+}
 
 export function Enter(digits: string): $CancellablePromise<boolean> {
     return $Call.ByID(2867674321, digits);
@@ -11,6 +18,13 @@ export function Enter(digits: string): $CancellablePromise<boolean> {
 
 export function Exit(): $CancellablePromise<void> {
     return $Call.ByID(44646577);
+}
+
+/**
+ * SetCorrectClosedGrant يمنح المستخدم العادي إذن تصحيح المصروفات بعد إغلاق جلساتها، أو يسحبه. يتطلب الوضع الإداري.
+ */
+export function SetCorrectClosedGrant(on: boolean): $CancellablePromise<void> {
+    return $Call.ByID(836750223, on);
 }
 
 export function Status(): $CancellablePromise<boolean> {

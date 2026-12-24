@@ -24,6 +24,7 @@ import { useSettings } from "@/lib/context";
 import { DateText, PageHeader } from "@/components/common";
 import { CashSettingsCard } from "@/cash/ui";
 import { SecretSettingsDialog } from "@/components/SecretSettingsDialog";
+import { CorrectClosedGrantCard } from "@/components/CorrectClosedGrantCard";
 import { ProgramPanel, DevicePanel, ContactPanel } from "@/components/AboutPanels";
 import { cn as cnTabs } from "@/lib/shared";
 import { loadSchedule, loadTheme, saveSchedule, saveTheme, type ThemeMode, type ThemeSchedule } from "@/lib/theme";
@@ -619,6 +620,7 @@ export default function SettingsPage() {
             <PermissionsCard />
             <OpenPasswordCard />
             <AccessSettingsCard />
+            <CorrectClosedGrantCard />
           </>
         )}
         {tab === "program" && <ProgramPanel />}
