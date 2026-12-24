@@ -69,16 +69,32 @@ func TestBalancesDecreaseExactRemainingClosesToZero(t *testing.T) {
 	checkBalanceInvariants(t, m, "بعد التسديد الكامل")
 }
 
-// الإضافة بمبلغ صفر لا تغيّر الرصيد، سواء قُبلت أو رُفضت (النتيجة المهمة هي ثبات الرصيد)
-func TestBalancesZeroAmountDoesNotChangeBalance(t *testing.T) {
+// الإضافة والتسديد بمبلغ صفر يُرفضان، ولا يتغيّر الرصيد ولا يُكتب قيد فارغ
+func TestBalancesZeroAmountIsRefused(t *testing.T) {
 	m := newTestManager(t)
 	svc := NewCashCustomerBalanceService(m)
 	mustAdjust(t, svc, BalanceAdjustInput{CustomerName: "زبون", CustomerPhone: "0933", Amount: "70", Kind: "increase", Method: "outside", Direction: "customer_owes"})
-	_ = tryBalanceAdjust(svc, BalanceAdjustInput{CustomerName: "زبون", CustomerPhone: "0933", Amount: "0", Kind: "increase", Method: "outside", Direction: "customer_owes"})
-	if b := findBalance(t, svc, "زبون", "customer_owes"); b.RemainingMinor != 70000 {
-		t.Fatalf("إضافة صفر غيّرت الرصيد إلى %d", b.RemainingMinor)
+	var before int64
+	if err := m.DB().QueryRow(`SELECT COUNT(*) FROM cash_customer_balance_entries`).Scan(&before); err != nil {
+		t.Fatal(err)
 	}
-	checkBalanceInvariants(t, m, "بعد إضافة الصفر")
+	if err := tryBalanceAdjust(svc, BalanceAdjustInput{CustomerName: "زبون", CustomerPhone: "0933", Amount: "0", Kind: "increase", Method: "outside", Direction: "customer_owes"}); err == nil {
+		t.Fatal("إضافة مبلغ صفر يجب أن تُرفض")
+	}
+	if err := tryBalanceAdjust(svc, BalanceAdjustInput{CustomerName: "زبون", CustomerPhone: "0933", Amount: "0", Kind: "decrease", Method: "outside", Direction: "customer_owes"}); err == nil {
+		t.Fatal("تسديد مبلغ صفر يجب أن يُرفض")
+	}
+	if b := findBalance(t, svc, "زبون", "customer_owes"); b.RemainingMinor != 70000 {
+		t.Fatalf("الرصيد تغيّر رغم الرفض: %d", b.RemainingMinor)
+	}
+	var after int64
+	if err := m.DB().QueryRow(`SELECT COUNT(*) FROM cash_customer_balance_entries`).Scan(&after); err != nil {
+		t.Fatal(err)
+	}
+	if after != before {
+		t.Fatalf("أُنشئ قيد رغم الرفض: قبل %d بعد %d", before, after)
+	}
+	checkBalanceInvariants(t, m, "بعد رفض الصفر")
 }
 
 // ---------- تشغيل عشوائي بجذر ثابت ----------

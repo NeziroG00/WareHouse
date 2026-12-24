@@ -144,7 +144,8 @@ func (s *CashCustomerBalanceService) adjust(in BalanceAdjustInput) (*CustomerBal
 	defer tx.Rollback()
 
 	digits := readDigits(tx)
-	amount, err := parseAmount(in.Amount, digits, true, "المبلغ")
+	// الإضافة والتسديد لا يقبلان الصفر (لا معنى له ولا يُنشئ قيداً فارغاً)، والتصحيح يبقى يقبله للإلغاء
+	amount, err := parseAmount(in.Amount, digits, false, "المبلغ")
 	if err != nil {
 		return nil, err
 	}
