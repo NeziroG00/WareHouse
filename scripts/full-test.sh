@@ -33,8 +33,8 @@ for pkg in "${PACKAGES[@]}"; do
     FAILED=1
   fi
   dur=$(( $(date +%s) - start ))
-  count=$(grep -c -- "^--- PASS" "$log" 2>/dev/null || echo 0)
-  fails=$(grep -c -- "^--- FAIL" "$log" 2>/dev/null || echo 0)
+  count=$(grep -c -- "^--- PASS" "$log" 2>/dev/null); count=${count:-0}
+  fails=$(grep -c -- "^--- FAIL" "$log" 2>/dev/null); fails=${fails:-0}
   echo "| $pkg | $result | $count نجح، $fails فشل | ${dur}s | $log |" >> "$REPORT"
 done
 
