@@ -215,7 +215,12 @@ func (s *CashSessionService) Close(in CloseInput) (*SessionDTO, error) {
 	}
 	includes := readSheetIncludes(tx)
 
-	sid, err := openSessionID(tx)
+	// الإغلاق لا يفتح جلسة جديدة: إن لم توجد جلسة مفتوحة يُرفض قبل أي كتابة
+	var sid int64
+	err = tx.QueryRow(`SELECT id FROM cash_sessions WHERE status = 'open'`).Scan(&sid)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, errors.New("لا توجد جلسة مفتوحة للإغلاق")
+	}
 	if err != nil {
 		return nil, friendly(err)
 	}

@@ -91,16 +91,25 @@ func TestCashRejectsNegativeAndEmptyExpense(t *testing.T) {
 	checkCashInvariants(t, m, "بعد الرفض")
 }
 
-// الإغلاق الثاني يفتح جلسة فارغة ثم يغلقها (السلوك الحالي للجلسات): لا يُترك إغلاق بلا جلسة
-func TestCashCloseWithoutOpenSessionOpensAndClosesEmpty(t *testing.T) {
+// الإغلاق بلا جلسة مفتوحة يُرفض، ولا يُنشأ أي إغلاق أو جلسة
+func TestCashCloseWithoutOpenSessionIsRefused(t *testing.T) {
 	m := newTestManager(t)
 	sess := NewCashSessionService(m)
 	ensureOpenSession(sess)
 	if _, err := sess.Close(CloseInput{Paper: "0", Counted: "0"}); err != nil {
 		t.Fatalf("الإغلاق الأول يجب أن ينجح: %v", err)
 	}
-	if _, err := sess.Close(CloseInput{Paper: "0", Counted: "0"}); err != nil {
-		t.Fatalf("الإغلاق الثاني يفتح جلسة فارغة ويغلقها: %v", err)
+	var sessionsBefore, closingsBefore int64
+	m.DB().QueryRow(`SELECT COUNT(*) FROM cash_sessions`).Scan(&sessionsBefore)
+	m.DB().QueryRow(`SELECT COUNT(*) FROM cash_closings`).Scan(&closingsBefore)
+	if _, err := sess.Close(CloseInput{Paper: "0", Counted: "0"}); err == nil {
+		t.Fatal("إغلاق بلا جلسة مفتوحة يجب أن يُرفض")
+	}
+	var sessionsAfter, closingsAfter int64
+	m.DB().QueryRow(`SELECT COUNT(*) FROM cash_sessions`).Scan(&sessionsAfter)
+	m.DB().QueryRow(`SELECT COUNT(*) FROM cash_closings`).Scan(&closingsAfter)
+	if sessionsAfter != sessionsBefore || closingsAfter != closingsBefore {
+		t.Fatalf("الرفض أنشأ سجلاً: جلسات %d→%d وإغلاقات %d→%d", sessionsBefore, sessionsAfter, closingsBefore, closingsAfter)
 	}
 	checkCashInvariants(t, m, "بعد محاولة الإغلاق")
 }
