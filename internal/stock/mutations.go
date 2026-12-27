@@ -9,6 +9,9 @@ import (
 
 var ErrAlreadyCorrected = errors.New("تم تصحيح هذه الحركة مسبقاً")
 
+// ErrReturnNotCorrectable يمنع تصحيح الترجيع من القسم: الترجيع حركة نهائية لا تُعدَّل.
+var ErrReturnNotCorrectable = errors.New("لا يمكن تصحيح الترجيع من القسم؛ الترجيع حركة نهائية")
+
 func Audit(tx *sql.Tx, movementID int64, operation string, before, after any) error {
 	bj, _ := json.Marshal(before)
 	aj, _ := json.Marshal(after)
@@ -162,6 +165,13 @@ func CorrectMovement(tx *sql.Tx, movementID int64) error {
 	}
 	if corrected > 0 {
 		return ErrAlreadyCorrected
+	}
+	var sub string
+	if err := tx.QueryRow(`SELECT COALESCE(sub_type, '') FROM movements WHERE id=?`, movementID).Scan(&sub); err != nil {
+		return err
+	}
+	if sub == "return" {
+		return ErrReturnNotCorrectable
 	}
 	var typ, transfer string
 	var itemID, warehouseID, delta int64
