@@ -3,7 +3,7 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Create } from "@wailsio/runtime";
+import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -68,9 +68,7 @@ export function SetUIPrefs(data: string): $CancellablePromise<void> {
 }
 
 export function Status(): $CancellablePromise<$models.BackupStatus | null> {
-    return $Call.ByID(1926375008).then(($result: any) => {
-        return $$createType1($result);
-    });
+    return $Call.ByID(1926375008);
 }
 
 /**
@@ -86,7 +84,3 @@ export function TraceEvent(scope: string, action: string, data: string): $Cancel
 export function UIPrefs(): $CancellablePromise<string> {
     return $Call.ByID(1484450674);
 }
-
-// Private type creation functions
-const $$createType0 = $models.BackupStatus.createFrom;
-const $$createType1 = $Create.Nullable($$createType0);
