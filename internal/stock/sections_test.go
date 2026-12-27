@@ -10,8 +10,7 @@ import (
 func sectionDB(t *testing.T) *sql.DB {
 	t.Helper()
 	d := mutationDB(t)
-	if _, err := d.Exec(`ALTER TABLE movements ADD COLUMN sub_type TEXT NOT NULL DEFAULT '';
-		ALTER TABLE items ADD COLUMN returnable INTEGER NOT NULL DEFAULT 1;
+	if _, err := d.Exec(`ALTER TABLE items ADD COLUMN returnable INTEGER NOT NULL DEFAULT 1;
 		CREATE TABLE section_settings(department_id INTEGER PRIMARY KEY, mode TEXT NOT NULL DEFAULT 'none');
 		CREATE TABLE section_postings(id INTEGER PRIMARY KEY, department_id INTEGER NOT NULL, item_id INTEGER NOT NULL, post_date TEXT NOT NULL, qty INTEGER NOT NULL, UNIQUE(department_id, item_id, post_date));`); err != nil {
 		t.Fatal(err)
